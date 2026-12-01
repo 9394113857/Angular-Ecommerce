@@ -28,23 +28,25 @@ jobs:
         with:
           chrome-version: stable
 
-      - name: Install virtual display
-        run: sudo apt-get update && sudo apt-get install -y xvfb
-
-      - name: Configure Chrome without sandbox
+      - name: Configure headless Chrome without sandbox
         run: |
-          cat > "$RUNNER_TEMP/chrome-no-sandbox" <<EOF
+          cat > "$RUNNER_TEMP/chrome-headless" <<EOF
           #!/bin/sh
-          exec "${{ steps.setup-chrome.outputs.chrome-path }}" --no-sandbox --disable-dev-shm-usage "$@"
+          exec "${{ steps.setup-chrome.outputs.chrome-path }}" --headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu "$@"
           EOF
-          chmod +x "$RUNNER_TEMP/chrome-no-sandbox"
-          echo "CHROME_BIN=$RUNNER_TEMP/chrome-no-sandbox" >> "$GITHUB_ENV"
+          chmod +x "$RUNNER_TEMP/chrome-headless"
+          echo "CHROME_BIN=$RUNNER_TEMP/chrome-headless" >> "$GITHUB_ENV"
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify Chrome launcher
+        run: |
+          "$CHROME_BIN" --version
+          "$CHROME_BIN" --dump-dom about:blank
+
       - name: Run Angular unit tests
-        run: xvfb-run --auto-servernum npm run test:ci
+        run: npm run test:ci
 
       - name: Build production bundle
         run: npm run build:prod
