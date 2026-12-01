@@ -52,7 +52,7 @@ describe('ChatWidgetComponent', () => {
     component.sendMessage();
     flushScheduledScrolls();
 
-    expect(body.scrollTo).toHaveBeenCalledWith({ top: 720, behavior: 'smooth' });
+    expect((body.scrollTo as jasmine.Spy).calls.mostRecent().args[0]).toEqual({ top: 720, behavior: 'smooth' });
     expect(component.messages.map((message) => message.role)).toEqual(['user', 'assistant']);
   });
 
@@ -66,7 +66,7 @@ describe('ChatWidgetComponent', () => {
     component.sendMessage();
     flushScheduledScrolls();
 
-    expect(body.scrollTo).toHaveBeenCalledWith({ top: 840, behavior: 'smooth' });
+    expect((body.scrollTo as jasmine.Spy).calls.mostRecent().args[0]).toEqual({ top: 840, behavior: 'smooth' });
     expect(component.messages[component.messages.length - 1].text).toContain('trouble connecting');
   });
 
@@ -86,6 +86,6 @@ describe('ChatWidgetComponent', () => {
     Object.defineProperty(body, 'scrollHeight', { configurable: true, value: 560 });
     flushScheduledScrolls();
 
-    expect(body.scrollTo).toHaveBeenCalledWith({ top: 560, behavior: 'smooth' });
+    expect((body.scrollTo as jasmine.Spy).calls.mostRecent().args[0]).toEqual({ top: 560, behavior: 'smooth' });
   });
 });
