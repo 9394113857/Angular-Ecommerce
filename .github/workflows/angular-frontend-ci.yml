@@ -32,7 +32,7 @@ jobs:
         run: |
           cat > "$RUNNER_TEMP/chrome-no-sandbox" <<EOF
           #!/bin/sh
-          exec "${{ steps.setup-chrome.outputs.chrome-path }}" --no-sandbox --disable-dev-shm-usage "$@"
+          exec "${{ steps.setup-chrome.outputs.chrome-path }}" --headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu "$@"
           EOF
           chmod +x "$RUNNER_TEMP/chrome-no-sandbox"
           echo "CHROME_BIN=$RUNNER_TEMP/chrome-no-sandbox" >> "$GITHUB_ENV"
