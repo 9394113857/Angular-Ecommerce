@@ -29,6 +29,8 @@ describe('ChatWidgetComponent', () => {
     fixture = TestBed.createComponent(ChatWidgetComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    component.isOpen = true;
+    fixture.detectChanges();
   });
 
   function flushScheduledScrolls(): void {
@@ -69,9 +71,8 @@ describe('ChatWidgetComponent', () => {
   });
 
   it('scrolls to the latest conversation when the chat is opened', () => {
-    const body = fixture.nativeElement.querySelector('.chat-body') as HTMLDivElement;
-    spyOn(body, 'scrollTo').and.stub();
-    Object.defineProperty(body, 'scrollHeight', { configurable: true, value: 560 });
+    component.isOpen = false;
+    fixture.detectChanges();
 
     component.messages.push({
       role: 'assistant',
@@ -79,6 +80,10 @@ describe('ChatWidgetComponent', () => {
       timestamp: new Date()
     });
     component.toggleChat();
+    fixture.detectChanges();
+    const body = fixture.nativeElement.querySelector('.chat-body') as HTMLDivElement;
+    spyOn(body, 'scrollTo').and.stub();
+    Object.defineProperty(body, 'scrollHeight', { configurable: true, value: 560 });
     flushScheduledScrolls();
 
     expect(body.scrollTo).toHaveBeenCalledWith({ top: 560, behavior: 'smooth' });
