@@ -28,13 +28,22 @@ jobs:
         with:
           chrome-version: stable
 
+      - name: Configure Chrome for GitHub Actions sandbox
+        run: |
+          cat > "$RUNNER_TEMP/chrome-no-sandbox" <<'EOF'
+          #!/bin/sh
+          exec "$CHROME_REAL_BIN" --no-sandbox --disable-dev-shm-usage "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/chrome-no-sandbox"
+          echo "CHROME_BIN=$RUNNER_TEMP/chrome-no-sandbox" >> "$GITHUB_ENV"
+        env:
+          CHROME_REAL_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+
       - name: Install dependencies
         run: npm ci
 
       - name: Run Angular unit tests
         run: npm run test:ci
-        env:
-          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
 
       - name: Build production bundle
         run: npm run build:prod
