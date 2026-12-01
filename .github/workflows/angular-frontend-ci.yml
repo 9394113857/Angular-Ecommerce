@@ -22,11 +22,19 @@ jobs:
           node-version: 18
           cache: npm
 
+      - name: Install Chrome for headless tests
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
       - name: Install dependencies
         run: npm ci
 
       - name: Run Angular unit tests
         run: npm run test:ci
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
 
       - name: Build production bundle
         run: npm run build:prod
