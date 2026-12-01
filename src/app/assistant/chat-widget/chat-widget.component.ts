@@ -75,7 +75,6 @@ export class ChatWidgetComponent {
         this.messages.push(this.createAssistantMessage(response.response));
         this.loading = false;
         this.scrollToLatestMessage();
-        this.scrollToLatestMessage();
       },
       error: () => {
         this.messages.push({
