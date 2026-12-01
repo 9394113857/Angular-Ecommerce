@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ElementRef, ViewChild } from '@angular/core';
 import { AssistantService } from '../services/assistant.service';
 
 interface ProductCard {
@@ -22,6 +22,8 @@ interface Message {
   styleUrls: ['./chat-widget.component.css']
 })
 export class ChatWidgetComponent {
+  @ViewChild('chatBody') private chatBody?: ElementRef<HTMLDivElement>;
+
   isOpen = false;
   inputMessage = '';
   messages: Message[] = [];
@@ -33,6 +35,9 @@ export class ChatWidgetComponent {
 
   toggleChat(): void {
     this.isOpen = !this.isOpen;
+    if (this.isOpen) {
+      this.scrollToLatestMessage();
+    }
   }
 
   sendSuggestion(message: string): void {
@@ -52,9 +57,11 @@ export class ChatWidgetComponent {
       text: message,
       timestamp: new Date()
     });
+    this.scrollToLatestMessage();
 
     this.inputMessage = '';
     this.loading = true;
+    this.scrollToLatestMessage();
 
     let userId: number | null = null;
     const userLoggedIn = localStorage.getItem('userLoggedIn');
@@ -67,6 +74,7 @@ export class ChatWidgetComponent {
       next: (response) => {
         this.messages.push(this.createAssistantMessage(response.response));
         this.loading = false;
+        this.scrollToLatestMessage();
       },
       error: () => {
         this.messages.push({
@@ -75,7 +83,19 @@ export class ChatWidgetComponent {
           timestamp: new Date()
         });
         this.loading = false;
+        this.scrollToLatestMessage();
       }
+    });
+  }
+
+  private scrollToLatestMessage(): void {
+    window.requestAnimationFrame(() => {
+      const body = this.chatBody?.nativeElement;
+      if (!body) {
+        return;
+      }
+
+      body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
     });
   }
 
