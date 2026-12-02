@@ -1,6 +1,7 @@
 import { Injectable, EventEmitter } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { CheckoutPayload } from 'src/data.type';
 
 export interface CartItemPayload {
   product_id: number;
@@ -9,11 +10,6 @@ export interface CartItemPayload {
   color: string;
   price: number;
   quantity: number;
-}
-
-export interface CheckoutPayload {
-  contact: number;
-  address: string;
 }
 
 @Injectable({
