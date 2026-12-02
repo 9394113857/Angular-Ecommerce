@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { RouterTestingModule } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
@@ -34,7 +34,7 @@ describe('ChatWidgetComponent', () => {
     assistantService.getWelcome.and.returnValue(of(guestWelcome));
 
     TestBed.configureTestingModule({
-      imports: [CommonModule, FormsModule, RouterModule],
+      imports: [CommonModule, FormsModule, RouterTestingModule],
       declarations: [ChatWidgetComponent],
       providers: [{ provide: AssistantService, useValue: assistantService }]
     });
