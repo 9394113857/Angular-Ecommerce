@@ -135,6 +135,8 @@
   <a class="login-action" *ngIf="product.requiresLogin" routerLink="/login">Log in to continue</a>
   <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
     (click)="viewCart()">View Cart</button>
+  <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
+    (click)="continueShopping()">Continue Shopping</button>
 </div>
 
 <p class="no-variants" *ngIf="!hasAvailableVariants(product)">
@@ -197,6 +199,8 @@
                     <a class="login-action" *ngIf="product.requiresLogin" routerLink="/login">Log in to continue</a>
                     <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
                       (click)="viewCart()">View Cart</button>
+  <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
+    (click)="continueShopping()">Continue Shopping</button>
                   </div>
                   <p class="no-variants" *ngIf="!product.variants?.some(isVariantAvailable)">
                     No colours are currently available.
