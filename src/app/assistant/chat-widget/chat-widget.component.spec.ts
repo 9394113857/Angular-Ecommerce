@@ -5,12 +5,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
 import { AssistantService, ChatWelcomeResponse } from '../services/assistant.service';
+import { CartServiceService } from '../../services/cart-service.service';
 import { ChatWidgetComponent } from './chat-widget.component';
 
 describe('ChatWidgetComponent', () => {
   let component: ChatWidgetComponent;
   let fixture: ComponentFixture<ChatWidgetComponent>;
   let assistantService: jasmine.SpyObj<AssistantService>;
+  let cartService: jasmine.SpyObj<CartServiceService>;
 
   const guestWelcome: ChatWelcomeResponse = {
     authenticated: false,
@@ -32,11 +34,16 @@ describe('ChatWidgetComponent', () => {
       ['sendMessage', 'getWelcome']
     );
     assistantService.getWelcome.and.returnValue(of(guestWelcome));
+    cartService = jasmine.createSpyObj<CartServiceService>('CartServiceService', ['addToCart']);
+    cartService.addToCart.and.returnValue(of({}));
 
     TestBed.configureTestingModule({
       imports: [CommonModule, FormsModule, RouterTestingModule],
       declarations: [ChatWidgetComponent],
-      providers: [{ provide: AssistantService, useValue: assistantService }]
+      providers: [
+        { provide: AssistantService, useValue: assistantService },
+        { provide: CartServiceService, useValue: cartService }
+      ]
     });
 
     fixture = TestBed.createComponent(ChatWidgetComponent);
@@ -146,7 +153,7 @@ describe('ChatWidgetComponent', () => {
     expect(component.welcomeGroups.map((group) => group.title)).toEqual(['Discover']);
   });
 
-  it('renders a real add-to-cart action for a catalogue product variant', () => {
+  it('shows available colours, quantity controls and confirms a real cart API request', () => {
     assistantService.sendMessage.and.returnValue(of({
       response: 'Here are the matching products:\\n- Gaming Laptop Pro | Price: ₹75,000',
       products: [{
@@ -167,16 +174,51 @@ describe('ChatWidgetComponent', () => {
     component.isOpen = true;
     fixture.detectChanges();
 
-    const addButtons = fixture.nativeElement.querySelectorAll('.add-product-button') as NodeListOf<HTMLButtonElement>;
-    expect(addButtons.length).toBe(2);
-    expect(addButtons[0].disabled).toBeFalse();
-    expect(addButtons[1].disabled).toBeTrue();
+    const colourButtons = fixture.nativeElement.querySelectorAll('.add-product-button') as NodeListOf<HTMLButtonElement>;
+    expect(colourButtons.length).toBe(1);
+    expect(colourButtons[0].textContent).toContain('Silver');
+    expect(colourButtons[0].textContent).not.toContain('Black');
 
-    addButtons[0].click();
+    colourButtons[0].click();
+    fixture.detectChanges();
+    const product = component.messages[1].products![0];
+    expect(product.selectedVariant?.color).toBe('Silver');
 
-    expect(assistantService.sendMessage).toHaveBeenCalledWith(
-      'Add Gaming Laptop Pro in Silver to my cart'
-    );
+    component.changeQuantity(product, 1);
+    component.changeQuantity(product, 1);
+    expect(product.selectedQuantity).toBe(3);
+    component.changeQuantity(product, 10);
+    expect(product.selectedQuantity).toBe(5);
+
+    spyOn(Storage.prototype, 'getItem').and.returnValue('valid-token');
+    component.confirmAddToCart(product);
+
+    expect(cartService.addToCart).toHaveBeenCalledWith({
+      product_id: 314,
+      variant_id: 901,
+      name: 'Gaming Laptop Pro',
+      color: 'Silver',
+      price: 75000,
+      quantity: 5
+    });
+    expect(product.addedToCart).toBeTrue();
+  });
+
+  it('asks guests to log in instead of calling the cart API', () => {
+    const product = {
+      product_id: 314,
+      name: 'Gaming Laptop Pro',
+      price: 75000,
+      variants: [{ variant_id: 901, color: 'Silver', stock: 5 }],
+      selectedVariant: { variant_id: 901, color: 'Silver', stock: 5 },
+      selectedQuantity: 1
+    };
+    spyOn(Storage.prototype, 'getItem').and.returnValue(null);
+
+    component.confirmAddToCart(product);
+
+    expect(product.requiresLogin).toBeTrue();
+    expect(cartService.addToCart).not.toHaveBeenCalled();
   });
 
   it('shows a login shortcut when a guest clicks a protected cart action', () => {
