@@ -12,6 +12,13 @@ describe('ProductCardComponent', () => {
     });
     fixture = TestBed.createComponent(ProductCardComponent);
     component = fixture.componentInstance;
+    component.productData = {
+      id: 1,
+      name: 'Test product',
+      category: 'Test category',
+      price: 100,
+      image: 'https://example.com/test-product.png'
+    };
     fixture.detectChanges();
   });
 
