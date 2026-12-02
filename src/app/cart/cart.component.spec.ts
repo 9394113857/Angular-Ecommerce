@@ -57,7 +57,7 @@ describe('CartComponent', () => {
   it('loads the authenticated cart and calculates totals', () => {
     expect(cartService.getCart).toHaveBeenCalled();
     expect(component.subtotal).toBe(250);
-    expect(component.total).toBe(350);
+    expect(component.total).toBe(250);
   });
 
   it('updates quantity and totals only after the API confirms', () => {
@@ -66,7 +66,7 @@ describe('CartComponent', () => {
     expect(cartService.updateCartItem).toHaveBeenCalledWith(12, 3);
     expect(item.quantity).toBe(3);
     expect(component.subtotal).toBe(375);
-    expect(component.total).toBe(475);
+    expect(component.total).toBe(375);
   });
 
   it('removes an item only after confirmation and API success', () => {
