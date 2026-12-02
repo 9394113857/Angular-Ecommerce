@@ -3,26 +3,21 @@
   loadingText="Loading cart items..."
 ></app-loading>
 
-<!-- USER NOT LOGGED IN -->
 <div *ngIf="!isUserLoggedIn && !isLoading" class="go_login_page">
   <h2>Please login to view your cart</h2>
   <a routerLink="/login">Login</a>
 </div>
 
-<!-- EMPTY CART -->
 <div *ngIf="isUserLoggedIn && !isLoading && cartItems.length === 0" class="no_cart_found">
   <h2>Your cart is empty</h2>
   <a routerLink="/">Continue Shopping</a>
 </div>
 
-<!-- CART DATA -->
 <div *ngIf="cartItems.length > 0 && !isLoading" class="cart-page">
-
   <h1>My Cart</h1>
+  <p class="cart-error" role="alert" *ngIf="cartError">{{ cartError }}</p>
 
   <div class="cart_container">
-
-    <!-- CART ITEMS -->
     <div class="cart_details">
       <table>
         <thead>
@@ -32,47 +27,52 @@
             <th>Price</th>
             <th>Qty</th>
             <th>Total</th>
+            <th>Action</th>
           </tr>
         </thead>
-
         <tbody>
           <tr *ngFor="let item of cartItems">
             <td>{{ item.name }}</td>
             <td>
-              {{ item.color }} <br />
+              {{ item.color }}<br />
               <small>Variant ID: {{ item.variant_id }}</small>
             </td>
             <td>₹ {{ item.price }}</td>
-            <td>{{ item.quantity }}</td>
+            <td>
+              <div class="cart-quantity">
+                <button type="button" aria-label="Decrease quantity"
+                  [disabled]="updatingItemId !== null || removingItemId !== null || item.quantity <= 1"
+                  (click)="changeQuantity(item, -1)">−</button>
+                <strong>{{ item.quantity }}</strong>
+                <button type="button" aria-label="Increase quantity"
+                  [disabled]="updatingItemId !== null || removingItemId !== null"
+                  (click)="changeQuantity(item, 1)">+</button>
+              </div>
+              <small *ngIf="updatingItemId === item.cart_item_id">Updating…</small>
+            </td>
             <td>₹ {{ item.price * item.quantity }}</td>
+            <td>
+              <button type="button" class="remove-item-button"
+                [disabled]="updatingItemId !== null || removingItemId !== null"
+                (click)="removeItem(item)">
+                {{ removingItemId === item.cart_item_id ? 'Removing…' : 'Remove' }}
+              </button>
+            </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <!-- SUMMARY -->
     <div class="cart_summary">
       <h3>Summary</h3>
-
       <ul>
-        <li>
-          <span>Subtotal</span>
-          <span>₹ {{ subtotal }}</span>
-        </li>
-        <li>
-          <span>Delivery</span>
-          <span>₹ {{ deliveryCharge }}</span>
-        </li>
-        <li class="total">
-          <strong>Total</strong>
-          <strong>₹ {{ total }}</strong>
-        </li>
+        <li><span>Subtotal</span><span>₹ {{ subtotal }}</span></li>
+        <li><span>Delivery</span><span>₹ {{ deliveryCharge }}</span></li>
+        <li class="total"><strong>Total</strong><strong>₹ {{ total }}</strong></li>
       </ul>
-
-      <button class="checkout_btn" (click)="goToCheckout()">
+      <button class="checkout_btn" type="button" (click)="goToCheckout()">
         Proceed to Checkout
       </button>
     </div>
-
   </div>
 </div>
