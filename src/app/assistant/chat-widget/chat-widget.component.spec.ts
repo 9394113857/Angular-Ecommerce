@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { EventEmitter } from '@angular/core';
 import { of, throwError } from 'rxjs';
 
 import { AssistantService, ChatWelcomeResponse } from '../services/assistant.service';
@@ -34,8 +35,12 @@ describe('ChatWidgetComponent', () => {
       ['sendMessage', 'getWelcome']
     );
     assistantService.getWelcome.and.returnValue(of(guestWelcome));
-    cartService = jasmine.createSpyObj<CartServiceService>('CartServiceService', ['addToCart']);
+    cartService = jasmine.createSpyObj<CartServiceService>(
+      'CartServiceService', ['addToCart', 'getCart'],
+      { cartChanged: new EventEmitter<number>() }
+    );
     cartService.addToCart.and.returnValue(of({}));
+    cartService.getCart.and.returnValue(of([]));
 
     TestBed.configureTestingModule({
       imports: [CommonModule, FormsModule, RouterTestingModule],
@@ -190,7 +195,10 @@ describe('ChatWidgetComponent', () => {
     component.changeQuantity(product, 10);
     expect(product.selectedQuantity).toBe(5);
 
-    spyOn(Storage.prototype, 'getItem').and.returnValue('valid-token');
+    expect(component.getSelectedTotal(product)).toContain('3,75,000');
+    cartService.getCart.and.returnValue(of([{}, {}]));
+    const cartChangedSpy = spyOn(cartService.cartChanged, 'emit');
+    const tokenSpy = spyOn(Storage.prototype, 'getItem').and.returnValue('valid-token');
     component.confirmAddToCart(product);
 
     expect(cartService.addToCart).toHaveBeenCalledWith({
@@ -201,6 +209,9 @@ describe('ChatWidgetComponent', () => {
       price: 75000,
       quantity: 5
     });
+    expect(tokenSpy).toHaveBeenCalledWith('token');
+    expect(cartService.getCart).toHaveBeenCalled();
+    expect(cartChangedSpy).toHaveBeenCalledWith(2);
     expect(product.addedToCart).toBeTrue();
   });
 
@@ -211,7 +222,8 @@ describe('ChatWidgetComponent', () => {
       price: 75000,
       variants: [{ variant_id: 901, color: 'Silver', stock: 5 }],
       selectedVariant: { variant_id: 901, color: 'Silver', stock: 5 },
-      selectedQuantity: 1
+      selectedQuantity: 1,
+      requiresLogin: false
     };
     spyOn(Storage.prototype, 'getItem').and.returnValue(null);
 
