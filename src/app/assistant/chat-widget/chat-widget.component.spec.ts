@@ -250,6 +250,23 @@ describe('ChatWidgetComponent', () => {
     expect(loginLink.textContent).toContain('Log in to continue');
   });
 
+  it('shows a My Orders shortcut only after authenticated welcome is confirmed', () => {
+    assistantService.getWelcome.and.returnValue(of({
+      ...guestWelcome,
+      authenticated: true,
+      display_name: 'Alex',
+      cart_status: 'empty'
+    }));
+
+    component.toggleChat();
+    fixture.detectChanges();
+
+    expect(component.isAuthenticated).toBeTrue();
+    const ordersButton = fixture.nativeElement.querySelector('.welcome-panel button') as HTMLButtonElement;
+    expect(ordersButton).toBeTruthy();
+    expect(ordersButton.textContent).toContain('My Orders');
+  });
+
   it('sends a message without a browser-supplied user ID', () => {
     assistantService.sendMessage.and.returnValue(of({ response: 'Hello there' }));
 
