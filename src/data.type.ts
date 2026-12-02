@@ -28,8 +28,6 @@ export interface Product {
 }
 
 // ================= CART =================
-
-// ✅ PAYLOAD SENT TO BACKEND
 export interface AddToCartPayload {
   productId: number;
   variantId: number;
@@ -39,7 +37,6 @@ export interface AddToCartPayload {
   quantity: number;
 }
 
-// ✅ CART ITEM RECEIVED FROM BACKEND
 export interface CartItem {
   cart_item_id?: number;
   product_id: number;
@@ -50,11 +47,11 @@ export interface CartItem {
   quantity: number;
 }
 
-
 // ================= CHECKOUT =================
 export interface CheckoutPayload {
   contact: number;
   address: string;
+  checkout_request_id: string;
 }
 
 // ================= ORDERS =================
