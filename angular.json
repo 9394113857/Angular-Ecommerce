@@ -92,6 +92,11 @@
               "src/styles.css"
             ],
             "scripts": []
+          },
+          "configurations": {
+            "chatbot": {
+              "tsConfig": "tsconfig.chatbot.spec.json"
+            }
           }
         }
       }
