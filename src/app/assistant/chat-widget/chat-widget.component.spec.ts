@@ -56,7 +56,7 @@ describe('ChatWidgetComponent', () => {
   });
 
   it('shows the signed-in display name and cart actions when the cart has items', () => {
-    assistantService.getWelcome.and.returnValue(of({
+    const welcome: ChatWelcomeResponse = {
       authenticated: true,
       session_expired: false,
       display_name: 'Maya',
@@ -72,7 +72,8 @@ describe('ChatWidgetComponent', () => {
         ] },
         { title: 'My orders', actions: [{ label: 'Show my orders', message: 'Show my orders' }] }
       ]
-    }));
+    };
+    assistantService.getWelcome.and.returnValue(of(welcome));
 
     component.toggleChat();
 
@@ -85,7 +86,7 @@ describe('ChatWidgetComponent', () => {
   });
 
   it('shows an empty-cart greeting and hides every cart or checkout action', () => {
-    assistantService.getWelcome.and.returnValue(of({
+    const welcome: ChatWelcomeResponse = {
       authenticated: true,
       session_expired: false,
       display_name: 'Maya',
@@ -102,7 +103,8 @@ describe('ChatWidgetComponent', () => {
         ] },
         { title: 'My orders', actions: [{ label: 'Show my orders', message: 'Show my orders' }] }
       ]
-    }));
+    };
+    assistantService.getWelcome.and.returnValue(of(welcome));
 
     component.toggleChat();
 
@@ -114,7 +116,7 @@ describe('ChatWidgetComponent', () => {
   });
 
   it('hides cart actions when the cart lookup is unavailable', () => {
-    assistantService.getWelcome.and.returnValue(of({
+    const welcome: ChatWelcomeResponse = {
       ...guestWelcome,
       authenticated: true,
       display_name: 'Maya',
@@ -125,7 +127,8 @@ describe('ChatWidgetComponent', () => {
         { title: 'My shopping', actions: [{ label: 'View my cart', message: 'Show my cart' }] },
         { title: 'My orders', actions: [{ label: 'Show my orders', message: 'Show my orders' }] }
       ]
-    }));
+    };
+    assistantService.getWelcome.and.returnValue(of(welcome));
 
     component.toggleChat();
 
