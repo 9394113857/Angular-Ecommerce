@@ -17,7 +17,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run_ids="$(gh api "repos/9394113857/Angular-Ecommerce/actions/runs?branch=feature-chat-greetings-cart-context&status=in_progress&per_page=100" --jq '.workflow_runs[] | select(.name == "🚀 Angular CD – Vercel Deployment") | .id')"
+          run_ids="$(gh api "repos/9394113857/Angular-Ecommerce/actions/runs?branch=feature%2Fchat-greetings-cart-context&status=in_progress&per_page=100" --jq '.workflow_runs[] | select(.name == "🚀 Angular CD – Vercel Deployment") | .id')"
 
           for run_id in $run_ids; do
             echo "Requesting cancellation for Vercel CD run $run_id"
