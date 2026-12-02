@@ -327,7 +327,12 @@ export class ChatWidgetComponent {
   }
 
   viewProductDetails(product: ProductCard): void {
-    this.sendSuggestion(`Show details for ${product.name}`);
+    const productId = Number(product.product_id);
+    if (!Number.isInteger(productId) || productId <= 0) {
+      this.sendSuggestion(`Show details for ${product.name}`);
+      return;
+    }
+    this.router.navigate(['/product/details', productId]);
   }
 
   private parseProducts(response: string): ProductCard[] {
