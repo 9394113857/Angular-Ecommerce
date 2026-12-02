@@ -1,69 +1,49 @@
 # ============================================================
 # 🚀 CD – Angular Frontend (Vercel Deploy)
+# Production deployments are restricted to main.
 # ============================================================
 
 name: 🚀 Angular CD – Vercel Deployment
 
 on:
   push:
-    # branches:
-    #   - main
-
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
   deploy-angular:
+    # Also guard manual dispatches started from non-main branches.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     env:
       LIVE_URL: https://angular-ecommerce-livid.vercel.app/
 
     steps:
-
-      # =====================================================
-      # CHECKOUT
-      # =====================================================
       - name: 🧾 Checkout source code
         uses: actions/checkout@v4
 
-      # =====================================================
-      # BUILD TIMESTAMP
-      # =====================================================
       - name: ⏱️ Generate timestamps
         run: |
           echo "BUILD_TIME_UTC=$(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_ENV
           echo "BUILD_TIME_IST=$(TZ=Asia/Kolkata date '+%Y-%m-%d %I:%M:%S %p IST')" >> $GITHUB_ENV
 
-      # =====================================================
-      # SETUP NODE
-      # =====================================================
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 18
           cache: npm
 
-      # =====================================================
-      # INSTALL
-      # =====================================================
       - name: 📦 Install Dependencies
         run: npm ci
 
-      # =====================================================
-      # BUILD
-      # =====================================================
       - name: 🏗 Build Angular
         run: npm run build:prod
 
-      # =====================================================
-      # INSTALL VERCEL CLI
-      # =====================================================
       - name: 📥 Install Vercel CLI
         run: npm install --global vercel
 
-      # =====================================================
-      # DEPLOY
-      # =====================================================
       - name: 🚀 Deploy to Vercel
         run: |
           vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
@@ -73,9 +53,6 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
-      # =====================================================
-      # SUCCESS EMAIL (ONLY CC)
-      # =====================================================
       - name: 📧 Success Email
         if: success()
         uses: dawidd6/action-send-mail@v3
@@ -95,9 +72,6 @@ jobs:
             <p><b>Time (UTC):</b> ${{ env.BUILD_TIME_UTC }}</p>
             <p><b>Time (IST):</b> ${{ env.BUILD_TIME_IST }}</p>
 
-      # =====================================================
-      # FAILURE EMAIL (ONLY CC)
-      # =====================================================
       - name: ❌ Failure Email
         if: failure()
         uses: dawidd6/action-send-mail@v3
