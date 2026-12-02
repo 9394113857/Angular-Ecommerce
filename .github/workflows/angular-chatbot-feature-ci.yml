@@ -53,7 +53,7 @@ jobs:
           echo "CHROME_BIN=$RUNNER_TEMP/chrome-headless" >> "$GITHUB_ENV"
 
       - name: Run chatbot component tests
-        run: npx ng test --watch=false --browsers=ChromeHeadless --include=src/app/assistant/chat-widget/chat-widget.component.spec.ts
+        run: npx ng test --watch=false --browsers=ChromeHeadless --configuration=chatbot
 
       - name: Build production bundle
         run: npm run build:prod
