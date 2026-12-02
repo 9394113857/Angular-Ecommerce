@@ -145,6 +145,37 @@ describe('ChatWidgetComponent', () => {
     expect(component.welcomeGroups.map((group) => group.title)).toEqual(['Discover']);
   });
 
+  it('renders a real add-to-cart action for a catalogue product variant', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Here are the matching products:\\n- Gaming Laptop Pro | Price: ₹75,000',
+      products: [{
+        product_id: 314,
+        name: 'Gaming Laptop Pro',
+        price: 75000,
+        category: 'Electronics',
+        variants: [
+          { variant_id: 901, color: 'Silver', stock: 5 },
+          { variant_id: 902, color: 'Black', stock: 0 }
+        ]
+      }]
+    }));
+
+    component.inputMessage = 'Show me laptops';
+    component.sendMessage();
+    fixture.detectChanges();
+
+    const addButtons = fixture.nativeElement.querySelectorAll('.add-product-button') as NodeListOf<HTMLButtonElement>;
+    expect(addButtons.length).toBe(2);
+    expect(addButtons[0].disabled).toBeFalse();
+    expect(addButtons[1].disabled).toBeTrue();
+
+    addButtons[0].click();
+
+    expect(assistantService.sendMessage).toHaveBeenCalledWith(
+      'Add Gaming Laptop Pro in Silver to my cart'
+    );
+  });
+
   it('sends a message without a browser-supplied user ID', () => {
     assistantService.sendMessage.and.returnValue(of({ response: 'Hello there' }));
 
