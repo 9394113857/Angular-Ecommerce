@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { AssistantService } from '../services/assistant.service';
+import { AssistantService, WelcomeGroup } from '../services/assistant.service';
 
 interface ProductCard {
   name: string;
@@ -26,6 +26,9 @@ export class ChatWidgetComponent {
   inputMessage = '';
   messages: Message[] = [];
   loading = false;
+  welcomeLoading = false;
+  welcomeMessage = 'Hello! 👋 Welcome to our store. I can help you discover products and find options that fit your budget.';
+  welcomeGroups: WelcomeGroup[] = this.guestWelcomeGroups();
   copiedMessageIndex: number | null = null;
   chatCopied = false;
 
@@ -33,6 +36,41 @@ export class ChatWidgetComponent {
 
   toggleChat(): void {
     this.isOpen = !this.isOpen;
+    if (this.isOpen) {
+      this.loadWelcome();
+    }
+  }
+
+  private guestWelcomeGroups(): WelcomeGroup[] {
+    return [{
+      title: 'Discover',
+      actions: [
+        { label: 'Browse all products', message: 'Show me all products' },
+        { label: 'Explore categories', message: 'Show me product categories' },
+        { label: 'Explore laptops', message: 'Show me laptops' },
+        { label: 'Find affordable products', message: 'Find affordable products' }
+      ]
+    }];
+  }
+
+  private loadWelcome(): void {
+    this.welcomeLoading = true;
+    this.assistantService.getWelcome().subscribe({
+      next: (welcome) => {
+        this.welcomeMessage = welcome.greeting || this.welcomeMessage;
+        this.welcomeGroups = welcome.suggestions?.length
+          ? welcome.suggestions
+          : this.guestWelcomeGroups();
+        this.welcomeLoading = false;
+      },
+      error: () => {
+        // If session verification is unavailable, show public actions only.
+        this.welcomeMessage =
+          'Hello! 👋 Welcome to our store. I can help you discover products, explore categories, and find options that fit your budget.';
+        this.welcomeGroups = this.guestWelcomeGroups();
+        this.welcomeLoading = false;
+      }
+    });
   }
 
   sendSuggestion(message: string): void {
@@ -56,14 +94,9 @@ export class ChatWidgetComponent {
     this.inputMessage = '';
     this.loading = true;
 
-    let userId: number | null = null;
-    const userLoggedIn = localStorage.getItem('userLoggedIn');
-
-    if (userLoggedIn) {
-      userId = 1; // Preserve the existing demo user mapping.
-    }
-
-    this.assistantService.sendMessage(userId, message).subscribe({
+    // Never infer a user ID from localStorage flags or use a demo account ID.
+    // Assistant-Service obtains the identity from the verified access token.
+    this.assistantService.sendMessage(null, message).subscribe({
       next: (response) => {
         this.messages.push(this.createAssistantMessage(response.response));
         this.loading = false;
@@ -181,6 +214,7 @@ export class ChatWidgetComponent {
       maximumFractionDigits: Number.isInteger(amount) ? 0 : 2
     }).format(amount);
   }
+
   private parseProducts(response: string): ProductCard[] {
     return (response || '')
       .split(/\r?\n/)
