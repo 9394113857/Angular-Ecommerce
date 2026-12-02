@@ -130,7 +130,7 @@
     (click)="viewCart()">View Cart</button>
 </div>
 
-<p class="no-variants" *ngIf="!product.variants?.some(isVariantAvailable)">
+<p class="no-variants" *ngIf="!hasAvailableVariants(product)">
   No colours are currently available.
 </p>
               </article>
