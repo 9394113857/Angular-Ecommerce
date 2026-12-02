@@ -2,11 +2,27 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
+export interface ChatProductVariant {
+  variant_id: number | string;
+  color: string;
+  stock?: number | null;
+}
+
+export interface ChatProductCard {
+  product_id: number | string;
+  name: string;
+  price: string | number;
+  category?: string;
+  variants: ChatProductVariant[];
+}
+
 export interface ChatResponse {
   response: string;
   intent?: string;
   confidence?: number;
   model_version?: string;
+  products?: ChatProductCard[];
+  related_products?: ChatProductCard[];
 }
 
 export interface WelcomeAction {
