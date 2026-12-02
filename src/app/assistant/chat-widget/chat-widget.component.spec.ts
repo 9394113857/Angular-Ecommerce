@@ -163,6 +163,7 @@ describe('ChatWidgetComponent', () => {
 
     component.inputMessage = 'Show me laptops';
     component.sendMessage();
+    expect(component.messages[1]?.products?.length).toBe(1);
     fixture.detectChanges();
 
     const addButtons = fixture.nativeElement.querySelectorAll('.add-product-button') as NodeListOf<HTMLButtonElement>;
@@ -184,6 +185,7 @@ describe('ChatWidgetComponent', () => {
 
     component.inputMessage = 'Add Gaming Laptop Pro in Silver to my cart';
     component.sendMessage();
+    expect(component.messages[1]?.showLoginButton).toBeTrue();
     fixture.detectChanges();
 
     const loginLink = fixture.nativeElement.querySelector('.login-action') as HTMLAnchorElement;
