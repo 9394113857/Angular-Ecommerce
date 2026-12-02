@@ -9,49 +9,57 @@ export interface ChatResponse {
   model_version?: string;
 }
 
+export interface WelcomeAction {
+  label: string;
+  message: string;
+}
+
+export interface WelcomeGroup {
+  title: string;
+  actions: WelcomeAction[];
+}
+
+export interface ChatWelcomeResponse {
+  authenticated: boolean;
+  session_expired: boolean;
+  display_name: string | null;
+  greeting: string;
+  cart_status: 'not_checked' | 'not_applicable' | 'empty' | 'has_items' | 'unavailable';
+  cart_item_count: number;
+  cart_quantity: number;
+  suggestions: WelcomeGroup[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class AssistantService {
-
-  // ============================================
-  // LOCAL BACKEND
-  // ============================================
-  // private BASE_URL = 'http://127.0.0.1:5000/api/v1/assistant';
-
-  // ============================================
-  // PRODUCTION BACKEND
-  // ============================================
   private BASE_URL = 'https://assistant-service-g24j.onrender.com/api/v1/assistant';
 
   constructor(private http: HttpClient) {}
 
-  sendMessage(userId: number | null, message: string): Observable<ChatResponse> {
-
-    // Guest users have no access token. Only attach Authorization
-    // when a real token is present; never send "Bearer null".
+  private getAuthHeaders(): HttpHeaders {
     const token = localStorage.getItem('access_token')?.trim();
-
-    const payload: any = {
-      message: message
-    };
-
-    if (userId) {
-      payload.user_id = userId;
-    }
-
-    let headers = new HttpHeaders();
-
     if (token && token !== 'null' && token !== 'undefined') {
-      headers = headers.set('Authorization', `Bearer ${token}`);
+      return new HttpHeaders({ Authorization: `Bearer ${token}` });
     }
-
-    return this.http.post<ChatResponse>(
-      `${this.BASE_URL}/chat`,
-      payload,
-      { headers }
-    );
-
+    return new HttpHeaders();
   }
 
+  getWelcome(): Observable<ChatWelcomeResponse> {
+    return this.http.get<ChatWelcomeResponse>(
+      `${this.BASE_URL}/welcome`,
+      { headers: this.getAuthHeaders() }
+    );
+  }
+
+  sendMessage(message: string): Observable<ChatResponse> {
+    // Identity is derived by Assistant-Service from the verified JWT.
+    // Never send a hard-coded or browser-derived user ID.
+    return this.http.post<ChatResponse>(
+      `${this.BASE_URL}/chat`,
+      { message },
+      { headers: this.getAuthHeaders() }
+    );
+  }
 }

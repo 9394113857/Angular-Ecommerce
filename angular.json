@@ -78,6 +78,7 @@
         "test": {
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
+            "main": "src/test.ts",
             "polyfills": [
               "zone.js",
               "zone.js/testing"
@@ -91,6 +92,11 @@
               "src/styles.css"
             ],
             "scripts": []
+          },
+          "configurations": {
+            "chatbot": {
+              "tsConfig": "tsconfig.chatbot.spec.json"
+            }
           }
         }
       }
