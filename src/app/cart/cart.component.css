@@ -47,7 +47,7 @@
 
 .cart_summary {
     flex-basis: 35%;
-    padding: 0px 30px;
+    padding: 0 30px;
     background-color: #f4f4f4;
     border-radius: 5px;
     height: 100%;
@@ -77,7 +77,6 @@
     padding-bottom: 10px;
 }
 
-
 .cart_summary ul li span {
     font-weight: bold;
 }
@@ -94,6 +93,35 @@
     cursor: pointer;
 }
 
+.cart-quantity {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.cart-quantity button,
+.remove-item-button {
+    border: 1px solid #777;
+    border-radius: 4px;
+    background: #fff;
+    padding: 5px 10px;
+    cursor: pointer;
+}
+
+.cart-quantity button:disabled,
+.remove-item-button:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+}
+
+.remove-item-button {
+    color: #a11;
+}
+
+.cart-error {
+    color: #a11;
+    padding: 8px 0;
+}
 
 .no_cart_found {
     display: flex;
@@ -118,13 +146,7 @@
     color: #fff;
     text-decoration: none;
     border-radius: 5px;
-    transition: background-color 0.3s ease;
 }
-
-.no_cart_found a:hover {
-    background-color: #0056b3;
-}
-
 
 .go_login_page {
     display: flex;
@@ -136,11 +158,6 @@
     text-align: center;
 }
 
-.go_login_page h1 {
-    font-size: 18px;
-    margin-bottom: 10px;
-}
-
 .go_login_page a {
     color: #337ab7;
     display: inline-block;
@@ -149,29 +166,7 @@
     border: 1px solid #337ab7;
     border-radius: 4px;
     text-decoration: none;
-    transition: background-color 0.3s ease;
 }
-
-.go_login_page a:hover {
-    background-color: #337ab7;
-    color: #fff;
-}
-
-.loading {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 200px;
-}
-
-.loading p {
-    font-size: 18px;
-    font-weight: bold;
-    color: #555;
-}
-
-
-/* Responsive Styles */
 
 @media screen and (max-width: 768px) {
     .cart_container {
@@ -180,12 +175,17 @@
         gap: 20px;
     }
 
-    .cart_container>div:first-child {
+    .cart_container>div:first-child,
+    .cart_container>div:last-child {
         width: 100%;
     }
 
-    .cart_container>div:last-child {
-        width: 100%;
+    .cart_details {
+        overflow-x: auto;
+    }
+
+    .cart_details table {
+        min-width: 650px;
     }
 
     .cart_summary {
@@ -194,6 +194,4 @@
         box-sizing: border-box;
         flex-basis: 100%;
     }
-
-
 }
