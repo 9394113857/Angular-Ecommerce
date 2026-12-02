@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, RouterTestingModule } from '@angular/router';
+import { Router } from '@angular/router';
+import { RouterTestingModule } from '@angular/router/testing';
 
 import { protectRouteGuard } from './protect-route.guard';
 
