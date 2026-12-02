@@ -1,10 +1,18 @@
 import { Component } from '@angular/core';
 import { AssistantService, WelcomeGroup } from '../services/assistant.service';
 
+interface ProductVariant {
+  variant_id: number | string;
+  color: string;
+  stock?: number | null;
+}
+
 interface ProductCard {
+  product_id: number | string;
   name: string;
   price: string;
   category?: string;
+  variants: ProductVariant[];
 }
 
 interface Message {
@@ -123,7 +131,11 @@ export class ChatWidgetComponent {
     // The backend derives the account identity from the verified access token.
     this.assistantService.sendMessage(message).subscribe({
       next: (response) => {
-        this.messages.push(this.createAssistantMessage(response.response));
+        this.messages.push(this.createAssistantMessage(
+          response.response,
+          response.products,
+          response.related_products
+        ));
         this.loading = false;
       },
       error: () => {
@@ -240,6 +252,17 @@ export class ChatWidgetComponent {
     }).format(amount);
   }
 
+  addProductToCart(product: ProductCard, variant: ProductVariant): void {
+    if (variant.stock !== null && variant.stock !== undefined && variant.stock <= 0) {
+      return;
+    }
+    this.sendSuggestion(`Add ${product.name} in ${variant.color} to my cart`);
+  }
+
+  viewProductDetails(product: ProductCard): void {
+    this.sendSuggestion(`Show details for ${product.name}`);
+  }
+
   private parseProducts(response: string): ProductCard[] {
     return (response || '')
       .split(/\r?\n/)
@@ -253,9 +276,11 @@ export class ChatWidgetComponent {
         }
 
         return {
+          product_id: '',
           name: match[1].trim(),
           price: match[2].trim(),
-          category: match[3]?.trim() || undefined
+          category: match[3]?.trim() || undefined,
+          variants: []
         };
       })
       .filter((product): product is ProductCard => product !== null);
@@ -265,13 +290,21 @@ export class ChatWidgetComponent {
     message.relatedExpanded = !message.relatedExpanded;
   }
 
-  private createAssistantMessage(response: string): Message {
+  private createAssistantMessage(
+    response: string,
+    structuredProducts?: ProductCard[],
+    structuredRelatedProducts?: ProductCard[]
+  ): Message {
     const marker = '__RELATED_PRODUCTS__';
     const sections = (response || '').split(marker);
     const mainResponse = sections[0].trim();
     const relatedResponse = sections[1] || '';
-    const products = this.parseProducts(mainResponse);
-    const relatedProducts = this.parseProducts(relatedResponse);
+    const products = structuredProducts?.length
+      ? structuredProducts
+      : this.parseProducts(mainResponse);
+    const relatedProducts = structuredRelatedProducts?.length
+      ? structuredRelatedProducts
+      : this.parseProducts(relatedResponse);
 
     if (products.length > 0) {
       return {
