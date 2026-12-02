@@ -232,6 +232,10 @@ export class ChatWidgetComponent {
     return typeof variant.stock === 'number' && variant.stock > 0;
   }
 
+  hasAvailableVariants(product: ProductCard): boolean {
+    return product.variants?.some((variant) => this.isVariantAvailable(variant)) ?? false;
+  }
+
   selectVariant(product: ProductCard, variant: ProductVariant): void {
     if (!this.isVariantAvailable(variant)) {
       return;
