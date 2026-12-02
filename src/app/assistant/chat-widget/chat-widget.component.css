@@ -23,7 +23,6 @@
  background: linear-gradient(135deg, #7467f0 0%, #5143d5 100%);
  box-shadow: 0 12px 32px rgba(73, 59, 208, 0.3);
  cursor: pointer;
- transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
 .launcher-symbol,
@@ -155,7 +154,6 @@
  border-radius: 11px;
  background: rgba(255, 255, 255, 0.1);
  cursor: pointer;
- transition: background 160ms ease;
 }
 
 .close-button span {
