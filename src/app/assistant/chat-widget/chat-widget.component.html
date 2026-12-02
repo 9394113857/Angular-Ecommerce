@@ -51,22 +51,21 @@
     <div class="welcome-panel" *ngIf="messages.length === 0">
       <div class="welcome-icon" aria-hidden="true">✦</div>
       <p class="welcome-eyebrow">YOUR PERSONAL SHOPPING ASSISTANT</p>
-      <h3>What can I help you find?</h3>
-      <p class="welcome-description">
-        Ask me about products, categories or affordable picks. I’m here to make shopping easier.
-      </p>
+      <h3>What can I help you with?</h3>
+      <p class="welcome-description">{{ welcomeMessage }}</p>
+      <p class="welcome-loading" *ngIf="welcomeLoading">Checking your session and cart…</p>
 
-      <div class="suggestion-list">
-        <button type="button" (click)="sendSuggestion('Show me all products')">
-          <span>Browse all products</span><span aria-hidden="true">↗</span>
-        </button>
-        <button type="button" (click)="sendSuggestion('Show me laptops')">
-          <span>Explore laptops</span><span aria-hidden="true">↗</span>
-        </button>
-        <button type="button" (click)="sendSuggestion('Find cheap products')">
-          <span>Find affordable products</span><span aria-hidden="true">↗</span>
-        </button>
-      </div>
+      <section class="suggestion-group" *ngFor="let group of welcomeGroups">
+        <h4>{{ group.title }}</h4>
+        <div class="suggestion-list">
+          <button
+            type="button"
+            *ngFor="let action of group.actions"
+            (click)="sendSuggestion(action.message)">
+            <span>{{ action.label }}</span><span aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </section>
     </div>
 
     <div
