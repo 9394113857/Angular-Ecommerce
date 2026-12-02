@@ -80,6 +80,35 @@ describe('ChatWidgetComponent', () => {
     ]);
   });
 
+  it('shows an empty-cart message and removes every cart or checkout button', () => {
+    assistantService.getWelcome.and.returnValue(of({
+      authenticated: true,
+      session_expired: false,
+      display_name: 'Maya',
+      greeting: 'Hey Maya! Your cart is empty.',
+      cart_status: 'empty',
+      cart_item_count: 0,
+      cart_quantity: 0,
+      suggestions: [
+        { title: 'Discover', actions: [{ label: 'Browse products', message: 'Show me all products' }] },
+        { title: 'My shopping', actions: [
+          { label: 'View my cart', message: 'Show my cart' },
+          { label: 'Checkout', message: 'Proceed to checkout' },
+          { label: 'Add a product', message: 'Add this product to my cart' }
+        ] },
+        { title: 'My orders', actions: [{ label: 'Show my orders', message: 'Show my orders' }] }
+      ]
+    }));
+
+    component.toggleChat();
+
+    expect(component.welcomeMessage).toContain('Your cart is currently empty');
+    expect(component.welcomeMessage).toContain('Hey Maya');
+    expect(component.welcomeGroups.map((group) => group.title)).toEqual(['Discover', 'My orders']);
+    expect(component.welcomeGroups.flatMap((group) => group.actions)
+      .some((action) => /cart|checkout/i.test(`${action.label} ${action.message}`))).toBeFalse();
+  });
+
   it('falls back to public guest actions if welcome verification fails', () => {
     assistantService.getWelcome.and.returnValue(throwError(() => new Error('Auth unavailable')));
 
