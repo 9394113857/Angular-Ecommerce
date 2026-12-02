@@ -3,6 +3,7 @@
 // =========================
 
 import { Component, OnInit } from '@angular/core';
+import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ProductService } from '../services/product.service';
 import { CartServiceService } from '../services/cart-service.service';
@@ -32,7 +33,8 @@ export class ProductDetailsComponent implements OnInit {
     private cartService: CartServiceService,
     private router: Router,
     private titleService: Title,
-    private eventTracking: EventTrackingService
+    private eventTracking: EventTrackingService,
+    private location: Location
   ) {}
 
   // =========================
@@ -138,6 +140,10 @@ export class ProductDetailsComponent implements OnInit {
         this.cartService.cartChanged.emit(items.length);
       });
     });
+  }
+
+  goBack(): void {
+    this.location.back();
   }
 
   // =========================

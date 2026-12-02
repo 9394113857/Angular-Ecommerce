@@ -8,6 +8,17 @@
     Total Amount: <strong>₹ {{ totalPrice }}</strong>
   </p>
 
+  <section *ngIf="!isLoading && cartItems.length > 0" class="checkout-review">
+    <h3>Review your items</h3>
+    <ul>
+      <li *ngFor="let item of cartItems">
+        <strong>{{ item.name }}</strong>
+        <span> · {{ item.color }} · Qty {{ item.quantity }}</span>
+        <span> · ₹ {{ item.price * item.quantity }}</span>
+      </li>
+    </ul>
+  </section>
+
   <form #checkoutForm="ngForm" (ngSubmit)="placeOrder()">
 
     <div>
@@ -33,7 +44,7 @@
       type="submit"
       [disabled]="checkoutForm.invalid || isLoading"
     >
-      {{ isLoading ? 'Placing Order...' : 'Place Order' }}
+      {{ isLoading ? 'Placing Order...' : 'Confirm & Place Order' }}
     </button>
 
   </form>

@@ -28,7 +28,7 @@ export class OrderService {
   // 🔐 AUTH HEADERS
   // ==========================
   private headers(): HttpHeaders {
-    const token = localStorage.getItem('access_token');
+    const token = localStorage.getItem('token');
 
     return new HttpHeaders({
       Authorization: `Bearer ${token}`

@@ -1,7 +1,3 @@
-// =========================
-// Cell 1: Cart Component (FINAL - ML EVENTS CLEAN ✅)
-// =========================
-
 import { Component, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
@@ -15,16 +11,15 @@ import { CartItem } from 'src/data.type';
   styleUrls: ['./cart.component.css']
 })
 export class CartComponent implements OnInit {
-
   cartItems: CartItem[] = [];
   isLoading = true;
   isUserLoggedIn = false;
+  updatingItemId: number | null = null;
+  removingItemId: number | null = null;
+  cartError = '';
 
-  // =========================
-  // PRICE SUMMARY
-  // =========================
   subtotal = 0;
-  deliveryCharge = 100;
+  deliveryCharge = 0;
   total = 0;
 
   constructor(
@@ -34,12 +29,8 @@ export class CartComponent implements OnInit {
     private eventTracking: EventTrackingService
   ) {}
 
-  // =========================
-  // INIT        
-  // =========================
   ngOnInit(): void {
     this.titleService.setTitle('E-Comm | Cart');
-
     this.isUserLoggedIn = !!localStorage.getItem('userLoggedIn');
 
     if (!this.isUserLoggedIn) {
@@ -50,49 +41,91 @@ export class CartComponent implements OnInit {
     this.loadCart();
   }
 
-  // =========================
-  // LOAD CART
-  // =========================
   loadCart(): void {
     this.isLoading = true;
-
-    // 🔥 EVENT: CART VIEW
-    this.eventTracking.trackEvent({
-      event_type: 'cart_view'
-    });
+    this.cartError = '';
+    this.eventTracking.trackEvent({ event_type: 'cart_view' });
 
     this.cartService.getCart().subscribe({
       next: (items) => {
         this.cartItems = items || [];
         this.calculateTotals();
-
         this.cartService.cartChanged.emit(this.cartItems.length);
         this.isLoading = false;
       },
       error: () => {
+        this.cartError = 'We could not load your cart. Please try again.';
         this.isLoading = false;
       }
     });
   }
 
-  // =========================
-  // CALCULATE TOTALS
-  // =========================
+  changeQuantity(item: CartItem, delta: number): void {
+    if (!item.cart_item_id || this.updatingItemId !== null || this.removingItemId !== null) {
+      return;
+    }
+
+    const nextQuantity = item.quantity + delta;
+    if (nextQuantity < 1) {
+      return;
+    }
+
+    this.updatingItemId = item.cart_item_id;
+    this.cartError = '';
+    this.cartService.updateCartItem(item.cart_item_id, nextQuantity).subscribe({
+      next: (response) => {
+        item.quantity = response?.item?.quantity ?? nextQuantity;
+        this.updatingItemId = null;
+        this.calculateTotals();
+        this.cartService.cartChanged.emit(this.cartItems.length);
+      },
+      error: (error) => {
+        this.updatingItemId = null;
+        this.cartError = error?.error?.error || 'Quantity could not be updated. Please try again.';
+      }
+    });
+  }
+
+  removeItem(item: CartItem): void {
+    if (!item.cart_item_id || this.updatingItemId !== null || this.removingItemId !== null) {
+      return;
+    }
+    if (!window.confirm(`Remove ${item.name} from your cart?`)) {
+      return;
+    }
+
+    this.removingItemId = item.cart_item_id;
+    this.cartError = '';
+    this.cartService.removeCartItem(item.cart_item_id).subscribe({
+      next: () => {
+        this.cartItems = this.cartItems.filter(
+          (cartItem) => cartItem.cart_item_id !== item.cart_item_id
+        );
+        this.removingItemId = null;
+        this.calculateTotals();
+        this.cartService.cartChanged.emit(this.cartItems.length);
+      },
+      error: (error) => {
+        this.removingItemId = null;
+        this.cartError = error?.error?.error || 'Item could not be removed. Please try again.';
+      }
+    });
+  }
+
   calculateTotals(): void {
     this.subtotal = this.cartItems.reduce(
       (sum, item) => sum + item.price * item.quantity,
       0
     );
-
-    this.total = this.subtotal + this.deliveryCharge;
+    this.total = this.subtotal + (this.cartItems.length ? this.deliveryCharge : 0);
   }
 
-  // =========================
-  // CHECKOUT
-  // =========================
   goToCheckout(): void {
+    if (!this.cartItems.length || this.isLoading ||
+        this.updatingItemId !== null || this.removingItemId !== null) {
+      return;
+    }
 
-    // 🔥 EVENT: CHECKOUT STARTED
     this.eventTracking.trackEvent({
       event_type: 'checkout_started',
       event_metadata: {
@@ -100,7 +133,6 @@ export class CartComponent implements OnInit {
         cart_value: this.total
       }
     });
-
     this.router.navigate(['/checkout']);
   }
 }

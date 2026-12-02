@@ -99,9 +99,17 @@
       </td>
 
       <td>
-        <button (click)="viewOrder(order)">
-          View
-        </button>
+        <div class="order-actions">
+          <button type="button" (click)="viewOrder(order)">
+            View Details
+          </button>
+          <button
+            type="button"
+            *ngIf="order.status === 'placed'"
+            (click)="cancelOrder(order)">
+            Cancel Order
+          </button>
+        </div>
       </td>
 
     </tr>

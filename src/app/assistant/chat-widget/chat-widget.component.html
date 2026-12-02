@@ -54,6 +54,13 @@
       <h3>What can I help you with?</h3>
       <p class="welcome-description">{{ welcomeMessage }}</p>
       <p class="welcome-loading" *ngIf="welcomeLoading">Checking your session and cart…</p>
+      <button
+        class="product-action-button"
+        type="button"
+        *ngIf="isAuthenticated"
+        (click)="openMyOrders()">
+        My Orders
+      </button>
 
       <section class="suggestion-group" *ngFor="let group of welcomeGroups">
         <h4>{{ group.title }}</h4>
@@ -95,15 +102,46 @@
                 <div class="product-actions">
   <button type="button" class="product-action-button"
     (click)="viewProductDetails(product)">View details</button>
-  <button type="button" class="product-action-button add-product-button"
-    *ngFor="let variant of product.variants"
-    [disabled]="variant.stock !== null && variant.stock !== undefined && variant.stock <= 0"
-    (click)="addProductToCart(product, variant)">
-    {{ variant.stock !== null && variant.stock !== undefined && variant.stock <= 0
-      ? variant.color + ' · Out of stock'
-      : 'Add · ' + variant.color }}
-  </button>
+  <ng-container *ngFor="let variant of product.variants">
+    <button *ngIf="isVariantAvailable(variant)" type="button"
+      class="product-action-button add-product-button"
+      [class.selected-variant]="product.selectedVariant?.variant_id === variant.variant_id"
+      (click)="selectVariant(product, variant)">
+      {{ product.selectedVariant?.variant_id === variant.variant_id ? '✓ ' : 'Choose · ' }}{{ variant.color }} · {{ variant.stock }} left
+    </button>
+  </ng-container>
 </div>
+
+<div class="cart-selection" *ngIf="product.selectedVariant">
+  <p class="selection-heading">Selected: {{ product.selectedVariant.color }}</p>
+  <div class="quantity-controls">
+    <button type="button" aria-label="Decrease quantity"
+      [disabled]="(product.selectedQuantity || 1) <= 1"
+      (click)="changeQuantity(product, -1)">−</button>
+    <strong aria-live="polite">{{ product.selectedQuantity || 1 }}</strong>
+    <button type="button" aria-label="Increase quantity"
+      [disabled]="(product.selectedQuantity || 1) >= (product.selectedVariant.stock || 0)"
+      (click)="changeQuantity(product, 1)">+</button>
+    <span class="quantity-stock">of {{ product.selectedVariant.stock }} available</span>
+  </div>
+  <p class="selection-total">Total: <strong>{{ getSelectedTotal(product) }}</strong></p>
+  <button type="button" class="confirm-cart-button"
+    [disabled]="product.addingToCart || product.addedToCart"
+    (click)="confirmAddToCart(product)">
+    {{ product.addingToCart ? 'Adding…' : product.addedToCart ? 'Added ✓' : 'Confirm Add to Cart' }}
+  </button>
+  <p class="cart-success" *ngIf="product.addedToCart">Added successfully!</p>
+  <p class="cart-error" *ngIf="product.addError">{{ product.addError }}</p>
+  <a class="login-action" *ngIf="product.requiresLogin" routerLink="/login">Log in to continue</a>
+  <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
+    (click)="viewCart()">View Cart</button>
+  <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
+    (click)="continueShopping()">Continue Shopping</button>
+</div>
+
+<p class="no-variants" *ngIf="!hasAvailableVariants(product)">
+  No colours are currently available.
+</p>
               </article>
             </div>
 
@@ -129,15 +167,44 @@
                   <div class="product-actions">
                     <button type="button" class="product-action-button"
                       (click)="viewProductDetails(product)">View details</button>
-                    <button type="button" class="product-action-button add-product-button"
-                      *ngFor="let variant of product.variants"
-                      [disabled]="variant.stock !== null && variant.stock !== undefined && variant.stock <= 0"
-                      (click)="addProductToCart(product, variant)">
-                      {{ variant.stock !== null && variant.stock !== undefined && variant.stock <= 0
-                        ? variant.color + ' · Out of stock'
-                        : 'Add · ' + variant.color }}
-                    </button>
+                    <ng-container *ngFor="let variant of product.variants">
+                      <button *ngIf="isVariantAvailable(variant)" type="button"
+                        class="product-action-button add-product-button"
+                        [class.selected-variant]="product.selectedVariant?.variant_id === variant.variant_id"
+                        (click)="selectVariant(product, variant)">
+                        {{ product.selectedVariant?.variant_id === variant.variant_id ? '✓ ' : 'Choose · ' }}{{ variant.color }} · {{ variant.stock }} left
+                      </button>
+                    </ng-container>
                   </div>
+                  <div class="cart-selection" *ngIf="product.selectedVariant">
+                    <p class="selection-heading">Selected: {{ product.selectedVariant.color }}</p>
+                    <div class="quantity-controls">
+                      <button type="button" aria-label="Decrease quantity"
+                        [disabled]="(product.selectedQuantity || 1) <= 1"
+                        (click)="changeQuantity(product, -1)">−</button>
+                      <strong aria-live="polite">{{ product.selectedQuantity || 1 }}</strong>
+                      <button type="button" aria-label="Increase quantity"
+                        [disabled]="(product.selectedQuantity || 1) >= (product.selectedVariant.stock || 0)"
+                        (click)="changeQuantity(product, 1)">+</button>
+                      <span class="quantity-stock">of {{ product.selectedVariant.stock }} available</span>
+                    </div>
+                    <p class="selection-total">Total: <strong>{{ getSelectedTotal(product) }}</strong></p>
+                    <button type="button" class="confirm-cart-button"
+                      [disabled]="product.addingToCart || product.addedToCart"
+                      (click)="confirmAddToCart(product)">
+                      {{ product.addingToCart ? 'Adding…' : product.addedToCart ? 'Added ✓' : 'Confirm Add to Cart' }}
+                    </button>
+                    <p class="cart-success" *ngIf="product.addedToCart">Added successfully!</p>
+                    <p class="cart-error" *ngIf="product.addError">{{ product.addError }}</p>
+                    <a class="login-action" *ngIf="product.requiresLogin" routerLink="/login">Log in to continue</a>
+                    <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
+                      (click)="viewCart()">View Cart</button>
+  <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
+    (click)="continueShopping()">Continue Shopping</button>
+                  </div>
+                  <p class="no-variants" *ngIf="!product.variants?.some(isVariantAvailable)">
+                    No colours are currently available.
+                  </p>
                 </article>
               </div>
             </section>

@@ -1,7 +1,3 @@
-// =========================
-// Cell 1: Checkout Component (FINAL - ML EVENTS CLEAN ✅)
-// =========================
-
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
@@ -16,16 +12,16 @@ import { CartItem, CheckoutPayload } from 'src/data.type';
   styleUrls: ['./checkout.component.css']
 })
 export class CheckoutComponent implements OnInit {
-
   @ViewChild('checkoutForm') checkoutForm!: NgForm;
 
   contact!: number;
   address!: string;
-
   cartItems: CartItem[] = [];
   totalPrice = 0;
-
   isLoading = false;
+
+  private checkoutRequestId: string | null = null;
+  private checkoutFingerprint = '';
 
   constructor(
     private cartService: CartServiceService,
@@ -34,29 +30,20 @@ export class CheckoutComponent implements OnInit {
     private eventTracking: EventTrackingService
   ) {}
 
-  // =========================
-  // INIT           
-  // =========================
   ngOnInit(): void {
     this.titleService.setTitle('E-Comm | Checkout');
     this.loadCart();
   }
 
-  // =========================
-  // LOAD CART
-  // =========================
   loadCart(): void {
     this.isLoading = true;
-
     this.cartService.getCart().subscribe({
       next: (items) => {
         this.cartItems = items || [];
-
         this.totalPrice = this.cartItems.reduce(
           (sum, item) => sum + item.price * item.quantity,
           0
         );
-
         this.isLoading = false;
       },
       error: () => {
@@ -65,26 +52,57 @@ export class CheckoutComponent implements OnInit {
     });
   }
 
-  // =========================
-  // PLACE ORDER
-  // =========================
-  placeOrder(): void {
+  private getCheckoutRequestId(): string {
+    const cartSnapshot = this.cartItems
+      .map((item) => [
+        item.cart_item_id,
+        item.product_id,
+        item.variant_id,
+        item.quantity,
+        item.price
+      ])
+      .sort((left, right) => Number(left[0] || 0) - Number(right[0] || 0));
+    const fingerprint = JSON.stringify({
+      contact: this.contact,
+      address: this.address.trim(),
+      cart: cartSnapshot
+    });
 
-    if (this.checkoutForm.invalid || this.cartItems.length === 0) return;
+    if (!this.checkoutRequestId || fingerprint !== this.checkoutFingerprint) {
+      this.checkoutRequestId = this.createRequestId();
+      this.checkoutFingerprint = fingerprint;
+    }
+
+    return this.checkoutRequestId;
+  }
+
+  private createRequestId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+      const random = Math.floor(Math.random() * 16);
+      const value = character === 'x' ? random : (random & 0x3) | 0x8;
+      return value.toString(16);
+    });
+  }
+
+  placeOrder(): void {
+    if (this.checkoutForm.invalid || this.cartItems.length === 0 || this.isLoading) {
+      return;
+    }
 
     const payload: CheckoutPayload = {
       contact: this.contact,
-      address: this.address
+      address: this.address.trim(),
+      checkout_request_id: this.getCheckoutRequestId()
     };
 
     this.isLoading = true;
-
     this.cartService.checkout(payload).subscribe({
-
       next: () => {
-
-        // 🔥 EVENT: CHECKOUT COMPLETED (STRONGEST ML SIGNAL)
-        this.cartItems.forEach(item => {
+        this.cartItems.forEach((item) => {
           this.eventTracking.trackEvent({
             event_type: 'checkout_completed',
             object_id: item.product_id,
@@ -96,15 +114,13 @@ export class CheckoutComponent implements OnInit {
           });
         });
 
-        // Reset cart count
+        this.checkoutRequestId = null;
+        this.checkoutFingerprint = '';
         this.cartService.cartChanged.emit(0);
-
-        // Navigate to orders page
         this.router.navigate(['/orders']);
       },
-
       error: () => {
-        alert('Checkout failed. Please try again.');
+        alert('Checkout failed. Please review your cart and try again.');
         this.isLoading = false;
       }
     });
