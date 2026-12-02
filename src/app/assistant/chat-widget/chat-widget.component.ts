@@ -300,6 +300,11 @@ export class ChatWidgetComponent {
     });
   }
 
+  getSelectedTotal(product: ProductCard): string {
+    const price = Number(String(product.price).replace(/[^\\d.-]/g, ''));
+    return this.formatPrice(price * (product.selectedQuantity ?? 1));
+  }
+
   viewCart(): void {
     this.router.navigate(['/cart']);
   }
