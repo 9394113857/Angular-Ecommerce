@@ -34,6 +34,7 @@ export class ChatWidgetComponent {
   messages: Message[] = [];
   loading = false;
   welcomeLoading = false;
+  isAuthenticated = false;
   welcomeMessage = 'Hello! 👋 Welcome to our store. I can help you discover products, explore categories, and find options that fit your budget.';
   welcomeGroups: WelcomeGroup[] = this.guestWelcomeGroups();
   copiedMessageIndex: number | null = null;
@@ -68,6 +69,7 @@ export class ChatWidgetComponent {
     this.welcomeLoading = true;
     this.assistantService.getWelcome().subscribe({
       next: (welcome) => {
+        this.isAuthenticated = welcome.authenticated;
         this.welcomeMessage = welcome.greeting || this.welcomeMessage;
         const groups = welcome.suggestions?.length
           ? welcome.suggestions
@@ -89,6 +91,7 @@ export class ChatWidgetComponent {
         this.welcomeLoading = false;
       },
       error: () => {
+        this.isAuthenticated = false;
         this.welcomeMessage =
           'Hello! 👋 Welcome to our store. I can help you discover products, explore categories, and find options that fit your budget.';
         this.welcomeGroups = this.guestWelcomeGroups();
@@ -317,6 +320,10 @@ export class ChatWidgetComponent {
 
   viewCart(): void {
     this.router.navigate(['/cart']);
+  }
+
+  openMyOrders(): void {
+    this.router.navigate(['/orders']);
   }
 
   viewProductDetails(product: ProductCard): void {
