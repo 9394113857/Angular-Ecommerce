@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EventEmitter } from '@angular/core';
@@ -265,6 +266,20 @@ describe('ChatWidgetComponent', () => {
     const ordersButton = fixture.nativeElement.querySelector('.welcome-panel button') as HTMLButtonElement;
     expect(ordersButton).toBeTruthy();
     expect(ordersButton.textContent).toContain('My Orders');
+  });
+
+  it('opens the real product details route from a structured product card', () => {
+    const router = TestBed.inject(Router);
+    const navigateSpy = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    component.viewProductDetails({
+      product_id: 314,
+      name: 'Gaming Laptop Pro',
+      price: 75000,
+      variants: []
+    });
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/product/details', 314]);
   });
 
   it('sends a message without a browser-supplied user ID', () => {
