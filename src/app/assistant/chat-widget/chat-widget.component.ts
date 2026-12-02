@@ -258,7 +258,7 @@ export class ChatWidgetComponent {
   confirmAddToCart(product: ProductCard): void {
     const variant = product.selectedVariant;
     const quantity = product.selectedQuantity ?? 1;
-    const token = localStorage.getItem('access_token')?.trim();
+    const token = localStorage.getItem('token')?.trim();
 
     if (!token || token === 'null' || token === 'undefined') {
       product.requiresLogin = true;
@@ -292,6 +292,12 @@ export class ChatWidgetComponent {
       next: () => {
         product.addingToCart = false;
         product.addedToCart = true;
+        this.cartService.getCart().subscribe({
+          next: (items) => this.cartService.cartChanged.emit((items || []).length),
+          error: () => {
+            // The add request succeeded; do not guess the cart count if refresh fails.
+          }
+        });
       },
       error: (error) => {
         product.addingToCart = false;
@@ -305,7 +311,7 @@ export class ChatWidgetComponent {
   }
 
   getSelectedTotal(product: ProductCard): string {
-    const price = Number(String(product.price).replace(/[^\\d.-]/g, ''));
+    const price = Number(String(product.price).replace(/[^\d.-]/g, ''));
     return this.formatPrice(price * (product.selectedQuantity ?? 1));
   }
 
