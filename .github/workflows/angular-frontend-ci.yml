@@ -1,0 +1,48 @@
+name: Angular Frontend CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - "feature/**"
+      - "fix/**"
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+
+      - name: Install Chrome for browser tests
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Configure headless Chrome without sandbox
+        run: |
+          cat > "$RUNNER_TEMP/chrome-headless" <<EOF
+          #!/bin/sh
+          exec "${{ steps.setup-chrome.outputs.chrome-path }}" --headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/chrome-headless"
+          echo "CHROME_BIN=$RUNNER_TEMP/chrome-headless" >> "$GITHUB_ENV"
+
+      - name: Verify Chrome installation
+        run: timeout 20s "$CHROME_BIN" --version
+
+      - name: Run Angular unit tests
+        run: npm run test:ci
+
+      - name: Build production bundle
+        run: npm run build:prod
