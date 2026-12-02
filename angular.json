@@ -90,7 +90,8 @@
             "styles": [
               "src/styles.css"
             ],
-            "scripts": []
+            "scripts": [],
+            "main": "src/test.ts"
           }
         }
       }
