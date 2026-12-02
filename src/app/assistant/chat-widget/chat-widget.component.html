@@ -54,6 +54,13 @@
       <h3>What can I help you with?</h3>
       <p class="welcome-description">{{ welcomeMessage }}</p>
       <p class="welcome-loading" *ngIf="welcomeLoading">Checking your session and cart…</p>
+      <button
+        class="product-action-button"
+        type="button"
+        *ngIf="isAuthenticated"
+        (click)="openMyOrders()">
+        My Orders
+      </button>
 
       <section class="suggestion-group" *ngFor="let group of welcomeGroups">
         <h4>{{ group.title }}</h4>
