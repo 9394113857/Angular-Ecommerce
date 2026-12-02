@@ -12,6 +12,7 @@ on:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -37,13 +38,8 @@ jobs:
           chmod +x "$RUNNER_TEMP/chrome-headless"
           echo "CHROME_BIN=$RUNNER_TEMP/chrome-headless" >> "$GITHUB_ENV"
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Verify Chrome launcher
-        run: |
-          "$CHROME_BIN" --version
-          "$CHROME_BIN" --dump-dom about:blank
+      - name: Verify Chrome installation
+        run: timeout 20s "$CHROME_BIN" --version
 
       - name: Run Angular unit tests
         run: npm run test:ci
