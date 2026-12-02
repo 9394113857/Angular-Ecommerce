@@ -146,3 +146,10 @@ p {
   font-weight: 600;
   color: #333;
 }
+
+.order-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
