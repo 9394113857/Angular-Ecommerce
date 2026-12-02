@@ -65,7 +65,7 @@ jobs:
 
           # Karma 6.4 can report a server-close error after every test has passed.
           # Accept only that exact teardown case; real test failures still fail CI.
-          if grep -Eq 'TOTAL: [0-9]+ SUCCESS$' "$RUNNER_TEMP/chatbot-test.log" && grep -q 'Error: Server is not running\\.' "$RUNNER_TEMP/chatbot-test.log"; then
+          if grep -Eq 'TOTAL: [0-9]+ SUCCESS$' "$RUNNER_TEMP/chatbot-test.log" && grep -Fq 'Error: Server is not running.' "$RUNNER_TEMP/chatbot-test.log"; then
             echo "::warning::All chatbot tests passed; ignoring Karma's post-test server teardown error."
             exit 0
           fi
