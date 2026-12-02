@@ -43,7 +43,7 @@ export class CartServiceService {
   // 🔐 AUTH HEADERS (FIXED)
   // ==============================
   private headers(): HttpHeaders {
-    const token = localStorage.getItem('access_token'); // ✅ FIX
+    const token = localStorage.getItem('token');
     return new HttpHeaders({
       Authorization: `Bearer ${token}`
     });
