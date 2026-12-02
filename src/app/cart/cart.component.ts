@@ -19,7 +19,7 @@ export class CartComponent implements OnInit {
   cartError = '';
 
   subtotal = 0;
-  deliveryCharge = 100;
+  deliveryCharge = 0;
   total = 0;
 
   constructor(
