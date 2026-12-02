@@ -78,6 +78,7 @@
       <div class="message-content">
         <div class="message-bubble" [ngClass]="msg.role === 'user' ? 'user-bubble' : 'assistant-bubble'">
           <p class="message-text" *ngIf="!msg.products?.length">{{ msg.text }}</p>
+          <a class="login-action" *ngIf="msg.showLoginButton" routerLink="/login">Log in to continue</a>
 
           <ng-container *ngIf="msg.products?.length">
             <p class="message-text product-intro">{{ msg.text }}</p>
@@ -91,6 +92,18 @@
                 <span class="product-category" *ngIf="product.category">
                   {{ product.category }}
                 </span>
+                <div class="product-actions">
+  <button type="button" class="product-action-button"
+    (click)="viewProductDetails(product)">View details</button>
+  <button type="button" class="product-action-button add-product-button"
+    *ngFor="let variant of product.variants"
+    [disabled]="variant.stock !== null && variant.stock !== undefined && variant.stock <= 0"
+    (click)="addProductToCart(product, variant)">
+    {{ variant.stock !== null && variant.stock !== undefined && variant.stock <= 0
+      ? variant.color + ' · Out of stock'
+      : 'Add · ' + variant.color }}
+  </button>
+</div>
               </article>
             </div>
 
@@ -113,6 +126,18 @@
                   <span class="product-category" *ngIf="product.category">
                     {{ product.category }}
                   </span>
+                  <div class="product-actions">
+                    <button type="button" class="product-action-button"
+                      (click)="viewProductDetails(product)">View details</button>
+                    <button type="button" class="product-action-button add-product-button"
+                      *ngFor="let variant of product.variants"
+                      [disabled]="variant.stock !== null && variant.stock !== undefined && variant.stock <= 0"
+                      (click)="addProductToCart(product, variant)">
+                      {{ variant.stock !== null && variant.stock !== undefined && variant.stock <= 0
+                        ? variant.color + ' · Out of stock'
+                        : 'Add · ' + variant.color }}
+                    </button>
+                  </div>
                 </article>
               </div>
             </section>

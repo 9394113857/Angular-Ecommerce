@@ -1,11 +1,8 @@
 import { Component } from '@angular/core';
-import { AssistantService, WelcomeGroup } from '../services/assistant.service';
+import { AssistantService, WelcomeGroup, ChatProductCard, ChatProductVariant } from '../services/assistant.service';
 
-interface ProductCard {
-  name: string;
-  price: string;
-  category?: string;
-}
+type ProductVariant = ChatProductVariant;
+type ProductCard = ChatProductCard;
 
 interface Message {
   role: 'user' | 'assistant';
@@ -14,6 +11,7 @@ interface Message {
   products?: ProductCard[];
   relatedProducts?: ProductCard[];
   relatedExpanded?: boolean;
+  showLoginButton?: boolean;
 }
 
 @Component({
@@ -123,7 +121,11 @@ export class ChatWidgetComponent {
     // The backend derives the account identity from the verified access token.
     this.assistantService.sendMessage(message).subscribe({
       next: (response) => {
-        this.messages.push(this.createAssistantMessage(response.response));
+        this.messages.push(this.createAssistantMessage(
+          response.response,
+          response.products,
+          response.related_products
+        ));
         this.loading = false;
       },
       error: () => {
@@ -220,17 +222,17 @@ export class ChatWidgetComponent {
     }
   }
 
-  formatPrice(price: string): string {
+  formatPrice(price: string | number): string {
     const normalizedPrice = String(price).replace(/[^\d.-]/g, '');
 
     if (!normalizedPrice) {
-      return price;
+      return String(price);
     }
 
     const amount = Number(normalizedPrice);
 
     if (!Number.isFinite(amount)) {
-      return price;
+      return String(price);
     }
 
     return new Intl.NumberFormat('en-IN', {
@@ -238,6 +240,17 @@ export class ChatWidgetComponent {
       currency: 'INR',
       maximumFractionDigits: Number.isInteger(amount) ? 0 : 2
     }).format(amount);
+  }
+
+  addProductToCart(product: ProductCard, variant: ProductVariant): void {
+    if (variant.stock !== null && variant.stock !== undefined && variant.stock <= 0) {
+      return;
+    }
+    this.sendSuggestion(`Add ${product.name} in ${variant.color} to my cart`);
+  }
+
+  viewProductDetails(product: ProductCard): void {
+    this.sendSuggestion(`Show details for ${product.name}`);
   }
 
   private parseProducts(response: string): ProductCard[] {
@@ -253,9 +266,11 @@ export class ChatWidgetComponent {
         }
 
         return {
+          product_id: '',
           name: match[1].trim(),
           price: match[2].trim(),
-          category: match[3]?.trim() || undefined
+          category: match[3]?.trim() || undefined,
+          variants: []
         };
       })
       .filter((product): product is ProductCard => product !== null);
@@ -265,13 +280,21 @@ export class ChatWidgetComponent {
     message.relatedExpanded = !message.relatedExpanded;
   }
 
-  private createAssistantMessage(response: string): Message {
+  private createAssistantMessage(
+    response: string,
+    structuredProducts?: ProductCard[],
+    structuredRelatedProducts?: ProductCard[]
+  ): Message {
     const marker = '__RELATED_PRODUCTS__';
     const sections = (response || '').split(marker);
     const mainResponse = sections[0].trim();
     const relatedResponse = sections[1] || '';
-    const products = this.parseProducts(mainResponse);
-    const relatedProducts = this.parseProducts(relatedResponse);
+    const products = structuredProducts?.length
+      ? structuredProducts
+      : this.parseProducts(mainResponse);
+    const relatedProducts = structuredRelatedProducts?.length
+      ? structuredRelatedProducts
+      : this.parseProducts(relatedResponse);
 
     if (products.length > 0) {
       return {
@@ -287,7 +310,8 @@ export class ChatWidgetComponent {
     return {
       role: 'assistant',
       text: mainResponse || 'I couldn’t find a response. Please try again.',
-      timestamp: new Date()
+      timestamp: new Date(),
+      showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse)
     };
   }
 }

@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterTestingModule } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
@@ -33,7 +34,7 @@ describe('ChatWidgetComponent', () => {
     assistantService.getWelcome.and.returnValue(of(guestWelcome));
 
     TestBed.configureTestingModule({
-      imports: [CommonModule, FormsModule],
+      imports: [CommonModule, FormsModule, RouterTestingModule],
       declarations: [ChatWidgetComponent],
       providers: [{ provide: AssistantService, useValue: assistantService }]
     });
@@ -143,6 +144,56 @@ describe('ChatWidgetComponent', () => {
 
     expect(component.welcomeMessage).toContain('Hello!');
     expect(component.welcomeGroups.map((group) => group.title)).toEqual(['Discover']);
+  });
+
+  it('renders a real add-to-cart action for a catalogue product variant', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Here are the matching products:\\n- Gaming Laptop Pro | Price: ₹75,000',
+      products: [{
+        product_id: 314,
+        name: 'Gaming Laptop Pro',
+        price: 75000,
+        category: 'Electronics',
+        variants: [
+          { variant_id: 901, color: 'Silver', stock: 5 },
+          { variant_id: 902, color: 'Black', stock: 0 }
+        ]
+      }]
+    }));
+
+    component.inputMessage = 'Show me laptops';
+    component.sendMessage();
+    expect(component.messages[1]?.products?.length).toBe(1);
+    component.isOpen = true;
+    fixture.detectChanges();
+
+    const addButtons = fixture.nativeElement.querySelectorAll('.add-product-button') as NodeListOf<HTMLButtonElement>;
+    expect(addButtons.length).toBe(2);
+    expect(addButtons[0].disabled).toBeFalse();
+    expect(addButtons[1].disabled).toBeTrue();
+
+    addButtons[0].click();
+
+    expect(assistantService.sendMessage).toHaveBeenCalledWith(
+      'Add Gaming Laptop Pro in Silver to my cart'
+    );
+  });
+
+  it('shows a login shortcut when a guest clicks a protected cart action', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Please log in to add products to your cart.'
+    }));
+
+    component.inputMessage = 'Add Gaming Laptop Pro in Silver to my cart';
+    component.sendMessage();
+    expect(component.messages[1]?.showLoginButton).toBeTrue();
+    component.isOpen = true;
+    fixture.detectChanges();
+
+    const loginLink = fixture.nativeElement.querySelector('.login-action') as HTMLAnchorElement;
+    expect(loginLink).toBeTruthy();
+    expect(loginLink.getAttribute('href')).toBe('/login');
+    expect(loginLink.textContent).toContain('Log in to continue');
   });
 
   it('sends a message without a browser-supplied user ID', () => {
