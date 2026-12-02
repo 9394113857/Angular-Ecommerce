@@ -1,6 +1,7 @@
 import 'zone.js/testing';
 
 import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { getTestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -18,7 +19,7 @@ getTestBed().initTestEnvironment(
 // Individual specs can still add their own providers and declarations.
 beforeEach(() => {
   getTestBed().configureTestingModule({
-    imports: [HttpClientTestingModule, RouterTestingModule],
+    imports: [HttpClientTestingModule, RouterTestingModule, FormsModule],
     schemas: [NO_ERRORS_SCHEMA]
   });
 });
