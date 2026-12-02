@@ -1,0 +1,59 @@
+name: Angular Chatbot Feature CI
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/app/assistant/**"
+      - "src/test.ts"
+      - "angular.json"
+      - "tsconfig.spec.json"
+      - ".github/workflows/angular-chatbot-feature-ci.yml"
+  push:
+    branches:
+      - feature/chat-greetings-cart-context
+
+permissions:
+  contents: read
+
+jobs:
+  chatbot-frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Configure headless Chrome
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          cat > "$RUNNER_TEMP/chrome-headless" <<'EOF'
+          #!/bin/sh
+          exec "$CHROME_PATH" --no-sandbox --disable-dev-shm-usage --disable-gpu "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/chrome-headless"
+          echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
+          echo "CHROME_BIN=$RUNNER_TEMP/chrome-headless" >> "$GITHUB_ENV"
+
+      - name: Run chatbot component tests
+        run: npx ng test --watch=false --browsers=ChromeHeadless --include=src/app/assistant/chat-widget/chat-widget.component.spec.ts
+
+      - name: Build production bundle
+        run: npm run build:prod
