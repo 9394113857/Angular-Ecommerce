@@ -1,19 +1,8 @@
 import { Component } from '@angular/core';
-import { AssistantService, WelcomeGroup } from '../services/assistant.service';
+import { AssistantService, WelcomeGroup, ChatProductCard, ChatProductVariant } from '../services/assistant.service';
 
-interface ProductVariant {
-  variant_id: number | string;
-  color: string;
-  stock?: number | null;
-}
-
-interface ProductCard {
-  product_id: number | string;
-  name: string;
-  price: string;
-  category?: string;
-  variants: ProductVariant[];
-}
+type ProductVariant = ChatProductVariant;
+type ProductCard = ChatProductCard;
 
 interface Message {
   role: 'user' | 'assistant';
@@ -232,7 +221,7 @@ export class ChatWidgetComponent {
     }
   }
 
-  formatPrice(price: string): string {
+  formatPrice(price: string | number): string {
     const normalizedPrice = String(price).replace(/[^\d.-]/g, '');
 
     if (!normalizedPrice) {
