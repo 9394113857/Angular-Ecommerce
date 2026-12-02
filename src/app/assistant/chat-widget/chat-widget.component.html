@@ -1,25 +1,11 @@
 <!-- Floating assistant launcher -->
-<button
-  class="chat-launcher"
-  type="button"
-  (click)="toggleChat()"
-  [attr.aria-expanded]="isOpen"
-  aria-label="Open shopping assistant">
+<button class="chat-launcher" type="button" (click)="toggleChat()" [attr.aria-expanded]="isOpen" aria-label="Open shopping assistant">
   <span class="launcher-symbol" aria-hidden="true">✦</span>
-  <span class="launcher-copy">
-    <strong>Need a hand?</strong>
-    <small>Chat with us</small>
-  </span>
+  <span class="launcher-copy"><strong>Need a hand?</strong><small>Chat with us</small></span>
   <span class="launcher-status" aria-hidden="true"></span>
 </button>
 
-<!-- Shopping assistant panel -->
-<section
-  class="chat-window"
-  *ngIf="isOpen"
-  role="dialog"
-  aria-label="Shopping assistant">
-
+<section class="chat-window" *ngIf="isOpen" role="dialog" aria-label="Shopping assistant">
   <header class="chat-header">
     <div class="assistant-brand">
       <div class="assistant-avatar" aria-hidden="true">✦</div>
@@ -27,106 +13,60 @@
         <h2>Shopping Assistant</h2>
         <p><span class="online-indicator"></span> Online · Ready to help</p>
       </div>
-      <button
-        class="copy-chat-button"
-        type="button"
-        (click)="copyConversation()"
-        [disabled]="messages.length === 0"
-        aria-label="Copy entire conversation as Markdown">
-        <span aria-hidden="true">{{ chatCopied ? '✓' : '▣' }}</span>
-        {{ chatCopied ? 'Copied' : 'Copy chat' }}
+      <button class="copy-chat-button" type="button" (click)="copyConversation()" [disabled]="messages.length === 0" aria-label="Copy entire conversation as Markdown">
+        <span aria-hidden="true">{{ chatCopied ? '✓' : '▣' }}</span> {{ chatCopied ? 'Copied' : 'Copy chat' }}
       </button>
     </div>
-
-    <button
-      class="close-button"
-      type="button"
-      (click)="toggleChat()"
-      aria-label="Close chat">
-      <span aria-hidden="true">×</span>
-    </button>
+    <button class="close-button" type="button" (click)="toggleChat()" aria-label="Close chat"><span aria-hidden="true">×</span></button>
   </header>
 
   <div class="chat-body">
     <div class="welcome-panel" *ngIf="messages.length === 0">
       <div class="welcome-icon" aria-hidden="true">✦</div>
       <p class="welcome-eyebrow">YOUR PERSONAL SHOPPING ASSISTANT</p>
-      <h3>What can I help you find?</h3>
-      <p class="welcome-description">
-        Ask me about products, categories or affordable picks. I’m here to make shopping easier.
-      </p>
+      <h3>What can I help you with?</h3>
+      <p class="welcome-description">{{ welcomeMessage }}</p>
+      <p class="welcome-loading" *ngIf="welcomeLoading">Checking your session and cart…</p>
 
-      <div class="suggestion-list">
-        <button type="button" (click)="sendSuggestion('Show me all products')">
-          <span>Browse all products</span><span aria-hidden="true">↗</span>
-        </button>
-        <button type="button" (click)="sendSuggestion('Show me laptops')">
-          <span>Explore laptops</span><span aria-hidden="true">↗</span>
-        </button>
-        <button type="button" (click)="sendSuggestion('Find cheap products')">
-          <span>Find affordable products</span><span aria-hidden="true">↗</span>
-        </button>
-      </div>
+      <section class="suggestion-group" *ngFor="let group of welcomeGroups">
+        <h4>{{ group.title }}</h4>
+        <div class="suggestion-list">
+          <button type="button" *ngFor="let action of group.actions" (click)="sendSuggestion(action.message)">
+            <span>{{ action.label }}</span><span aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </section>
     </div>
 
-    <div
-      class="message-row"
-      *ngFor="let msg of messages; let i = index"
-      [ngClass]="msg.role === 'user' ? 'user-row' : 'assistant-row'">
-
+    <div class="message-row" *ngFor="let msg of messages; let i = index" [ngClass]="msg.role === 'user' ? 'user-row' : 'assistant-row'">
       <div class="message-avatar" *ngIf="msg.role === 'assistant'" aria-hidden="true">✦</div>
-
       <div class="message-content">
         <div class="message-bubble" [ngClass]="msg.role === 'user' ? 'user-bubble' : 'assistant-bubble'">
           <p class="message-text" *ngIf="!msg.products?.length">{{ msg.text }}</p>
-
           <ng-container *ngIf="msg.products?.length">
             <p class="message-text product-intro">{{ msg.text }}</p>
-
             <div class="product-list">
               <article class="product-card" *ngFor="let product of msg.products">
-                <div class="product-card-main">
-                  <h4>{{ product.name }}</h4>
-                  <span class="product-price">{{ formatPrice(product.price) }}</span>
-                </div>
-                <span class="product-category" *ngIf="product.category">
-                  {{ product.category }}
-                </span>
+                <div class="product-card-main"><h4>{{ product.name }}</h4><span class="product-price">{{ formatPrice(product.price) }}</span></div>
+                <span class="product-category" *ngIf="product.category">{{ product.category }}</span>
               </article>
             </div>
-
             <section class="related-products" *ngIf="msg.relatedProducts?.length">
-              <button
-                class="related-toggle"
-                type="button"
-                (click)="toggleRelatedProducts(msg)"
-                [attr.aria-expanded]="!!msg.relatedExpanded">
-                <span>Optional add-ons you may need</span>
-                <span class="related-toggle-action">{{ msg.relatedExpanded ? 'Show less' : 'View picks' }}</span>
+              <button class="related-toggle" type="button" (click)="toggleRelatedProducts(msg)" [attr.aria-expanded]="!!msg.relatedExpanded">
+                <span>Optional add-ons you may need</span><span class="related-toggle-action">{{ msg.relatedExpanded ? 'Show less' : 'View picks' }}</span>
               </button>
-
               <div class="related-list" *ngIf="msg.relatedExpanded">
                 <article class="product-card related-card" *ngFor="let product of msg.relatedProducts">
-                  <div class="product-card-main">
-                    <h4>{{ product.name }}</h4>
-                    <span class="product-price">{{ formatPrice(product.price) }}</span>
-                  </div>
-                  <span class="product-category" *ngIf="product.category">
-                    {{ product.category }}
-                  </span>
+                  <div class="product-card-main"><h4>{{ product.name }}</h4><span class="product-price">{{ formatPrice(product.price) }}</span></div>
+                  <span class="product-category" *ngIf="product.category">{{ product.category }}</span>
                 </article>
               </div>
             </section>
           </ng-container>
         </div>
-
         <div class="message-meta">
           <time class="message-time">{{ msg.timestamp | date:'shortTime' }}</time>
-          <button
-            class="copy-message-button"
-            type="button"
-            (click)="copyMessage(msg, i)"
-            [attr.aria-label]="'Copy ' + (msg.role === 'user' ? 'your message' : 'assistant response') + ' as Markdown'">
+          <button class="copy-message-button" type="button" (click)="copyMessage(msg, i)" [attr.aria-label]="'Copy ' + (msg.role === 'user' ? 'your message' : 'assistant response') + ' as Markdown'">
             {{ copiedMessageIndex === i ? 'Copied ✓' : 'Copy' }}
           </button>
         </div>
@@ -135,31 +75,14 @@
 
     <div class="message-row assistant-row" *ngIf="loading">
       <div class="message-avatar" aria-hidden="true">✦</div>
-      <div class="typing-indicator" aria-label="Assistant is typing">
-        <span></span><span></span><span></span>
-      </div>
+      <div class="typing-indicator" aria-label="Assistant is typing"><span></span><span></span><span></span></div>
     </div>
   </div>
 
   <footer class="chat-footer">
     <div class="chat-composer">
-      <input
-        type="text"
-        [(ngModel)]="inputMessage"
-        maxlength="500"
-        autocomplete="off"
-        aria-label="Message the shopping assistant"
-        placeholder="Ask about products..."
-        (keyup.enter)="sendMessage()" />
-
-      <button
-        class="send-button"
-        type="button"
-        (click)="sendMessage()"
-        [disabled]="loading || !inputMessage.trim()"
-        aria-label="Send message">
-        <span aria-hidden="true">↑</span>
-      </button>
+      <input type="text" [(ngModel)]="inputMessage" maxlength="500" autocomplete="off" aria-label="Message the shopping assistant" placeholder="Ask about products..." (keyup.enter)="sendMessage()" />
+      <button class="send-button" type="button" (click)="sendMessage()" [disabled]="loading || !inputMessage.trim()" aria-label="Send message"><span aria-hidden="true">↑</span></button>
     </div>
     <p class="chat-footnote">AI-powered shopping help · Responses may occasionally be inaccurate</p>
   </footer>
