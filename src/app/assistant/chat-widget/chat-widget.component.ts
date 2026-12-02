@@ -1,8 +1,17 @@
 import { Component } from '@angular/core';
+import { Router } from '@angular/router';
 import { AssistantService, WelcomeGroup, ChatProductCard, ChatProductVariant } from '../services/assistant.service';
+import { CartServiceService } from '../../services/cart-service.service';
 
 type ProductVariant = ChatProductVariant;
-type ProductCard = ChatProductCard;
+interface ProductCard extends ChatProductCard {
+  selectedVariant?: ProductVariant;
+  selectedQuantity?: number;
+  addingToCart?: boolean;
+  addedToCart?: boolean;
+  requiresLogin?: boolean;
+  addError?: string;
+}
 
 interface Message {
   role: 'user' | 'assistant';
@@ -30,7 +39,11 @@ export class ChatWidgetComponent {
   copiedMessageIndex: number | null = null;
   chatCopied = false;
 
-  constructor(private assistantService: AssistantService) {}
+  constructor(
+    private assistantService: AssistantService,
+    private cartService: CartServiceService,
+    private router: Router
+  ) {}
 
   toggleChat(): void {
     this.isOpen = !this.isOpen;
@@ -68,7 +81,6 @@ export class ChatWidgetComponent {
           if (welcome.cart_status === 'unavailable') {
             this.welcomeMessage = `${welcome.greeting || 'Welcome back!'} I couldn’t check your cart right now, but you can still explore products.`;
           }
-          // Show cart controls only after the backend confirms that the cart has items.
           this.welcomeGroups = this.withoutCartActions(groups);
         } else {
           this.welcomeGroups = groups;
@@ -77,7 +89,6 @@ export class ChatWidgetComponent {
         this.welcomeLoading = false;
       },
       error: () => {
-        // A failed session check must never expose authenticated or cart actions.
         this.welcomeMessage =
           'Hello! 👋 Welcome to our store. I can help you discover products, explore categories, and find options that fit your budget.';
         this.welcomeGroups = this.guestWelcomeGroups();
@@ -104,21 +115,14 @@ export class ChatWidgetComponent {
 
   sendMessage(): void {
     const message = this.inputMessage.trim();
-
     if (!message || this.loading) {
       return;
     }
 
-    this.messages.push({
-      role: 'user',
-      text: message,
-      timestamp: new Date()
-    });
-
+    this.messages.push({ role: 'user', text: message, timestamp: new Date() });
     this.inputMessage = '';
     this.loading = true;
 
-    // The backend derives the account identity from the verified access token.
     this.assistantService.sendMessage(message).subscribe({
       next: (response) => {
         this.messages.push(this.createAssistantMessage(
@@ -140,9 +144,7 @@ export class ChatWidgetComponent {
   }
 
   async copyMessage(message: Message, index: number): Promise<void> {
-    const markdown = this.messageToMarkdown(message);
-    const copied = await this.writeToClipboard(markdown);
-
+    const copied = await this.writeToClipboard(this.messageToMarkdown(message));
     if (copied) {
       this.copiedMessageIndex = index;
       window.setTimeout(() => {
@@ -157,11 +159,9 @@ export class ChatWidgetComponent {
     if (!this.messages.length) {
       return;
     }
-
     const markdown = this.messages
       .map((message) => this.messageToMarkdown(message))
       .join("\n\n---\n\n");
-
     const copied = await this.writeToClipboard(markdown);
     if (copied) {
       this.chatCopied = true;
@@ -174,30 +174,21 @@ export class ChatWidgetComponent {
     const timestamp = message.timestamp instanceof Date
       ? message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       : '';
-
     const lines = [`**${heading}**${timestamp ? ` · ${timestamp}` : ''}`];
-
     if (message.text) {
       lines.push(message.text.trim());
     }
-
     if (message.products?.length) {
       for (const product of message.products) {
-        lines.push(
-          `- **${product.name}** — ${this.formatPrice(product.price)}${product.category ? ` · ${product.category}` : ''}`
-        );
+        lines.push(`- **${product.name}** — ${this.formatPrice(product.price)}${product.category ? ` · ${product.category}` : ''}`);
       }
     }
-
     if (message.relatedProducts?.length) {
       lines.push('', '**Optional add-ons you may need**');
       for (const product of message.relatedProducts) {
-        lines.push(
-          `- **${product.name}** — ${this.formatPrice(product.price)}${product.category ? ` · ${product.category}` : ''}`
-        );
+        lines.push(`- **${product.name}** — ${this.formatPrice(product.price)}${product.category ? ` · ${product.category}` : ''}`);
       }
     }
-
     return lines.join("\n");
   }
 
@@ -207,7 +198,6 @@ export class ChatWidgetComponent {
         await navigator.clipboard.writeText(value);
         return true;
       }
-
       const textArea = document.createElement('textarea');
       textArea.value = value;
       textArea.style.position = 'fixed';
@@ -224,17 +214,13 @@ export class ChatWidgetComponent {
 
   formatPrice(price: string | number): string {
     const normalizedPrice = String(price).replace(/[^\d.-]/g, '');
-
     if (!normalizedPrice) {
       return String(price);
     }
-
     const amount = Number(normalizedPrice);
-
     if (!Number.isFinite(amount)) {
       return String(price);
     }
-
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
       currency: 'INR',
@@ -242,11 +228,80 @@ export class ChatWidgetComponent {
     }).format(amount);
   }
 
-  addProductToCart(product: ProductCard, variant: ProductVariant): void {
-    if (variant.stock !== null && variant.stock !== undefined && variant.stock <= 0) {
+  isVariantAvailable(variant: ProductVariant): boolean {
+    return typeof variant.stock === 'number' && variant.stock > 0;
+  }
+
+  selectVariant(product: ProductCard, variant: ProductVariant): void {
+    if (!this.isVariantAvailable(variant)) {
       return;
     }
-    this.sendSuggestion(`Add ${product.name} in ${variant.color} to my cart`);
+    product.selectedVariant = variant;
+    product.selectedQuantity = 1;
+    product.addedToCart = false;
+    product.requiresLogin = false;
+    product.addError = undefined;
+  }
+
+  changeQuantity(product: ProductCard, delta: number): void {
+    if (!product.selectedVariant || !product.selectedQuantity) {
+      return;
+    }
+    const stock = product.selectedVariant.stock ?? 0;
+    product.selectedQuantity = Math.max(1, Math.min(stock, product.selectedQuantity + delta));
+  }
+
+  confirmAddToCart(product: ProductCard): void {
+    const variant = product.selectedVariant;
+    const quantity = product.selectedQuantity ?? 1;
+    const token = localStorage.getItem('access_token')?.trim();
+
+    if (!token || token === 'null' || token === 'undefined') {
+      product.requiresLogin = true;
+      return;
+    }
+    if (!variant || !this.isVariantAvailable(variant) || quantity < 1 ||
+        quantity > (variant.stock ?? 0)) {
+      product.addError = 'Please select an available colour and valid quantity.';
+      return;
+    }
+
+    const productId = Number(product.product_id);
+    const variantId = Number(variant.variant_id);
+    const price = Number(String(product.price).replace(/[^\d.-]/g, ''));
+    if (!Number.isInteger(productId) || !Number.isInteger(variantId) || !Number.isFinite(price)) {
+      product.addError = 'Product information is incomplete. Please refresh the product list and try again.';
+      return;
+    }
+
+    product.addingToCart = true;
+    product.addError = undefined;
+    product.requiresLogin = false;
+    this.cartService.addToCart({
+      product_id: productId,
+      variant_id: variantId,
+      name: product.name,
+      color: variant.color,
+      price,
+      quantity
+    }).subscribe({
+      next: () => {
+        product.addingToCart = false;
+        product.addedToCart = true;
+      },
+      error: (error) => {
+        product.addingToCart = false;
+        if (error?.status === 401 || error?.status === 403) {
+          product.requiresLogin = true;
+        } else {
+          product.addError = error?.error?.message || 'Could not add this item. Please try again.';
+        }
+      }
+    });
+  }
+
+  viewCart(): void {
+    this.router.navigate(['/cart']);
   }
 
   viewProductDetails(product: ProductCard): void {
@@ -257,14 +312,10 @@ export class ChatWidgetComponent {
     return (response || '')
       .split(/\r?\n/)
       .map((line): ProductCard | null => {
-        const match = line.match(
-          /^\s*-\s*(.*?)\s*\|\s*Price:\s*(.*?)\s*(?:\|\s*Category:\s*(.*))?$/i
-        );
-
+        const match = line.match(/^\s*-\s*(.*?)\s*\|\s*Price:\s*(.*?)\s*(?:\|\s*Category:\s*(.*))?$/i);
         if (!match) {
           return null;
         }
-
         return {
           product_id: '',
           name: match[1].trim(),
@@ -282,18 +333,18 @@ export class ChatWidgetComponent {
 
   private createAssistantMessage(
     response: string,
-    structuredProducts?: ProductCard[],
-    structuredRelatedProducts?: ProductCard[]
+    structuredProducts?: ChatProductCard[],
+    structuredRelatedProducts?: ChatProductCard[]
   ): Message {
     const marker = '__RELATED_PRODUCTS__';
     const sections = (response || '').split(marker);
     const mainResponse = sections[0].trim();
     const relatedResponse = sections[1] || '';
     const products = structuredProducts?.length
-      ? structuredProducts
+      ? structuredProducts as ProductCard[]
       : this.parseProducts(mainResponse);
     const relatedProducts = structuredRelatedProducts?.length
-      ? structuredRelatedProducts
+      ? structuredRelatedProducts as ProductCard[]
       : this.parseProducts(relatedResponse);
 
     if (products.length > 0) {
@@ -306,7 +357,6 @@ export class ChatWidgetComponent {
         relatedExpanded: false
       };
     }
-
     return {
       role: 'assistant',
       text: mainResponse || 'I couldn’t find a response. Please try again.',
