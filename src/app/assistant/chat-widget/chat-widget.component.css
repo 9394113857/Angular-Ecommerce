@@ -743,3 +743,20 @@
   border-color: #8bd2b0;
   background: #e4f7ed;
 }
+
+
+.login-action {
+  display: inline-flex;
+  margin-top: 9px;
+  padding: 7px 11px;
+  color: #fff;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #7164eb, #5749d3);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.login-action:hover {
+  filter: brightness(1.06);
+}
