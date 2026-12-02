@@ -225,13 +225,13 @@ export class ChatWidgetComponent {
     const normalizedPrice = String(price).replace(/[^\d.-]/g, '');
 
     if (!normalizedPrice) {
-      return price;
+      return String(price);
     }
 
     const amount = Number(normalizedPrice);
 
     if (!Number.isFinite(amount)) {
-      return price;
+      return String(price);
     }
 
     return new Intl.NumberFormat('en-IN', {
