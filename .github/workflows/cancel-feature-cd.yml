@@ -1,0 +1,29 @@
+name: Cancel accidental feature-branch production deploys
+
+on:
+  push:
+    branches:
+      - feature/chat-greetings-cart-context
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cancel-feature-deploys:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel in-progress Vercel CD runs from this feature branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_ids="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs" \
+            -f branch=feature/chat-greetings-cart-context \
+            -f status=in_progress \
+            -F per_page=100 \
+            --jq '.workflow_runs[] | select(.name == "🚀 Angular CD – Vercel Deployment") | .id')"
+
+          for run_id in $run_ids; do
+            echo "Requesting cancellation for Vercel CD run $run_id"
+            gh api --silent -X POST "/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/cancel" || true
+          done
