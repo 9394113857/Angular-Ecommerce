@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { AssistantService } from '../services/assistant.service';
+import { AssistantService, WelcomeGroup } from '../services/assistant.service';
 
 interface ProductCard {
   name: string;
@@ -26,6 +26,9 @@ export class ChatWidgetComponent {
   inputMessage = '';
   messages: Message[] = [];
   loading = false;
+  welcomeLoading = false;
+  welcomeMessage = 'Hello! 👋 Welcome to our store. I can help you discover products, explore categories, and find options that fit your budget.';
+  welcomeGroups: WelcomeGroup[] = this.guestWelcomeGroups();
   copiedMessageIndex: number | null = null;
   chatCopied = false;
 
@@ -33,6 +36,67 @@ export class ChatWidgetComponent {
 
   toggleChat(): void {
     this.isOpen = !this.isOpen;
+    if (this.isOpen && this.messages.length === 0) {
+      this.loadWelcome();
+    }
+  }
+
+  private guestWelcomeGroups(): WelcomeGroup[] {
+    return [{
+      title: 'Discover',
+      actions: [
+        { label: 'Browse all products', message: 'Show me all products' },
+        { label: 'Explore categories', message: 'Show me product categories' },
+        { label: 'Explore laptops', message: 'Show me laptops' },
+        { label: 'Find affordable products', message: 'Find affordable products' }
+      ]
+    }];
+  }
+
+  private loadWelcome(): void {
+    this.welcomeLoading = true;
+    this.assistantService.getWelcome().subscribe({
+      next: (welcome) => {
+        this.welcomeMessage = welcome.greeting || this.welcomeMessage;
+        const groups = welcome.suggestions?.length
+          ? welcome.suggestions
+          : this.guestWelcomeGroups();
+
+        if (welcome.authenticated && welcome.cart_status === 'empty') {
+          const name = welcome.display_name ? `Hey ${welcome.display_name}! 👋 ` : 'Welcome back! ';
+          this.welcomeMessage = `${name}Your cart is currently empty. Let’s find something you’ll love.`;
+          this.welcomeGroups = this.withoutCartActions(groups);
+        } else if (welcome.authenticated && welcome.cart_status !== 'has_items') {
+          if (welcome.cart_status === 'unavailable') {
+            this.welcomeMessage = `${welcome.greeting || 'Welcome back!'} I couldn’t check your cart right now, but you can still explore products.`;
+          }
+          // Show cart controls only after the backend confirms that the cart has items.
+          this.welcomeGroups = this.withoutCartActions(groups);
+        } else {
+          this.welcomeGroups = groups;
+        }
+
+        this.welcomeLoading = false;
+      },
+      error: () => {
+        // A failed session check must never expose authenticated or cart actions.
+        this.welcomeMessage =
+          'Hello! 👋 Welcome to our store. I can help you discover products, explore categories, and find options that fit your budget.';
+        this.welcomeGroups = this.guestWelcomeGroups();
+        this.welcomeLoading = false;
+      }
+    });
+  }
+
+  private withoutCartActions(groups: WelcomeGroup[]): WelcomeGroup[] {
+    return groups
+      .map((group) => ({
+        ...group,
+        actions: group.actions.filter((action) =>
+          !/cart|checkout/i.test(`${action.label} ${action.message}`)
+        )
+      }))
+      .filter((group) => group.actions.length > 0);
   }
 
   sendSuggestion(message: string): void {
@@ -56,14 +120,8 @@ export class ChatWidgetComponent {
     this.inputMessage = '';
     this.loading = true;
 
-    let userId: number | null = null;
-    const userLoggedIn = localStorage.getItem('userLoggedIn');
-
-    if (userLoggedIn) {
-      userId = 1; // Preserve the existing demo user mapping.
-    }
-
-    this.assistantService.sendMessage(userId, message).subscribe({
+    // The backend derives the account identity from the verified access token.
+    this.assistantService.sendMessage(message).subscribe({
       next: (response) => {
         this.messages.push(this.createAssistantMessage(response.response));
         this.loading = false;
@@ -181,6 +239,7 @@ export class ChatWidgetComponent {
       maximumFractionDigits: Number.isInteger(amount) ? 0 : 2
     }).format(amount);
   }
+
   private parseProducts(response: string): ProductCard[] {
     return (response || '')
       .split(/\r?\n/)
