@@ -23,15 +23,6 @@ export class CartServiceService {
 
   cartChanged = new EventEmitter<number>();
 
-  // =====================================
-  // 🌱 LOCAL BACKEND (COMMENTED)
-  // =====================================
-  // private readonly LOCAL_BASE_URL =
-  //   'http://127.0.0.1:5003/api';
-
-  // =====================================
-  // 🚀 RENDER BACKEND (ACTIVE) 
-  // =====================================
   private readonly RENDER_BASE_URL =
     'https://backend-cart-order-service-q6qh.onrender.com/api';
 
@@ -39,9 +30,6 @@ export class CartServiceService {
 
   constructor(private http: HttpClient) {}
 
-  // ==============================
-  // 🔐 AUTH HEADERS (FIXED)
-  // ==============================
   private headers(): HttpHeaders {
     const token = localStorage.getItem('token');
     return new HttpHeaders({
@@ -49,9 +37,6 @@ export class CartServiceService {
     });
   }
 
-  // ==============================
-  // 🛒 ADD TO CART
-  // ==============================
   addToCart(payload: CartItemPayload): Observable<any> {
     return this.http.post(
       `${this.baseUrl}/cart/`,
@@ -60,9 +45,6 @@ export class CartServiceService {
     );
   }
 
-  // ==============================
-  // 📦 GET CART
-  // ==============================
   getCart(): Observable<any[]> {
     return this.http.get<any[]>(
       `${this.baseUrl}/cart/`,
@@ -70,9 +52,21 @@ export class CartServiceService {
     );
   }
 
-  // ==============================
-  // 💳 CHECKOUT
-  // ==============================
+  updateCartItem(cartItemId: number, quantity: number): Observable<any> {
+    return this.http.patch(
+      `${this.baseUrl}/cart/${cartItemId}`,
+      { quantity },
+      { headers: this.headers() }
+    );
+  }
+
+  removeCartItem(cartItemId: number): Observable<any> {
+    return this.http.delete(
+      `${this.baseUrl}/cart/${cartItemId}`,
+      { headers: this.headers() }
+    );
+  }
+
   checkout(payload: CheckoutPayload): Observable<any> {
     return this.http.post(
       `${this.baseUrl}/checkout/`,
