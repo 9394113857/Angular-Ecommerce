@@ -55,7 +55,7 @@ export class AssistantService {
   constructor(private http: HttpClient) {}
 
   private getAuthHeaders(): HttpHeaders {
-    const token = localStorage.getItem('access_token')?.trim();
+    const token = localStorage.getItem('token')?.trim();
     if (token && token !== 'null' && token !== 'undefined') {
       return new HttpHeaders({ Authorization: `Bearer ${token}` });
     }
