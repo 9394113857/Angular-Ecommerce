@@ -322,6 +322,10 @@ export class ChatWidgetComponent {
     this.router.navigate(['/cart']);
   }
 
+  continueShopping(): void {
+    this.router.navigate(['/']);
+  }
+
   openMyOrders(): void {
     this.router.navigate(['/orders']);
   }
