@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
@@ -33,7 +34,7 @@ describe('ChatWidgetComponent', () => {
     assistantService.getWelcome.and.returnValue(of(guestWelcome));
 
     TestBed.configureTestingModule({
-      imports: [CommonModule, FormsModule],
+      imports: [CommonModule, FormsModule, RouterModule],
       declarations: [ChatWidgetComponent],
       providers: [{ provide: AssistantService, useValue: assistantService }]
     });
@@ -174,6 +175,21 @@ describe('ChatWidgetComponent', () => {
     expect(assistantService.sendMessage).toHaveBeenCalledWith(
       'Add Gaming Laptop Pro in Silver to my cart'
     );
+  });
+
+  it('shows a login shortcut when a guest clicks a protected cart action', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Please log in to add products to your cart.'
+    }));
+
+    component.inputMessage = 'Add Gaming Laptop Pro in Silver to my cart';
+    component.sendMessage();
+    fixture.detectChanges();
+
+    const loginLink = fixture.nativeElement.querySelector('.login-action') as HTMLAnchorElement;
+    expect(loginLink).toBeTruthy();
+    expect(loginLink.getAttribute('href')).toBe('/login');
+    expect(loginLink.textContent).toContain('Log in to continue');
   });
 
   it('sends a message without a browser-supplied user ID', () => {
