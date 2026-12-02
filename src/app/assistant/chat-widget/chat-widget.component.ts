@@ -58,9 +58,19 @@ export class ChatWidgetComponent {
     this.assistantService.getWelcome().subscribe({
       next: (welcome) => {
         this.welcomeMessage = welcome.greeting || this.welcomeMessage;
-        this.welcomeGroups = welcome.suggestions?.length
+        const groups = welcome.suggestions?.length
           ? welcome.suggestions
           : this.guestWelcomeGroups();
+
+        if (welcome.authenticated && welcome.cart_status === 'empty') {
+          this.welcomeMessage =
+            (welcome.display_name ? `Hey ${welcome.display_name}! ` : 'Welcome back! ') +
+            'Your cart is currently empty. Let’s find something you’ll love.';
+          // An empty cart should never show View cart, checkout, or other cart actions.
+          this.welcomeGroups = this.withoutCartActions(groups);
+        } else {
+          this.welcomeGroups = groups;
+        }
         this.welcomeLoading = false;
       },
       error: () => {
@@ -71,6 +81,17 @@ export class ChatWidgetComponent {
         this.welcomeLoading = false;
       }
     });
+  }
+
+  private withoutCartActions(groups: WelcomeGroup[]): WelcomeGroup[] {
+    return groups
+      .map((group) => ({
+        ...group,
+        actions: group.actions.filter((action) =>
+          !/cart|checkout/i.test(`${action.label} ${action.message}`)
+        )
+      }))
+      .filter((group) => group.actions.length > 0);
   }
 
   sendSuggestion(message: string): void {
