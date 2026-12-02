@@ -47,7 +47,7 @@ jobs:
       - name: Verify Chrome installation
         env:
           CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
-        run: "$CHROME_PATH" --version
+        run: '"$CHROME_PATH" --version'
 
       - name: Run Angular unit tests
         run: npm run test:ci
