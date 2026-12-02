@@ -11,6 +11,7 @@ interface Message {
   products?: ProductCard[];
   relatedProducts?: ProductCard[];
   relatedExpanded?: boolean;
+  showLoginButton?: boolean;
 }
 
 @Component({
@@ -309,7 +310,8 @@ export class ChatWidgetComponent {
     return {
       role: 'assistant',
       text: mainResponse || 'I couldn’t find a response. Please try again.',
-      timestamp: new Date()
+      timestamp: new Date(),
+      showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse)
     };
   }
 }
