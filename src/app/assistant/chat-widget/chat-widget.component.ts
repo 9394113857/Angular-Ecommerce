@@ -25,6 +25,16 @@ interface CancellationOrder {
   items?: string;
 }
 
+interface ChatCartItem {
+  cart_item_id?: number;
+  product_id: number;
+  variant_id: number;
+  name: string;
+  color: string;
+  price: number;
+  quantity: number;
+}
+
 interface Message {
   role: 'user' | 'assistant';
   text: string;
@@ -36,6 +46,11 @@ interface Message {
   quickActions?: QuickAction[];
   cancellationOrders?: CancellationOrder[];
   cancellationOrderId?: number;
+  showCartControls?: boolean;
+  cartItems?: ChatCartItem[];
+  cartLoading?: boolean;
+  cartBusyItemId?: number | null;
+  cartActionError?: string;
 }
 
 @Component({
@@ -217,11 +232,15 @@ export class ChatWidgetComponent {
 
     this.assistantService.sendMessage(message).subscribe({
       next: (response) => {
-        this.messages.push(this.createAssistantMessage(
+        const assistantMessage = this.createAssistantMessage(
           response.response,
           response.products,
           response.related_products
-        ));
+        );
+        this.messages.push(assistantMessage);
+        if (assistantMessage.showCartControls) {
+          this.loadChatCart(assistantMessage);
+        }
         this.loading = false;
       },
       error: () => {
@@ -411,6 +430,96 @@ export class ChatWidgetComponent {
     this.router.navigate(['/cart']);
   }
 
+  private loadChatCart(message: Message, clearError = true): void {
+    message.cartLoading = true;
+    if (clearError) {
+      message.cartActionError = undefined;
+    }
+    this.cartService.getCart().subscribe({
+      next: (items) => {
+        message.cartItems = (items || []) as ChatCartItem[];
+        message.cartLoading = false;
+        this.cartService.cartChanged.emit(message.cartItems.length);
+      },
+      error: () => {
+        message.cartItems = [];
+        message.cartLoading = false;
+        message.cartActionError = 'Your cart could not be refreshed. Please try again.';
+      }
+    });
+  }
+
+  getChatCartTotal(message: Message): string {
+    const total = (message.cartItems || []).reduce(
+      (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0),
+      0
+    );
+    return this.formatPrice(total);
+  }
+
+  changeChatCartQuantity(message: Message, item: ChatCartItem, delta: number): void {
+    const itemId = Number(item.cart_item_id);
+    const nextQuantity = Number(item.quantity) + delta;
+    if (!Number.isInteger(itemId) || itemId <= 0 || message.cartBusyItemId != null ||
+        nextQuantity < 1 || !Number.isInteger(nextQuantity)) {
+      return;
+    }
+
+    message.cartBusyItemId = itemId;
+    message.cartActionError = '';
+    this.cartService.updateCartItem(itemId, nextQuantity).subscribe({
+      next: () => {
+        message.cartBusyItemId = null;
+        this.loadChatCart(message);
+      },
+      error: (error) => {
+        message.cartBusyItemId = null;
+        message.cartActionError =
+          error?.error?.error || 'Quantity could not be updated. Please try again.';
+        this.loadChatCart(message, false);
+      }
+    });
+  }
+
+  removeChatCartItem(message: Message, item: ChatCartItem): void {
+    const itemId = Number(item.cart_item_id);
+    if (!Number.isInteger(itemId) || itemId <= 0 || message.cartBusyItemId != null) {
+      return;
+    }
+    if (!window.confirm('Remove ' + item.name + ' (' + item.color + ') from your cart?')) {
+      return;
+    }
+
+    message.cartBusyItemId = itemId;
+    message.cartActionError = '';
+    this.cartService.removeCartItem(itemId).subscribe({
+      next: () => {
+        message.cartBusyItemId = null;
+        this.loadChatCart(message);
+      },
+      error: (error) => {
+        message.cartBusyItemId = null;
+        message.cartActionError =
+          error?.error?.error || 'Item could not be removed. Please try again.';
+        this.loadChatCart(message, false);
+      }
+    });
+  }
+
+  checkoutFromChat(message: Message): void {
+    const selectedIds = (message.cartItems || [])
+      .map(item => Number(item.cart_item_id))
+      .filter(id => Number.isInteger(id) && id > 0);
+    if (!selectedIds.length || message.cartBusyItemId != null) {
+      message.cartActionError = 'Add an item to your cart before proceeding to checkout.';
+      return;
+    }
+    // This opens the existing checkout form; it does not place an order.
+    this.router.navigate(['/checkout'], {
+      queryParams: { cart_item_ids: selectedIds.join(',') }
+    });
+  }
+
   openQuickAction(action: QuickAction): void {
     this.router.navigate([action.route]);
   }
@@ -549,6 +658,7 @@ export class ChatWidgetComponent {
       showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse),
       cancellationOrders,
       cancellationOrderId,
+      showCartControls: this.isAuthenticated && /\\b(cart|checkout)\\b/i.test(mainResponse),
       quickActions: this.buildQuickActions(mainResponse)
     };
   }
