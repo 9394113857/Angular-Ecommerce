@@ -33,7 +33,7 @@
       <p *ngIf="feedbackMessage" class="success-message" role="status">{{ feedbackMessage }}</p>
 
       <button class="form-button" type="button" (click)="addSelectedToCart()"
-        [disabled]="isAddingToCart || !product.variants?.some(v => selectedQuantity(v) > 0)">
+        [disabled]="isAddingToCart || !hasSelectedQuantity()">
         {{ isAddingToCart ? 'Adding selected items…' : 'Add Selected Items to Cart' }}
       </button>
       <button *ngIf="cartCount > 0" class="view-cart-button" type="button" (click)="goToCart()">View Cart ({{ cartCount }})</button>
