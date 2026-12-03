@@ -1,7 +1,3 @@
-// =========================
-// Cell 1: Order Details Component (FINAL - ML EVENTS CLEAN ✅)
-// =========================
-
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OrderService } from '../services/order.service';
@@ -13,93 +9,49 @@ import { EventTrackingService } from '../services/event-tracking.service';
   styleUrls: ['./order-details.component.css']
 })
 export class OrderDetailsComponent implements OnInit {
-
   order: any = null;
   isLoading = true;
+  cancelStage = 0;
+  errorMessage = '';
 
-  constructor(
-    private route: ActivatedRoute,
-    private router: Router,
-    private orderService: OrderService,
-    private eventTracking: EventTrackingService
-  ) {}
+  constructor(private route: ActivatedRoute, private router: Router, private orderService: OrderService, private eventTracking: EventTrackingService) {}
 
-  // =========================
-  // INIT       
-  // =========================
   ngOnInit(): void {
     const orderId = Number(this.route.snapshot.paramMap.get('orderId'));
-
-    if (!orderId) {
-      this.router.navigate(['/orders']);
-      return;
-    }
-
+    if (!orderId) { this.router.navigate(['/orders']); return; }
     this.loadOrder(orderId);
   }
 
-  // =========================
-  // LOAD ORDER DETAILS
-  // =========================
   loadOrder(orderId: number): void {
     this.isLoading = true;
-
-    // 🔥 EVENT: ORDER DETAILS VIEW
-    this.eventTracking.trackEvent({
-      event_type: 'order_details_view',
-      object_id: orderId,
-      event_metadata: {
-        source: 'order_details_page'
-      }
-    });
-
     this.orderService.getOrderDetails(orderId).subscribe({
-      next: (data) => {
-        this.order = data;
-        this.isLoading = false;
+      next: data => {
+        this.order = data; this.isLoading = false;
+        this.eventTracking.trackEvent({ event_type: 'order_details_view', object_id: orderId, event_metadata: { source: 'order_details_page' } });
       },
-      error: () => {
-        this.router.navigate(['/orders']);
-      }
+      error: () => { this.isLoading = false; this.router.navigate(['/orders']); }
     });
   }
 
-  // =========================
-  // CANCEL ORDER
-  // =========================
-  cancelOrder(): void {
+  startCancel(): void { if (this.order?.status === 'placed') this.cancelStage = 1; }
+  continueCancel(): void { if (this.cancelStage === 1) this.cancelStage = 2; }
+  keepOrder(): void { this.cancelStage = 0; }
 
-    if (!confirm('Are you sure you want to cancel this order?')) {
-      return;
-    }
-
+  confirmCancel(): void {
+    if (!this.order || this.order.status !== 'placed' || this.cancelStage !== 2 || this.isLoading) return;
     this.isLoading = true;
-
-    // 🔥 EVENT: ORDER CANCEL ATTEMPT
-    this.eventTracking.trackEvent({
-      event_type: 'order_cancel_attempt',
-      object_id: this.order.order_id,
-      event_metadata: {
-        status_before: this.order.status
-      }
-    });
-
+    this.errorMessage = '';
+    this.eventTracking.trackEvent({ event_type: 'order_cancel_attempt', object_id: this.order.order_id, event_metadata: { status_before: this.order.status } });
     this.orderService.cancelOrder(this.order.order_id).subscribe({
       next: () => {
-        this.order.status = 'cancelled';
-        this.isLoading = false;
+        this.eventTracking.trackEvent({ event_type: 'order_cancelled', object_id: this.order.order_id, event_metadata: { order_id: this.order.order_id } });
+        this.router.navigate(['/orders']);
       },
-      error: () => {
-        alert('Unable to cancel order');
-        this.isLoading = false;
-      }
+      error: error => { this.errorMessage = error?.error?.error || 'Unable to cancel order. Please retry.'; this.isLoading = false; }
     });
   }
 
-  // =========================
-  // BACK TO ORDERS
-  // =========================
-  goBack(): void {
-    this.router.navigate(['/orders']);
-  }
+  goBack(): void { this.router.navigate(['/orders']); }
+  goHome(): void { this.router.navigate(['/']); }
+  goCart(): void { this.router.navigate(['/cart']); }
 }
