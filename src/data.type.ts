@@ -59,7 +59,7 @@ export interface CheckoutPayload {
 // ================= ORDERS =================
 export interface Order {
   order_id: number;
-  status: 'placed' | 'cancelled';
+  status: 'placed' | 'processing' | 'cancelled' | 'failed';
   total_price: number;
   payment_method?: 'cash_on_delivery' | 'demo_upi';
   created_at: string;
