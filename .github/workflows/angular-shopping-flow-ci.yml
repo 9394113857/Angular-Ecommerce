@@ -1,6 +1,20 @@
 name: Angular Shopping Flow CI
 
 on:
+  push:
+    branches:
+      - feature/shopping-cart-checkout-order-flow
+    paths:
+      - "src/app/product-details/**"
+      - "src/app/cart/**"
+      - "src/app/checkout/**"
+      - "src/app/orders/**"
+      - "src/app/order-details/**"
+      - "src/app/assistant/chat-widget/**"
+      - "src/data.type.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/angular-shopping-flow-ci.yml"
   pull_request:
     branches:
       - main
