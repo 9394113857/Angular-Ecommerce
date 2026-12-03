@@ -15,6 +15,7 @@ on:
       - "package-lock.json"
       - ".github/workflows/angular-shopping-flow-ci.yml"
 
+# Keep this PR-only: never deploy from a feature branch.
 permissions:
   contents: read
 
