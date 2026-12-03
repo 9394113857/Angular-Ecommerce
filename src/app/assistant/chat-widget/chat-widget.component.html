@@ -87,6 +87,36 @@
           <p class="message-text" *ngIf="!msg.products?.length">{{ msg.text }}</p>
           <a class="login-action" *ngIf="msg.showLoginButton" routerLink="/login">Log in to continue</a>
 
+          <section class="product-list" *ngIf="msg.cancellationOrders?.length">
+            <article class="product-card" *ngFor="let order of msg.cancellationOrders">
+              <div class="product-card-main">
+                <h4>Order #{{ order.orderId }}</h4>
+                <span class="product-price">{{ formatPrice(order.total) }}</span>
+              </div>
+              <span class="product-category" *ngIf="order.items">{{ order.items }}</span>
+              <div class="product-actions">
+                <button type="button" class="product-action-button add-product-button"
+                  (click)="selectCancellationOrder(order.orderId)">
+                  Select this order
+                </button>
+              </div>
+            </article>
+          </section>
+
+          <div class="cart-selection" *ngIf="msg.cancellationOrderId">
+            <p class="selection-heading">Final confirmation · Order #{{ msg.cancellationOrderId }}</p>
+            <div class="product-actions">
+              <button type="button" class="confirm-cart-button"
+                (click)="confirmCancellation(msg.cancellationOrderId!)">
+                Confirm Cancellation
+              </button>
+              <button type="button" class="product-action-button"
+                (click)="keepOrder(msg.cancellationOrderId!)">
+                Keep Order
+              </button>
+            </div>
+          </div>
+
           <ng-container *ngIf="msg.products?.length">
             <p class="message-text product-intro">{{ msg.text }}</p>
 
