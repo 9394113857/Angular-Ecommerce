@@ -442,7 +442,7 @@ export class ChatWidgetComponent {
         this.cartService.cartChanged.emit(message.cartItems.length);
       },
       error: () => {
-        message.cartItems = [];
+        message.cartItems = undefined;
         message.cartLoading = false;
         message.cartActionError = 'Your cart could not be refreshed. Please try again.';
       }
