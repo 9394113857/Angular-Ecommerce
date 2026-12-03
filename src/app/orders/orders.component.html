@@ -9,7 +9,7 @@
   <input type="text" placeholder="Search Order ID" [(ngModel)]="searchOrderId" />
   <button type="button" (click)="searchOrder()">Search</button>
   <select [(ngModel)]="selectedStatus" (change)="onStatusChange()">
-    <option value="">All Statuses</option><option value="placed">Placed</option><option value="processing">Processing</option><option value="cancelled">Cancelled</option>
+    <option value="">All Statuses</option><option value="placed">Placed</option><option value="processing">Processing</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option>
   </select>
 </div>
 <button type="button" (click)="exportCsv()">📄 Export CSV</button>
