@@ -1,68 +1,34 @@
-<div *ngIf="isLoading">
-  <p>Loading order details...</p>
-</div>
-
+<div *ngIf="isLoading"><p>Loading order details…</p></div>
 <div *ngIf="!isLoading && order" class="order-details">
-
+  <div class="order-detail-nav">
+    <button type="button" (click)="goBack()">← All Orders</button>
+    <button type="button" (click)="goHome()">Home / Browse Products</button>
+    <button type="button" (click)="goCart()">View Cart</button>
+  </div>
   <h2>Order #{{ order.order_id }}</h2>
-
-  <p>
-    Status:
-    <strong class="{{ order.status }}">
-      {{ order.status }}
-    </strong>
-  </p>
-
-  <p>
-    Total Price:
-    <strong>₹ {{ order.total_price }}</strong>
-  </p>
-
-  <p>
-    Placed On:
-    {{ order.created_at | date:'medium' }}
-  </p>
-
-  <hr />
-
-  <h3>Order Items</h3>
-
+  <p>Status: <strong [class]="order.status">{{ order.status }}</strong></p>
+  <p>Total Price: <strong>₹ {{ order.total_price }}</strong></p>
+  <p>Payment Type: {{ order.payment_method === 'demo_upi' ? 'Demo UPI (no charge)' : 'Cash on Delivery' }}</p>
+  <p>Contact: {{ order.contact }}</p>
+  <p>Delivery Address: {{ order.address }}</p>
+  <p>Placed On: {{ order.created_at | date:'medium' }}</p>
+  <hr /><h3>Order Items</h3>
   <table *ngIf="order.items?.length">
-    <thead>
-      <tr>
-        <th>Product ID</th>
-        <th>Variant ID</th>
-        <th>Quantity</th>
-        <th>Price</th>
-      </tr>
-    </thead>
-
-    <tbody>
-      <tr *ngFor="let item of order.items">
-        <td>{{ item.product_id }}</td>
-        <td>{{ item.variant_id }}</td>
-        <td>{{ item.quantity }}</td>
-        <td>₹ {{ item.price }}</td>
-      </tr>
-    </tbody>
+    <thead><tr><th>Product ID</th><th>Variant / Colour ID</th><th>Quantity</th><th>Unit Price</th><th>Line Total</th></tr></thead>
+    <tbody><tr *ngFor="let item of order.items"><td>{{ item.product_id }}</td><td>{{ item.variant_id }}</td><td>{{ item.quantity }}</td><td>₹ {{ item.price }}</td><td>₹ {{ item.price * item.quantity }}</td></tr></tbody>
   </table>
-
-  <p *ngIf="!order.items?.length">
-    No items found for this order.
-  </p>
-
-  <br />
-
-  <button
-    *ngIf="order.status === 'placed'"
-    (click)="cancelOrder()"
-    [disabled]="isLoading"
-  >
-    {{ isLoading ? 'Cancelling...' : 'Cancel Order' }}
-  </button>
-
-  <br /><br />
-
-  <button (click)="goBack()">Back to Orders</button>
-
+  <p *ngIf="!order.items?.length">No items found for this order.</p>
+  <p *ngIf="errorMessage" class="cancel-error" role="alert">{{ errorMessage }}</p>
+  <button *ngIf="order.status === 'placed' && cancelStage === 0" type="button" class="cancel-button" (click)="startCancel()">Cancel Order</button>
+  <div *ngIf="order.status === 'placed' && cancelStage === 1" class="cancel-confirm">
+    <p>Are you sure you want to cancel order #{{ order.order_id }}?</p>
+    <button type="button" (click)="continueCancel()">Continue to final confirmation</button>
+    <button type="button" class="secondary" (click)="keepOrder()">Keep Order</button>
+  </div>
+  <div *ngIf="order.status === 'placed' && cancelStage === 2" class="cancel-confirm final-confirm">
+    <p><strong>Final confirmation:</strong> this will cancel the order and restore its variant stock. This action cannot be undone.</p>
+    <button type="button" class="cancel-button" [disabled]="isLoading" (click)="confirmCancel()">Confirm Cancel Order</button>
+    <button type="button" class="secondary" (click)="keepOrder()">Keep Order</button>
+  </div>
+  <p *ngIf="order.status !== 'placed'">Cancellation is available only while the order status is Placed.</p>
 </div>
