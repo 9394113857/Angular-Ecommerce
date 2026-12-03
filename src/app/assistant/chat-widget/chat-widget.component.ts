@@ -74,6 +74,44 @@ export class ChatWidgetComponent {
   loginPassword = '';
   loginError = '';
   loginLoading = false;
+  chatDiscountType: 'percentage' | 'fixed' = 'percentage';
+  chatDiscountInput = '';
+  chatCartSubtotal = 0;
+  chatDiscountLoading = false;
+  chatDiscountError = '';
+
+  get chatEstimatedDiscount(): number {
+    const entered = Math.max(0, Number(this.chatDiscountInput) || 0);
+    const requested = this.chatDiscountType === 'percentage' ? this.chatCartSubtotal * Math.min(entered, 100) / 100 : entered;
+    return Math.min(this.chatCartSubtotal, requested);
+  }
+
+  get chatEstimatedPayable(): number {
+    return Math.max(0, this.chatCartSubtotal - this.chatEstimatedDiscount);
+  }
+
+  refreshChatDiscountCart(): void {
+    if (!this.isAuthenticated) { this.chatCartSubtotal = 0; return; }
+    this.chatDiscountLoading = true;
+    this.chatDiscountError = '';
+    this.cartService.getCart().subscribe({
+      next: items => {
+        this.chatCartSubtotal = (items || []).reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
+        this.chatDiscountLoading = false;
+      },
+      error: () => { this.chatDiscountError = 'Could not load your cart subtotal. Please retry.'; this.chatDiscountLoading = false; }
+    });
+  }
+
+  resetChatDiscountCalculator(): void {
+    this.chatDiscountType = 'percentage';
+    this.chatDiscountInput = '';
+    this.refreshChatDiscountCart();
+  }
+
+  formatChatCurrency(value: number): string {
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value || 0);
+  }
 
   constructor(
     private assistantService: AssistantService,
@@ -90,6 +128,8 @@ export class ChatWidgetComponent {
       // A conversation belongs to the previous identity. Clear it when the
       // account changes so private order/cart details are not left on screen.
       this.isAuthenticated = authenticated;
+      this.chatDiscountInput = '';
+      this.chatDiscountType = 'percentage';
       this.messages = [];
       this.loading = false;
       this.showLoginForm = false;
@@ -97,6 +137,7 @@ export class ChatWidgetComponent {
       this.loginError = '';
 
       if (this.isOpen) {
+        this.refreshChatDiscountCart();
         this.loadWelcome();
       } else if (!authenticated) {
         this.welcomeGroups = this.guestWelcomeGroups();
@@ -106,8 +147,9 @@ export class ChatWidgetComponent {
 
   toggleChat(): void {
     this.isOpen = !this.isOpen;
-    if (this.isOpen && this.messages.length === 0) {
-      this.loadWelcome();
+    if (this.isOpen) {
+      this.refreshChatDiscountCart();
+      if (this.messages.length === 0) this.loadWelcome();
     }
   }
 
