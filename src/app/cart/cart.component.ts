@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { interval, Subscription } from 'rxjs';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { CartServiceService } from '../services/cart-service.service';
@@ -11,7 +12,7 @@ import { CartItem, Product } from 'src/data.type';
   templateUrl: './cart.component.html',
   styleUrls: ['./cart.component.css']
 })
-export class CartComponent implements OnInit {
+export class CartComponent implements OnInit, OnDestroy {
   cartItems: CartItem[] = [];
   selectedCartItemIds = new Set<number>();
   stockByVariant: { [key: string]: number } = {};
@@ -24,6 +25,7 @@ export class CartComponent implements OnInit {
   subtotal = 0;
   selectedSubtotal = 0;
   total = 0;
+  private cartSyncSubscription?: Subscription;
 
   constructor(
     private cartService: CartServiceService,
@@ -38,6 +40,27 @@ export class CartComponent implements OnInit {
     this.isUserLoggedIn = !!localStorage.getItem('userLoggedIn');
     if (!this.isUserLoggedIn) { this.isLoading = false; return; }
     this.loadCart();
+    // Keep an already-open website cart in sync with chatbot/backend mutations.
+    this.cartSyncSubscription = interval(10000).subscribe(() => this.refreshCartFromBackend());
+  }
+
+  ngOnDestroy(): void {
+    this.cartSyncSubscription?.unsubscribe();
+  }
+
+  private refreshCartFromBackend(): void {
+    if (!this.isUserLoggedIn || this.isLoading || this.updatingItemId !== null || this.removingItemId !== null) return;
+    this.cartService.getCart().subscribe({
+      next: items => {
+        const latest = (items || []).map(item => ({ ...item }));
+        if (JSON.stringify(latest) === JSON.stringify(this.cartItems)) return;
+        this.cartItems = latest;
+        const validIds = new Set(latest.map(item => item.cart_item_id).filter((id): id is number => !!id));
+        this.selectedCartItemIds = new Set([...this.selectedCartItemIds].filter(id => validIds.has(id)));
+        this.calculateTotals();
+        this.cartService.cartChanged.emit(this.cartItems.length);
+      }
+    });
   }
 
   loadCart(): void {
