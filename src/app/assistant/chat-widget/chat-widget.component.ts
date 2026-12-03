@@ -658,7 +658,7 @@ export class ChatWidgetComponent {
       showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse),
       cancellationOrders,
       cancellationOrderId,
-      showCartControls: this.isAuthenticated && /\\b(cart|checkout)\\b/i.test(mainResponse),
+      showCartControls: this.isAuthenticated && /\b(cart|checkout)\b/i.test(mainResponse),
       quickActions: this.buildQuickActions(mainResponse)
     };
   }
