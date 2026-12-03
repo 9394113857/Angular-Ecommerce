@@ -13,6 +13,11 @@ interface ProductCard extends ChatProductCard {
   addError?: string;
 }
 
+interface QuickAction {
+  label: string;
+  route: string;
+}
+
 interface Message {
   role: 'user' | 'assistant';
   text: string;
@@ -21,6 +26,7 @@ interface Message {
   relatedProducts?: ProductCard[];
   relatedExpanded?: boolean;
   showLoginButton?: boolean;
+  quickActions?: QuickAction[];
 }
 
 @Component({
@@ -322,6 +328,25 @@ export class ChatWidgetComponent {
     this.router.navigate(['/cart']);
   }
 
+  openQuickAction(action: QuickAction): void {
+    this.router.navigate([action.route]);
+  }
+
+  private buildQuickActions(response: string): QuickAction[] {
+    const text = (response || '').toLowerCase();
+    const actions: QuickAction[] = [];
+    if (/cart|checkout|added to cart/.test(text)) {
+      actions.push({ label: 'View Cart', route: '/cart' });
+    }
+    if (/order|cancel/.test(text)) {
+      actions.push({ label: 'My Orders', route: '/orders' });
+    }
+    if (/product|category|browse|recommend/.test(text)) {
+      actions.push({ label: 'Browse Products', route: '/' });
+    }
+    return actions;
+  }
+
   continueShopping(): void {
     this.router.navigate(['/']);
   }
@@ -385,14 +410,16 @@ export class ChatWidgetComponent {
         timestamp: new Date(),
         products,
         relatedProducts,
-        relatedExpanded: false
+        relatedExpanded: false,
+        quickActions: this.buildQuickActions(mainResponse)
       };
     }
     return {
       role: 'assistant',
       text: mainResponse || 'I couldn’t find a response. Please try again.',
       timestamp: new Date(),
-      showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse)
+      showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse),
+      quickActions: this.buildQuickActions(mainResponse)
     };
   }
 }

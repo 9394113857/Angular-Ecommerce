@@ -1,7 +1,4 @@
-<app-loading
-  [isLoading]="isLoading"
-  loadingText="Loading cart items..."
-></app-loading>
+<app-loading [isLoading]="isLoading" loadingText="Loading cart items..."></app-loading>
 
 <div *ngIf="!isUserLoggedIn && !isLoading" class="go_login_page">
   <h2>Please login to view your cart</h2>
@@ -10,69 +7,62 @@
 
 <div *ngIf="isUserLoggedIn && !isLoading && cartItems.length === 0" class="no_cart_found">
   <h2>Your cart is empty</h2>
-  <a routerLink="/">Continue Shopping</a>
+  <a routerLink="/">Browse all products</a>
+  <a routerLink="/orders">View all orders</a>
 </div>
 
 <div *ngIf="cartItems.length > 0 && !isLoading" class="cart-page">
-  <h1>My Cart</h1>
+  <div class="cart-heading">
+    <h1>My Cart</h1>
+    <div class="cart-nav">
+      <a routerLink="/">Home / Browse Products</a>
+      <a routerLink="/orders">All Orders</a>
+    </div>
+  </div>
   <p class="cart-error" role="alert" *ngIf="cartError">{{ cartError }}</p>
 
   <div class="cart_container">
     <div class="cart_details">
+      <label class="select-all">
+        <input type="checkbox" [checked]="selectedCount === cartItems.length" (change)="toggleAll($any($event.target).checked)" />
+        Select all items
+      </label>
       <table>
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th>Variant</th>
-            <th>Price</th>
-            <th>Qty</th>
-            <th>Total</th>
-            <th>Action</th>
-          </tr>
-        </thead>
+        <thead><tr><th>Select</th><th>Product</th><th>Variant / Colour</th><th>Price</th><th>Qty</th><th>Line Total</th><th>Action</th></tr></thead>
         <tbody>
           <tr *ngFor="let item of cartItems">
+            <td><input type="checkbox" [checked]="isSelected(item)" (change)="toggleSelection(item, $any($event.target).checked)" aria-label="Select item for checkout" /></td>
             <td>{{ item.name }}</td>
-            <td>
-              {{ item.color }}<br />
-              <small>Variant ID: {{ item.variant_id }}</small>
-            </td>
+            <td>{{ item.color }}<br /><small>Variant #{{ item.variant_id }}</small></td>
             <td>₹ {{ item.price }}</td>
             <td>
               <div class="cart-quantity">
-                <button type="button" aria-label="Decrease quantity"
-                  [disabled]="updatingItemId !== null || removingItemId !== null || item.quantity <= 1"
-                  (click)="changeQuantity(item, -1)">−</button>
+                <button type="button" aria-label="Decrease quantity" [disabled]="updatingItemId !== null || removingItemId !== null || item.quantity <= 0" (click)="changeQuantity(item, -1)">−</button>
                 <strong>{{ item.quantity }}</strong>
-                <button type="button" aria-label="Increase quantity"
-                  [disabled]="updatingItemId !== null || removingItemId !== null"
-                  (click)="changeQuantity(item, 1)">+</button>
+                <button type="button" aria-label="Increase quantity" [disabled]="updatingItemId !== null || removingItemId !== null || !canIncrease(item)" (click)="changeQuantity(item, 1)">+</button>
               </div>
+              <small *ngIf="availableStock(item) !== null">Remaining after cart: {{ availableStock(item) }}</small>
               <small *ngIf="updatingItemId === item.cart_item_id">Updating…</small>
             </td>
             <td>₹ {{ item.price * item.quantity }}</td>
-            <td>
-              <button type="button" class="remove-item-button"
-                [disabled]="updatingItemId !== null || removingItemId !== null"
-                (click)="removeItem(item)">
-                {{ removingItemId === item.cart_item_id ? 'Removing…' : 'Remove' }}
-              </button>
-            </td>
+            <td><button type="button" class="remove-item-button" [disabled]="updatingItemId !== null || removingItemId !== null" (click)="removeItem(item)">{{ removingItemId === item.cart_item_id ? 'Removing…' : 'Remove' }}</button></td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <div class="cart_summary">
-      <h3>Summary</h3>
+      <h3>Checkout Selection</h3>
       <ul>
-        <li><span>Subtotal</span><span>₹ {{ subtotal }}</span></li>
-        <li><span>Delivery</span><span>Free</span></li>
-        <li class="total"><strong>Total</strong><strong>₹ {{ total }}</strong></li>
+        <li><span>Items in cart</span><span>{{ cartItems.length }}</span></li>
+        <li><span>Selected items</span><span>{{ selectedCount }}</span></li>
+        <li><span>Selected subtotal</span><span>₹ {{ selectedSubtotal }}</span></li>
+        <li class="total"><strong>Cart total</strong><strong>₹ {{ total }}</strong></li>
       </ul>
-      <button class="checkout_btn" type="button" (click)="goToCheckout()">
-        Proceed to Checkout
+      <button class="checkout_btn" type="button" (click)="goToCheckout()" [disabled]="selectedCount === 0 || updatingItemId !== null || removingItemId !== null">
+        Checkout Selected Items
       </button>
+      <p class="selection-note">Only checked items will be ordered. Unchecked items remain in your cart.</p>
     </div>
   </div>
 </div>

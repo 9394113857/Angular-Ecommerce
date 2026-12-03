@@ -1,157 +1,50 @@
-<!-- Page Title -->
-<h2>My Orders</h2>
-
-<!-- Filters -->
+<div class="orders-heading">
+  <h2>My Orders</h2>
+  <div class="orders-nav">
+    <button type="button" (click)="goHome()">Home / Browse Products</button>
+    <button type="button" (click)="goCart()">View Cart</button>
+  </div>
+</div>
 <div class="filters">
-
-  <input
-    type="text"
-    placeholder="Search Order ID"
-    [(ngModel)]="searchOrderId">
-
-  <button (click)="searchOrder()">
-    Search
-  </button>
-
-  <select
-    [(ngModel)]="selectedStatus"
-    (change)="onStatusChange()">
-
-    <option value="">
-      All Statuses
-    </option>
-
-    <option value="pending">
-      Pending
-    </option>
-
-    <option value="processing">
-      Processing
-    </option>
-
-    <option value="shipped">
-      Shipped
-    </option>
-
-    <option value="delivered">
-      Delivered
-    </option>
-
-    <option value="cancelled">
-      Cancelled
-    </option>
-
+  <input type="text" placeholder="Search Order ID" [(ngModel)]="searchOrderId" />
+  <button type="button" (click)="searchOrder()">Search</button>
+  <select [(ngModel)]="selectedStatus" (change)="onStatusChange()">
+    <option value="">All Statuses</option><option value="placed">Placed</option><option value="processing">Processing</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option>
   </select>
-
 </div>
-
-<!-- Export CSV -->
-<button (click)="exportCsv()">
-  📄 Export CSV
-</button>
-
-<br />
-<br />
-
-<!-- Loading -->
-<p *ngIf="isLoading">
-  Loading orders...
-</p>
-
-<!-- Empty State -->
-<div *ngIf="!isLoading && orders.length === 0">
-  <p>No orders found.</p>
-</div>
-
-<!-- Orders Table -->
+<button type="button" (click)="exportCsv()">📄 Export CSV</button>
+<p *ngIf="pageError" class="page-error" role="alert">{{ pageError }}</p>
+<p *ngIf="isLoading">Loading orders…</p>
+<div *ngIf="!isLoading && orders.length === 0"><p>No orders found.</p><button type="button" (click)="goHome()">Browse Products</button></div>
 <table *ngIf="!isLoading && orders.length > 0">
-
-  <thead>
-    <tr>
-      <th>ID</th>
-      <th>Total</th>
-      <th>Status</th>
-      <th>Date</th>
-      <th>Action</th>
-    </tr>
-  </thead>
-
+  <thead><tr><th>Order</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
   <tbody>
-
     <tr *ngFor="let order of orders">
-
-      <td>
-        #{{ order.order_id }}
-      </td>
-
-      <td>
-        ₹ {{ order.total_price }}
-      </td>
-
-      <td>
-        <span class="badge" [ngClass]="order.status">
-          {{ order.status }}
-        </span>
-      </td>
-
-      <td>
-        {{ order.created_at | date:'medium' }}
-      </td>
-
-      <td>
-        <div class="order-actions">
-          <button type="button" (click)="viewOrder(order)">
-            View Details
-          </button>
-          <button
-            type="button"
-            *ngIf="order.status === 'placed'"
-            (click)="cancelOrder(order)">
-            Cancel Order
-          </button>
+      <td>#{{ order.order_id }}</td><td>₹ {{ order.total_price }}</td>
+      <td>{{ order.payment_method === 'demo_upi' ? 'Demo UPI' : 'Cash on Delivery' }}</td>
+      <td><span class="badge" [ngClass]="order.status">{{ order.status }}</span></td>
+      <td>{{ order.created_at | date:'medium' }}</td>
+      <td><div class="order-actions">
+        <button type="button" (click)="viewOrder(order)">View Details</button>
+        <button type="button" *ngIf="order.status === 'placed' && !cancelStageByOrder[order.order_id]" (click)="startCancel(order)">Cancel</button>
+        <div class="cancel-confirm" *ngIf="order.status === 'placed' && cancelStageByOrder[order.order_id] === 1">
+          <p>Do you want to cancel order #{{ order.order_id }}?</p>
+          <button type="button" (click)="continueCancel(order)">Continue</button>
+          <button type="button" class="secondary" (click)="keepOrder(order)">Keep Order</button>
         </div>
-      </td>
-
+        <div class="cancel-confirm final-confirm" *ngIf="order.status === 'placed' && cancelStageByOrder[order.order_id] === 2">
+          <p><strong>Final confirmation:</strong> cancellation restores this order's variant stock and cannot be undone.</p>
+          <button type="button" class="danger" [disabled]="cancelLoadingId !== null" (click)="confirmCancel(order)">{{ cancelLoadingId === order.order_id ? 'Cancelling…' : 'Confirm Cancel Order' }}</button>
+          <button type="button" class="secondary" (click)="keepOrder(order)">Keep Order</button>
+        </div>
+      </div></td>
     </tr>
-
   </tbody>
-
 </table>
-
-<br />
-<br />
-
-<!-- Pagination -->
-<div
-  class="pagination"
-  *ngIf="!isLoading && orders.length > 0">
-
-  <button
-    (click)="firstPage()"
-    [disabled]="currentPage === 1">
-    First
-  </button>
-
-  <button
-    (click)="prevPage()"
-    [disabled]="!hasPrev">
-    Previous
-  </button>
-
-  <span class="page-info">
-    Page {{ currentPage }} of {{ totalPages }}
-  </span>
-
-  <button
-    (click)="nextPage()"
-    [disabled]="!hasNext">
-    Next
-  </button>
-
-  <button
-    (click)="lastPage()"
-    [disabled]="currentPage === totalPages">
-    Last
-  </button>
-
+<div class="pagination" *ngIf="!isLoading && orders.length > 0">
+  <button type="button" (click)="firstPage()" [disabled]="currentPage === 1">First</button>
+  <button type="button" (click)="prevPage()" [disabled]="!hasPrev">Previous</button>
+  <span class="page-info">Page {{ currentPage }} of {{ totalPages }}</span>
+  <button type="button" (click)="nextPage()" [disabled]="!hasNext">Next</button>
+  <button type="button" (click)="lastPage()" [disabled]="currentPage === totalPages">Last</button>
 </div>

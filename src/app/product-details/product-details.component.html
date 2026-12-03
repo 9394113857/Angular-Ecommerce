@@ -1,95 +1,47 @@
 <button type="button" class="back-button" (click)="goBack()">← Back to results</button>
 
-<div *ngIf="isLoading">
-  <p>Loading product...</p>
-</div>
+<div *ngIf="isLoading"><p>Loading product...</p></div>
 
 <div *ngIf="!isLoading && product" class="product-container">
-
   <div class="image-container">
-    <img
-      class="product-img"
-      [src]="product.image || 'https://via.placeholder.com/400'"
-      alt="Product image"
-    />
+    <img class="product-img" [src]="product.image || 'https://via.placeholder.com/400'" alt="Product image" />
   </div>
 
   <div class="product-details">
-
     <h1>{{ product.name }}</h1>
-
     <p class="price">₹ {{ product.price }}</p>
+    <p *ngIf="product.description">{{ product.description }}</p>
 
-    <p *ngIf="product.description">
-      {{ product.description }}
-    </p>
+    <section *ngIf="!isSeller" class="variant-stock-list">
+      <h3>Choose colour and quantity</h3>
+      <p class="stock-help">Stock is shown separately for every colour. Your current cart quantity is reserved from the on-screen availability; final stock is checked again at checkout.</p>
 
-    <!-- ==========================
-         VARIANT DROPDOWN
-    =========================== -->
-    <div *ngIf="!isSeller && product.variants?.length">
-      <label><b>Color:</b></label>
+      <div class="variant-row" *ngFor="let variant of product.variants">
+        <div class="variant-info">
+          <strong>{{ variant.color }}</strong>
+          <span>Available to add: {{ availableStock(variant) }}</span>
+          <small>Left after this selection: {{ remainingAfterSelection(variant) }}</small>
+          <small *ngIf="availableStock(variant) === 0" class="out-of-stock">Out of stock / already in cart</small>
+        </div>
+        <div class="quantity-group">
+          <button type="button" (click)="decreaseQty(variant)" [disabled]="isAddingToCart || selectedQuantity(variant) <= 0" [attr.aria-label]="'Decrease ' + variant.color">−</button>
+          <strong>{{ selectedQuantity(variant) }}</strong>
+          <button type="button" (click)="increaseQty(variant)" [disabled]="isAddingToCart || selectedQuantity(variant) >= availableStock(variant)" [attr.aria-label]="'Increase ' + variant.color">+</button>
+        </div>
+      </div>
 
-      <select
-        [(ngModel)]="selectedVariant"
-        (ngModelChange)="onVariantChange($event)"
-      >
-        <option
-          *ngFor="let v of product.variants"
-          [ngValue]="v"
-        >
-          {{ v.color }} ({{ v.stock }} left)
-        </option>
-      </select>
-    </div>
+      <p *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
+      <p *ngIf="feedbackMessage" class="success-message" role="status">{{ feedbackMessage }}</p>
 
-    <!-- ==========================
-         STOCK DISPLAY
-    =========================== -->
-    <p *ngIf="!isSeller">
-      <b>Stock:</b>
-
-      <span [style.color]="selectedStock === 0 ? 'red' : 'green'">
-        {{ selectedStock > 0 ? selectedStock + ' available' : 'Out of stock' }}
-      </span>
-    </p>
-
-    <!-- ==========================
-         QUANTITY CONTROLS
-    =========================== -->
-    <div *ngIf="!isSeller" class="quantity-group">
-
-      <button (click)="decreaseQty()">-</button>
-
-      <span>{{ quantity }}</span>
-
-      <button (click)="increaseQty()">+</button>
-
-    </div>
-
-    <!-- ==========================
-         ACTION BUTTONS
-    =========================== -->
-
-    <div *ngIf="!isSeller">
-      <button
-        class="form-button"
-        (click)="addToCart()"
-        [disabled]="selectedStock === 0"
-      >
-        Add to Cart
+      <button class="form-button" type="button" (click)="addSelectedToCart()"
+        [disabled]="isAddingToCart || !hasSelectedQuantity()">
+        {{ isAddingToCart ? 'Adding selected items…' : 'Add Selected Items to Cart' }}
       </button>
-    </div>
+      <button *ngIf="cartCount > 0" class="view-cart-button" type="button" (click)="goToCart()">View Cart ({{ cartCount }})</button>
+    </section>
 
     <div *ngIf="isSeller">
-      <button
-        class="form-button Editbtn"
-        (click)="editProduct()"
-      >
-        Edit Product
-      </button>
+      <button class="form-button Editbtn" (click)="editProduct()">Edit Product</button>
     </div>
-
   </div>
-
 </div>

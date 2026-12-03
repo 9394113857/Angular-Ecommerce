@@ -209,6 +209,10 @@
               </div>
             </section>
           </ng-container>
+          <div class="product-actions" *ngIf="msg.role === 'assistant' && msg.quickActions?.length">
+            <button type="button" *ngFor="let action of msg.quickActions"
+              class="product-action-button" (click)="openQuickAction(action)">{{ action.label }} →</button>
+          </div>
         </div>
 
         <div class="message-meta">

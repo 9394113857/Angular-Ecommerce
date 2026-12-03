@@ -54,3 +54,4 @@
     background-color: #ccc;
     cursor: not-allowed;
 }
+.checkout-nav{display:flex;gap:16px;align-items:center;margin-bottom:16px}.checkout-nav a{color:#1769aa}.checkout-error{color:#b42318}.checkout-note{color:#596579;font-size:13px}.checkout-total{font-size:18px}.checkout form{display:grid;gap:16px;max-width:620px}.checkout form>div{display:grid;gap:6px}.checkout input[type="tel"],.checkout textarea{padding:10px;border:1px solid #aab4c0;border-radius:6px}.checkout textarea{min-height:90px}.checkout fieldset{display:grid;gap:10px;border:1px solid #d4dbe4;padding:14px}.checkout button[type="submit"]{padding:12px 18px;border:0;border-radius:6px;background:#1976d2;color:white}.checkout button:disabled{opacity:.5}

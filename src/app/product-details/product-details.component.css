@@ -38,3 +38,4 @@
     max-width: 100%;
   }
 }
+.variant-stock-list{margin-top:22px;max-width:620px}.stock-help{color:#586579;font-size:13px}.variant-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 0;border-bottom:1px solid #e5e7eb}.variant-info{display:flex;flex-direction:column;gap:4px}.variant-info span{font-size:13px;color:#267044}.out-of-stock,.error-message{color:#b42318}.quantity-group{display:inline-flex;align-items:center;gap:12px}.quantity-group button{min-width:36px;padding:7px 12px;border:1px solid #9aa4b2;border-radius:6px;background:#fff;cursor:pointer}.quantity-group button:disabled{opacity:.4;cursor:not-allowed}.form-button:disabled{opacity:.5;cursor:not-allowed}.view-cart-button{margin:10px;padding:10px 14px;border:1px solid #1976d2;border-radius:5px;background:#fff;color:#1976d2;cursor:pointer}.success-message{color:#167344}
