@@ -1,0 +1,40 @@
+name: Angular Shopping Flow CI
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/app/product-details/**"
+      - "src/app/cart/**"
+      - "src/app/checkout/**"
+      - "src/app/orders/**"
+      - "src/app/order-details/**"
+      - "src/data.type.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/angular-shopping-flow-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-build:
+    name: Build Angular Shopping Flow
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build:prod
