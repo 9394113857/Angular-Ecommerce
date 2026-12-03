@@ -52,6 +52,8 @@ export interface CheckoutPayload {
   contact: number;
   address: string;
   checkout_request_id: string;
+  selected_cart_item_ids?: number[];
+  payment_method?: 'cash_on_delivery' | 'demo_upi';
 }
 
 // ================= ORDERS =================
