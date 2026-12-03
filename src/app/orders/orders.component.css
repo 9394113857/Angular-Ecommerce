@@ -153,3 +153,5 @@ p {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.orders-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.orders-nav{display:flex;gap:10px;flex-wrap:wrap}.cancel-confirm{min-width:220px;padding:10px;border:1px solid #e0a3a3;border-radius:6px;background:#fff8f7}.cancel-confirm p{margin:4px 0 10px;font-size:13px}.cancel-confirm .secondary{background:#687586}.cancel-confirm .danger{background:#b42318}.page-error{color:#b42318}
