@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { interval, Subscription } from 'rxjs';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { CartServiceService } from '../services/cart-service.service';
@@ -11,10 +12,11 @@ import { CartItem, Product } from 'src/data.type';
   templateUrl: './cart.component.html',
   styleUrls: ['./cart.component.css']
 })
-export class CartComponent implements OnInit {
+export class CartComponent implements OnInit, OnDestroy {
   cartItems: CartItem[] = [];
   selectedCartItemIds = new Set<number>();
   stockByVariant: { [key: string]: number } = {};
+  stockLoadFailedByVariant: { [key: string]: boolean } = {};
   isLoading = true;
   isUserLoggedIn = false;
   updatingItemId: number | null = null;
@@ -23,6 +25,7 @@ export class CartComponent implements OnInit {
   subtotal = 0;
   selectedSubtotal = 0;
   total = 0;
+  private cartSyncSubscription?: Subscription;
 
   constructor(
     private cartService: CartServiceService,
@@ -37,6 +40,27 @@ export class CartComponent implements OnInit {
     this.isUserLoggedIn = !!localStorage.getItem('userLoggedIn');
     if (!this.isUserLoggedIn) { this.isLoading = false; return; }
     this.loadCart();
+    // Keep an already-open website cart in sync with chatbot/backend mutations.
+    this.cartSyncSubscription = interval(10000).subscribe(() => this.refreshCartFromBackend());
+  }
+
+  ngOnDestroy(): void {
+    this.cartSyncSubscription?.unsubscribe();
+  }
+
+  private refreshCartFromBackend(): void {
+    if (!this.isUserLoggedIn || this.isLoading || this.updatingItemId !== null || this.removingItemId !== null) return;
+    this.cartService.getCart().subscribe({
+      next: items => {
+        const latest = (items || []).map(item => ({ ...item }));
+        if (JSON.stringify(latest) === JSON.stringify(this.cartItems)) return;
+        this.cartItems = latest;
+        const validIds = new Set(latest.map(item => item.cart_item_id).filter((id): id is number => !!id));
+        this.selectedCartItemIds = new Set([...this.selectedCartItemIds].filter(id => validIds.has(id)));
+        this.calculateTotals();
+        this.cartService.cartChanged.emit(this.cartItems.length);
+      }
+    });
   }
 
   loadCart(): void {
@@ -62,6 +86,8 @@ export class CartComponent implements OnInit {
   }
 
   private loadVariantStocks(): void {
+    this.stockByVariant = {};
+    this.stockLoadFailedByVariant = {};
     const productIds = Array.from(new Set(this.cartItems.map(item => item.product_id)));
     productIds.forEach(productId => {
       this.productService.getSingleProduct(String(productId)).subscribe({
@@ -69,6 +95,13 @@ export class CartComponent implements OnInit {
           (product.variants || []).forEach(variant => {
             this.stockByVariant[this.stockKey(productId, variant.variant_id)] = variant.stock;
           });
+        },
+        error: () => {
+          this.cartItems
+            .filter(item => item.product_id === productId)
+            .forEach(item => {
+              this.stockLoadFailedByVariant[this.stockKey(item.product_id, item.variant_id)] = true;
+            });
         }
       });
     });
@@ -91,7 +124,7 @@ export class CartComponent implements OnInit {
 
   canIncrease(item: CartItem): boolean {
     const stock = this.stockByVariant[this.stockKey(item.product_id, item.variant_id)];
-    return stock === undefined || this.totalVariantQuantity(item) < stock;
+    return stock !== undefined && this.totalVariantQuantity(item) < stock;
   }
 
   isSelected(item: CartItem): boolean {
@@ -134,9 +167,9 @@ export class CartComponent implements OnInit {
     this.cartError = '';
     this.cartService.updateCartItem(item.cart_item_id, nextQuantity).subscribe({
       next: response => {
-        item.quantity = response?.item?.quantity ?? nextQuantity;
         this.updatingItemId = null;
-        this.calculateTotals();
+        // Re-read the persisted cart so website and chatbot always display backend state.
+        this.loadCart();
       },
       error: error => {
         this.updatingItemId = null;
@@ -155,11 +188,10 @@ export class CartComponent implements OnInit {
     this.cartService.removeCartItem(item.cart_item_id).subscribe({
       next: () => {
         const removedId = item.cart_item_id as number;
-        this.cartItems = this.cartItems.filter(row => row.cart_item_id !== removedId);
-        this.selectedCartItemIds.delete(removedId);
         this.removingItemId = null;
-        this.calculateTotals();
-        this.cartService.cartChanged.emit(this.cartItems.length);
+        this.selectedCartItemIds.delete(removedId);
+        // Re-read the persisted cart after deletion instead of trusting local state.
+        this.loadCart();
       },
       error: error => {
         this.removingItemId = null;

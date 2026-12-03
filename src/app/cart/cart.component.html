@@ -42,6 +42,8 @@
                 <button type="button" aria-label="Increase quantity" [disabled]="updatingItemId !== null || removingItemId !== null || !canIncrease(item)" (click)="changeQuantity(item, 1)">+</button>
               </div>
               <small *ngIf="availableStock(item) !== null">Remaining after cart: {{ availableStock(item) }}</small>
+              <small *ngIf="stockLoadFailedByVariant[item.product_id + ':' + item.variant_id]" role="status">Stock could not be verified. Quantity increase is disabled.</small>
+              <small *ngIf="availableStock(item) === null && !stockLoadFailedByVariant[item.product_id + ':' + item.variant_id]" role="status">Checking available stock…</small>
               <small *ngIf="updatingItemId === item.cart_item_id">Updating…</small>
             </td>
             <td>₹ {{ item.price * item.quantity }}</td>
