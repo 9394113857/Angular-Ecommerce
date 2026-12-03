@@ -336,6 +336,19 @@ describe('ChatWidgetComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/product/details', 314]);
   });
 
+  it('does not render shopper cart controls for an authenticated seller', () => {
+    authService.authState$.next('seller');
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Here are the items in your cart.'
+    }));
+
+    component.inputMessage = 'Show my cart';
+    component.sendMessage();
+
+    expect(component.messages[1].showCartControls).toBeFalse();
+    expect(cartService.getCart).not.toHaveBeenCalled();
+  });
+
   it('renders interactive cart controls and opens checkout with the saved cart item IDs', () => {
     authService.authState$.next('user');
     const cartItem = {
