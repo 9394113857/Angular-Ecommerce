@@ -1,15 +1,11 @@
-// =========================
-// Cell 1: Product Details Component (FINAL - ML EVENTS CLEAN ✅)
-// =========================
-
 import { Component, OnInit } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ProductService } from '../services/product.service';
-import { CartServiceService } from '../services/cart-service.service';
-import { EventTrackingService } from '../services/event-tracking.service';
-import { Product, ProductVariant } from 'src/data.type';
 import { Title } from '@angular/platform-browser';
+import { CartServiceService } from '../services/cart-service.service';
+import { ProductService } from '../services/product.service';
+import { EventTrackingService } from '../services/event-tracking.service';
+import { CartItem, Product, ProductVariant } from 'src/data.type';
 
 @Component({
   selector: 'app-product-details',
@@ -17,15 +13,15 @@ import { Title } from '@angular/platform-browser';
   styleUrls: ['./product-details.component.css']
 })
 export class ProductDetailsComponent implements OnInit {
-
   product!: Product;
   isLoading = true;
   isSeller = false;
-
-  quantity = 1;
-
-  selectedVariant!: ProductVariant;
-  selectedStock = 0;
+  selectedQuantities: { [variantId: number]: number } = {};
+  cartQuantities: { [variantId: number]: number } = {};
+  cartCount = 0;
+  isAddingToCart = false;
+  feedbackMessage = '';
+  errorMessage = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -37,12 +33,8 @@ export class ProductDetailsComponent implements OnInit {
     private location: Location
   ) {}
 
-  // =========================
-  // INIT        
-  // =========================
   ngOnInit(): void {
     this.isSeller = !!localStorage.getItem('sellerLoggedIn');
-
     const productId = Number(this.route.snapshot.paramMap.get('productId'));
     if (!productId) {
       this.isLoading = false;
@@ -52,104 +44,107 @@ export class ProductDetailsComponent implements OnInit {
     this.productService.getSingleProduct(productId.toString()).subscribe({
       next: (data) => {
         this.product = data;
-
-        // 🔥 EVENT: VIEW PRODUCT
-        this.eventTracking.trackEvent({
-          event_type: 'view_product',
-          object_id: data.id
-        });
-
-        // Default variant
-        if (this.product.variants?.length) {
-          this.onVariantChange(this.product.variants[0]);
-        }
-
         this.titleService.setTitle(`E-Comm | ${data.name}`);
+        (this.product.variants || []).forEach(variant => {
+          this.selectedQuantities[variant.variant_id] = 0;
+          this.cartQuantities[variant.variant_id] = 0;
+        });
+        this.eventTracking.trackEvent({ event_type: 'view_product', object_id: data.id });
         this.isLoading = false;
+        if (localStorage.getItem('userLoggedIn')) {
+          this.refreshCart();
+        }
       },
-      error: () => (this.isLoading = false)
+      error: () => { this.isLoading = false; }
     });
   }
 
-  // =========================
-  // VARIANT CHANGE
-  // =========================
-  onVariantChange(variant: ProductVariant): void {
-    this.selectedVariant = variant;
-    this.selectedStock = variant.stock;
-
-    if (this.quantity > this.selectedStock) {
-      this.quantity = this.selectedStock || 1;
-    }
-
-    // 🔥 EVENT: VARIANT SELECTED
-    this.eventTracking.trackEvent({
-      event_type: 'variant_selected',
-      object_id: variant.variant_id,
-      event_metadata: {
-        color: variant.color
+  refreshCart(): void {
+    this.cartService.getCart().subscribe({
+      next: (items: CartItem[]) => {
+        this.cartCount = items.length;
+        this.cartQuantities = {};
+        items.filter(item => item.product_id === this.product.id).forEach(item => {
+          this.cartQuantities[item.variant_id] =
+            (this.cartQuantities[item.variant_id] || 0) + item.quantity;
+        });
+        this.cartService.cartChanged.emit(items.length);
       }
     });
   }
 
-  // =========================
-  // QUANTITY CONTROLS
-  // =========================
-  increaseQty(): void {
-    if (this.quantity < this.selectedStock) {
-      this.quantity++;
-    }
+  availableStock(variant: ProductVariant): number {
+    return Math.max(0, variant.stock - (this.cartQuantities[variant.variant_id] || 0));
   }
 
-  decreaseQty(): void {
-    if (this.quantity > 1) {
-      this.quantity--;
-    }
+  selectedQuantity(variant: ProductVariant): number {
+    return this.selectedQuantities[variant.variant_id] || 0;
   }
 
-  // =========================
-  // ADD TO CART
-  // =========================
-  addToCart(): void {
-    if (this.selectedStock === 0) return;
+  increaseQty(variant: ProductVariant): void {
+    if (this.isAddingToCart || this.selectedQuantity(variant) >= this.availableStock(variant)) return;
+    this.selectedQuantities[variant.variant_id] = this.selectedQuantity(variant) + 1;
+    this.errorMessage = '';
+  }
 
-    // 🔥 EVENT: ADD TO CART
-    this.eventTracking.trackEvent({
-      event_type: 'add_to_cart',
-      object_id: this.product.id,
-      event_metadata: {
-        variant_id: this.selectedVariant.variant_id,
-        quantity: this.quantity
-      }
-    });
+  decreaseQty(variant: ProductVariant): void {
+    if (this.isAddingToCart || this.selectedQuantity(variant) <= 0) return;
+    this.selectedQuantities[variant.variant_id] = this.selectedQuantity(variant) - 1;
+    this.errorMessage = '';
+  }
 
+  addSelectedToCart(): void {
+    const selected = (this.product.variants || []).filter(v => this.selectedQuantity(v) > 0);
+    if (!selected.length || this.isAddingToCart) return;
     if (!localStorage.getItem('userLoggedIn')) {
-      this.router.navigate(['/login']);
+      this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+      return;
+    }
+    this.isAddingToCart = true;
+    this.feedbackMessage = '';
+    this.errorMessage = '';
+    this.addVariantSequentially(selected, 0);
+  }
+
+  private addVariantSequentially(variants: ProductVariant[], index: number): void {
+    if (index >= variants.length) {
+      this.isAddingToCart = false;
+      this.feedbackMessage = 'Selected colour quantities were added to your cart. Stock is rechecked at checkout.';
+      this.refreshCart();
       return;
     }
 
+    const variant = variants[index];
+    const quantity = this.selectedQuantity(variant);
     this.cartService.addToCart({
       product_id: this.product.id,
-      variant_id: this.selectedVariant.variant_id,
+      variant_id: variant.variant_id,
       name: this.product.name,
-      color: this.selectedVariant.color,
+      color: variant.color,
       price: this.product.price,
-      quantity: this.quantity
-    }).subscribe(() => {
-      this.cartService.getCart().subscribe(items => {
-        this.cartService.cartChanged.emit(items.length);
-      });
+      quantity
+    }).subscribe({
+      next: () => {
+        this.cartQuantities[variant.variant_id] =
+          (this.cartQuantities[variant.variant_id] || 0) + quantity;
+        this.selectedQuantities[variant.variant_id] = 0;
+        this.eventTracking.trackEvent({
+          event_type: 'add_to_cart',
+          object_id: this.product.id,
+          event_metadata: { variant_id: variant.variant_id, color: variant.color, quantity }
+        });
+        this.addVariantSequentially(variants, index + 1);
+      },
+      error: (error) => {
+        this.isAddingToCart = false;
+        this.errorMessage = error?.error?.error ||
+          `Could not add ${variant.color}. Available stock may have changed; please review the quantity.`;
+        this.refreshCart();
+      }
     });
   }
 
-  goBack(): void {
-    this.location.back();
-  }
-
-  // =========================
-  // SELLER EDIT
-  // =========================
-  editProduct(): void {
-    this.router.navigate([`/seller-update-product/${this.product.id}`]);
-  }
+  goToCart(): void { this.router.navigate(['/cart']); }
+  goBack(): void { this.location.back(); }
+  editProduct(): void { this.router.navigate([`/seller-update-product/${this.product.id}`]); }
 }
