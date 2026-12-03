@@ -4,62 +4,106 @@ import { Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { Login, SignUp } from 'src/data.type';
 
+export type AuthRole = 'default' | 'user' | 'seller';
+
 @Injectable({
   providedIn: 'root'
 })
 export class AuthenticationService {
-
-  // ================================
-  // 🌱 LOCAL BACKEND 
-  // ================================
   private readonly LOCAL_BASE_URL =
     'http://127.0.0.1:5001/api/v1/auth/angularUser';
 
-  // ================================
-  // 🚀 RENDER BACKEND
-  // ================================
   private readonly RENDER_BASE_URL =
     'https://backend-auth-service-ks6f.onrender.com/api/v1/auth/angularUser';
 
-  // ================================
-  // ☸️ GKE BACKEND 
-  // ================================
   private readonly GKE_BASE_URL =
     'http://8.228.229.55/api/v1/auth/angularUser';
 
-  // ================================
-  // ACTIVE BASE URL (ONLY ONE ACTIVE) 
-  // ================================
-
-  // private readonly baseUrl = this.LOCAL_BASE_URL;
+  // Keep the currently selected environment unchanged.
   private readonly baseUrl = this.RENDER_BASE_URL;
-  // private readonly baseUrl = this.GKE_BASE_URL;
 
-  authState$ =
-    new BehaviorSubject<'default' | 'user' | 'seller'>('default');
+  private readonly authStorageKeys = [
+    'token',
+    'refresh_token',
+    'sellerLoggedIn',
+    'userLoggedIn',
+    'user'
+  ];
+
+  authState$ = new BehaviorSubject<AuthRole>('default');
+
+  private readonly handleStorageChange = (event: StorageEvent): void => {
+    if (event.key === null || this.authStorageKeys.includes(event.key)) {
+      this.syncAuthStateFromStorage();
+    }
+  };
 
   constructor(
     private http: HttpClient,
     private router: Router
   ) {
-    this.initAuthState();
-  }
+    this.syncAuthStateFromStorage();
 
-  private initAuthState(): void {
-    if (localStorage.getItem('sellerLoggedIn')) {
-      this.authState$.next('seller');
-    } else if (localStorage.getItem('userLoggedIn')) {
-      this.authState$.next('user');
-    } else {
-      this.authState$.next('default');
+    // The storage event synchronizes other tabs. Same-tab changes are
+    // published through authState$ by the methods in this service.
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', this.handleStorageChange);
     }
   }
 
+  private syncAuthStateFromStorage(): void {
+    const token = localStorage.getItem('token');
+    const seller = localStorage.getItem('sellerLoggedIn');
+    const user = localStorage.getItem('userLoggedIn');
+
+    if (!token || (!seller && !user)) {
+      this.authState$.next('default');
+    } else if (seller) {
+      this.authState$.next('seller');
+    } else {
+      this.authState$.next('user');
+    }
+  }
+
+  storeAuthSession(response: any): void {
+    if (!response?.access_token) {
+      throw new Error('Authentication response did not contain an access token.');
+    }
+
+    localStorage.setItem('token', response.access_token);
+
+    if (response.refresh_token) {
+      localStorage.setItem('refresh_token', response.refresh_token);
+    } else {
+      localStorage.removeItem('refresh_token');
+    }
+
+    const role: 'user' | 'seller' =
+      response.role === 'seller' ? 'seller' : 'user';
+
+    if (role === 'seller') {
+      localStorage.setItem('sellerLoggedIn', String(response.userId));
+      localStorage.removeItem('userLoggedIn');
+    } else {
+      localStorage.setItem(
+        'userLoggedIn',
+        JSON.stringify({ id: response.userId })
+      );
+      localStorage.removeItem('sellerLoggedIn');
+    }
+
+    this.authState$.next(role);
+  }
+
+  clearAuthSession(): void {
+    this.authStorageKeys.forEach((key) => localStorage.removeItem(key));
+    this.authState$.next('default');
+  }
+
   notAllowedAuth(): void {
-    if (
-      localStorage.getItem('sellerLoggedIn') ||
-      localStorage.getItem('userLoggedIn')
-    ) {
+    this.syncAuthStateFromStorage();
+
+    if (this.authState$.value !== 'default') {
       this.router.navigate(['/']);
     }
   }
@@ -76,78 +120,54 @@ export class AuthenticationService {
     return this.http.post<any>(`${this.baseUrl}/login`, data);
   }
 
-  setAuthState(role: 'user' | 'seller') {
+  setAuthState(role: 'user' | 'seller'): void {
     this.authState$.next(role);
   }
 
-  logout() {
+  logout(redirectToLogin = true): void {
+    const accessToken = localStorage.getItem('token');
+    const refreshToken = localStorage.getItem('refresh_token');
 
-  console.log('LOGOUT CALLED');
+    const finishLogout = (): void => {
+      this.clearAuthSession();
 
-  const accessToken =
-    localStorage.getItem('token');
-
-  const refreshToken =
-    localStorage.getItem('refresh_token');
-
-  this.http.post(
-    `${this.baseUrl.replace('/angularUser', '')}/logout`,
-    {
-      refresh_token: refreshToken
-    },
-    {
-      headers: {
-        Authorization: `Bearer ${accessToken}`
+      if (redirectToLogin) {
+        this.router.navigate(['/login']);
       }
+    };
+
+    if (!accessToken) {
+      finishLogout();
+      return;
     }
-  ).subscribe({
-    next: () => {
 
-      console.log('LOGOUT SUCCESS');
-
-      localStorage.clear();
-
-      this.authState$.next('default');
-
-      this.router.navigate(['/login']);
-    },
-
-    error: (err) => {
-
-      console.log(
-        'LOGOUT ERROR',
-        err
-      );
-
-      localStorage.clear();
-
-      this.authState$.next('default');
-
-      this.router.navigate(['/login']);
-    }
-  });
-}
+    this.http.post(
+      `${this.baseUrl.replace('/angularUser', '')}/logout`,
+      { refresh_token: refreshToken },
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      }
+    ).subscribe({
+      next: finishLogout,
+      // Clear the local session even if the server is unreachable. The server
+      // remains authoritative for protected requests and token revocation.
+      error: finishLogout
+    });
+  }
 
   refreshToken() {
+    const refreshToken = localStorage.getItem('refresh_token');
 
-  console.log(
-    'REFRESH TOKEN CALLED'
-  );
-
-  const refreshToken =
-    localStorage.getItem(
-      'refresh_token'
-    );
-
-  return this.http.post<any>(
-    `${this.baseUrl.replace('/angularUser', '')}/refresh`,
-    {},
-    {
-      headers: {
-        Authorization:
-          `Bearer ${refreshToken}`
+    return this.http.post<any>(
+      `${this.baseUrl.replace('/angularUser', '')}/refresh`,
+      {},
+      {
+        headers: {
+          Authorization: `Bearer ${refreshToken}`
+        }
       }
-    }
-  );
+    );
   }
 }
