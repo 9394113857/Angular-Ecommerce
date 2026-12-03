@@ -292,10 +292,15 @@ describe('ChatWidgetComponent', () => {
     component.isOpen = true;
     fixture.detectChanges();
 
-    const loginLink = fixture.nativeElement.querySelector('.login-action') as HTMLAnchorElement;
-    expect(loginLink).toBeTruthy();
-    expect(loginLink.getAttribute('href')).toBe('/login');
-    expect(loginLink.textContent).toContain('Log in to continue');
+    const loginButton = fixture.nativeElement.querySelector('.login-action') as HTMLButtonElement;
+    expect(loginButton).toBeTruthy();
+    expect(loginButton.textContent).toContain('Log in here to continue');
+
+    loginButton.click();
+    fixture.detectChanges();
+
+    expect(component.showLoginForm).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.chat-login-panel')).toBeTruthy();
   });
 
   it('shows a My Orders shortcut only after authenticated welcome is confirmed', () => {
