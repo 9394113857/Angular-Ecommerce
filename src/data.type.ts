@@ -49,7 +49,7 @@ export interface CartItem {
 
 // ================= CHECKOUT =================
 export interface CheckoutPayload {
-  contact: number;
+  contact: string;
   address: string;
   checkout_request_id: string;
   selected_cart_item_ids?: number[];
