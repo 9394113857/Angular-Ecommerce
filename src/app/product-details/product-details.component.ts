@@ -81,6 +81,10 @@ export class ProductDetailsComponent implements OnInit {
     return this.selectedQuantities[variant.variant_id] || 0;
   }
 
+  hasSelectedQuantity(): boolean {
+    return (this.product?.variants || []).some(variant => this.selectedQuantity(variant) > 0);
+  }
+
   increaseQty(variant: ProductVariant): void {
     if (this.isAddingToCart || this.selectedQuantity(variant) >= this.availableStock(variant)) return;
     this.selectedQuantities[variant.variant_id] = this.selectedQuantity(variant) + 1;
