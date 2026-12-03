@@ -752,3 +752,5 @@
 .no-variants {
  color: #9299a8;
 }
+
+.assistant-quick-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.assistant-quick-actions button{padding:6px 9px;color:#5143c9;border:1px solid #dcd8ff;border-radius:8px;background:#f5f3ff;font:inherit;font-size:10px;font-weight:700;cursor:pointer}.assistant-quick-actions button:hover{background:#eeecff}
