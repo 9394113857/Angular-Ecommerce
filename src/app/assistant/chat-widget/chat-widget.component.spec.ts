@@ -4,10 +4,11 @@ import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EventEmitter } from '@angular/core';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { AssistantService, ChatWelcomeResponse } from '../services/assistant.service';
 import { CartServiceService } from '../../services/cart-service.service';
+import { AuthenticationService } from '../../services/authentication.service';
 import { ChatWidgetComponent } from './chat-widget.component';
 
 describe('ChatWidgetComponent', () => {
@@ -15,6 +16,7 @@ describe('ChatWidgetComponent', () => {
   let fixture: ComponentFixture<ChatWidgetComponent>;
   let assistantService: jasmine.SpyObj<AssistantService>;
   let cartService: jasmine.SpyObj<CartServiceService>;
+  let authService: jasmine.SpyObj<AuthenticationService>;
 
   const guestWelcome: ChatWelcomeResponse = {
     authenticated: false,
@@ -42,19 +44,64 @@ describe('ChatWidgetComponent', () => {
     );
     cartService.addToCart.and.returnValue(of({}));
     cartService.getCart.and.returnValue(of([]));
+    authService = jasmine.createSpyObj<AuthenticationService>(
+      'AuthenticationService',
+      ['loginUser', 'storeAuthSession', 'logout', 'clearAuthSession'],
+      { authState$: new BehaviorSubject<'default' | 'user' | 'seller'>('default') }
+    );
+    authService.loginUser.and.returnValue(of({
+      access_token: 'test-access-token',
+      refresh_token: 'test-refresh-token',
+      userId: 123,
+      role: 'user'
+    }));
 
     TestBed.configureTestingModule({
       imports: [CommonModule, FormsModule, RouterTestingModule],
       declarations: [ChatWidgetComponent],
       providers: [
         { provide: AssistantService, useValue: assistantService },
-        { provide: CartServiceService, useValue: cartService }
+        { provide: CartServiceService, useValue: cartService },
+        { provide: AuthenticationService, useValue: authService }
       ]
     });
 
     fixture = TestBed.createComponent(ChatWidgetComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+
+  it('opens the secure in-chat login flow and stores the returned session', () => {
+    component.openLoginForm();
+    component.loginEmail = 'shopper@example.com';
+    component.loginPassword = 'test-password';
+
+    component.loginFromChat();
+
+    expect(authService.loginUser).toHaveBeenCalledWith({
+      email: 'shopper@example.com',
+      password: 'test-password'
+    });
+    expect(authService.storeAuthSession).toHaveBeenCalled();
+    expect(component.showLoginForm).toBeFalse();
+    expect(component.loginPassword).toBe('');
+  });
+
+  it('logs out from chat without navigating the website', () => {
+    component.logoutFromChat();
+
+    expect(authService.logout).toHaveBeenCalledWith(false);
+  });
+
+  it('updates chatbot authentication state when the website session changes', () => {
+    authService.authState$.next('user');
+
+    expect(component.isAuthenticated).toBeTrue();
+
+    authService.authState$.next('default');
+
+    expect(component.isAuthenticated).toBeFalse();
   });
 
   it('creates the chat widget', () => {
