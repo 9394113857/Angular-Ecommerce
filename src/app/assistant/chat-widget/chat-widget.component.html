@@ -36,6 +36,13 @@
         <span aria-hidden="true">{{ chatCopied ? '✓' : '▣' }}</span>
         {{ chatCopied ? 'Copied' : 'Copy chat' }}
       </button>
+      <button
+        class="product-action-button"
+        type="button"
+        *ngIf="isAuthenticated"
+        (click)="logoutFromChat()">
+        Log out
+      </button>
     </div>
 
     <button
@@ -54,6 +61,13 @@
       <h3>What can I help you with?</h3>
       <p class="welcome-description">{{ welcomeMessage }}</p>
       <p class="welcome-loading" *ngIf="welcomeLoading">Checking your session and cart…</p>
+      <button
+        class="product-action-button"
+        type="button"
+        *ngIf="!isAuthenticated"
+        (click)="openLoginForm()">
+        Log in to your account
+      </button>
       <button
         class="product-action-button"
         type="button"
@@ -85,7 +99,8 @@
       <div class="message-content">
         <div class="message-bubble" [ngClass]="msg.role === 'user' ? 'user-bubble' : 'assistant-bubble'">
           <p class="message-text" *ngIf="!msg.products?.length">{{ msg.text }}</p>
-          <a class="login-action" *ngIf="msg.showLoginButton" routerLink="/login">Log in to continue</a>
+          <button class="login-action" *ngIf="msg.showLoginButton"
+            type="button" (click)="openLoginForm()">Log in here to continue</button>
 
           <section class="product-list" *ngIf="msg.cancellationOrders?.length">
             <article class="product-card" *ngFor="let order of msg.cancellationOrders">
@@ -162,7 +177,8 @@
   </button>
   <p class="cart-success" *ngIf="product.addedToCart">Added successfully!</p>
   <p class="cart-error" *ngIf="product.addError">{{ product.addError }}</p>
-  <a class="login-action" *ngIf="product.requiresLogin" routerLink="/login">Log in to continue</a>
+  <button class="login-action" *ngIf="product.requiresLogin"
+    type="button" (click)="openLoginForm()">Log in here to continue</button>
   <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
     (click)="viewCart()">View Cart</button>
   <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
@@ -226,7 +242,8 @@
                     </button>
                     <p class="cart-success" *ngIf="product.addedToCart">Added successfully!</p>
                     <p class="cart-error" *ngIf="product.addError">{{ product.addError }}</p>
-                    <a class="login-action" *ngIf="product.requiresLogin" routerLink="/login">Log in to continue</a>
+                    <button class="login-action" *ngIf="product.requiresLogin"
+    type="button" (click)="openLoginForm()">Log in here to continue</button>
                     <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
                       (click)="viewCart()">View Cart</button>
   <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
@@ -265,6 +282,38 @@
       </div>
     </div>
   </div>
+
+  <section class="chat-login-panel" *ngIf="showLoginForm">
+    <form (ngSubmit)="loginFromChat()">
+      <h3>Log in securely</h3>
+      <p>Your password is sent directly to the Auth Service and is not added to the chat conversation.</p>
+      <label for="chat-login-email">Email</label>
+      <input
+        id="chat-login-email"
+        type="email"
+        name="chatLoginEmail"
+        [(ngModel)]="loginEmail"
+        autocomplete="username"
+        required />
+      <label for="chat-login-password">Password</label>
+      <input
+        id="chat-login-password"
+        type="password"
+        name="chatLoginPassword"
+        [(ngModel)]="loginPassword"
+        autocomplete="current-password"
+        required />
+      <p class="cart-error" *ngIf="loginError">{{ loginError }}</p>
+      <div class="product-actions">
+        <button class="confirm-cart-button" type="submit"
+          [disabled]="loginLoading || !loginEmail.trim() || !loginPassword">
+          {{ loginLoading ? 'Signing in…' : 'Log in' }}
+        </button>
+        <button class="product-action-button" type="button"
+          (click)="closeLoginForm()">Cancel</button>
+      </div>
+    </form>
+  </section>
 
   <footer class="chat-footer">
     <div class="chat-composer">

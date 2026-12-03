@@ -29,9 +29,6 @@ export class AuthenticationComponent implements OnInit {
     this.authService.notAllowedAuth();
   }
 
-  // ================================
-  // REGISTER
-  // ================================
   registerFormhandle(form: NgForm) {
     const payload: SignUp = {
       email: form.value.email,
@@ -57,6 +54,7 @@ export class AuthenticationComponent implements OnInit {
         } else {
           alert('Registration failed');
         }
+        this.isLoading = false;
       },
       complete: () => {
         this.isLoading = false;
@@ -65,30 +63,25 @@ export class AuthenticationComponent implements OnInit {
     });
   }
 
-  // ================================
-  // LOGIN
-  // ================================
   loginFormhandle(form: NgForm) {
+    if (form.invalid) return;
+
     this.isLoading = true;
 
     this.authService.loginUser(form.value).subscribe({
       next: (res: any) => {
-        localStorage.setItem('token', res.access_token);
+        this.authService.storeAuthSession(res);
 
         if (res.role === 'seller') {
-          localStorage.setItem('sellerLoggedIn', res.userId);
           this.router.navigate(['seller-home']);
         } else {
-          localStorage.setItem(
-            'userLoggedIn',
-            JSON.stringify({ id: res.userId })
-          );
           this.router.navigate(['/']);
         }
       },
       error: () => {
         this.loginFailed = 'Invalid email or password';
         setTimeout(() => (this.loginFailed = ''), 2000);
+        this.isLoading = false;
       },
       complete: () => (this.isLoading = false)
     });

@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { AssistantService, WelcomeGroup, ChatProductCard, ChatProductVariant } from '../services/assistant.service';
 import { CartServiceService } from '../../services/cart-service.service';
+import { AuthenticationService } from '../../services/authentication.service';
 
 type ProductVariant = ChatProductVariant;
 interface ProductCard extends ChatProductCard {
@@ -53,12 +54,40 @@ export class ChatWidgetComponent {
   welcomeGroups: WelcomeGroup[] = this.guestWelcomeGroups();
   copiedMessageIndex: number | null = null;
   chatCopied = false;
+  showLoginForm = false;
+  loginEmail = '';
+  loginPassword = '';
+  loginError = '';
+  loginLoading = false;
 
   constructor(
     private assistantService: AssistantService,
     private cartService: CartServiceService,
-    private router: Router
-  ) {}
+    private router: Router,
+    private authService: AuthenticationService
+  ) {
+    this.authService.authState$.subscribe((state) => {
+      const authenticated = state !== 'default';
+      if (this.isAuthenticated === authenticated) {
+        return;
+      }
+
+      // A conversation belongs to the previous identity. Clear it when the
+      // account changes so private order/cart details are not left on screen.
+      this.isAuthenticated = authenticated;
+      this.messages = [];
+      this.loading = false;
+      this.showLoginForm = false;
+      this.loginPassword = '';
+      this.loginError = '';
+
+      if (this.isOpen) {
+        this.loadWelcome();
+      } else if (!authenticated) {
+        this.welcomeGroups = this.guestWelcomeGroups();
+      }
+    });
+  }
 
   toggleChat(): void {
     this.isOpen = !this.isOpen;
@@ -84,6 +113,9 @@ export class ChatWidgetComponent {
     this.assistantService.getWelcome().subscribe({
       next: (welcome) => {
         this.isAuthenticated = welcome.authenticated;
+        if (welcome.session_expired) {
+          this.authService.clearAuthSession();
+        }
         this.welcomeMessage = welcome.greeting || this.welcomeMessage;
         const groups = welcome.suggestions?.length
           ? welcome.suggestions
@@ -123,6 +155,49 @@ export class ChatWidgetComponent {
         )
       }))
       .filter((group) => group.actions.length > 0);
+  }
+
+  openLoginForm(): void {
+    this.showLoginForm = true;
+    this.loginError = '';
+  }
+
+  closeLoginForm(): void {
+    this.showLoginForm = false;
+    this.loginPassword = '';
+    this.loginError = '';
+  }
+
+  loginFromChat(): void {
+    const email = this.loginEmail.trim();
+    const password = this.loginPassword;
+
+    if (!email || !password || this.loginLoading) {
+      return;
+    }
+
+    this.loginLoading = true;
+    this.loginError = '';
+
+    this.authService.loginUser({ email, password }).subscribe({
+      next: (response) => {
+        this.authService.storeAuthSession(response);
+        this.loginEmail = '';
+        this.loginPassword = '';
+        this.showLoginForm = false;
+        this.loginLoading = false;
+      },
+      error: (error) => {
+        this.loginError =
+          error?.error?.message || 'Invalid email or password. Please try again.';
+        this.loginLoading = false;
+      }
+    });
+  }
+
+  logoutFromChat(): void {
+    // Chat logout must not navigate the website away from its current page.
+    this.authService.logout(false);
   }
 
   sendSuggestion(message: string): void {

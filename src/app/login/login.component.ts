@@ -39,15 +39,7 @@ export class LoginComponent implements OnInit {
 
     this.authService.loginUser(form.value).subscribe({
       next: (res) => {
-        localStorage.setItem(
-          'token',
-          res.access_token
-        );
-
-        localStorage.setItem(
-          'refresh_token',
-          res.refresh_token
-    );
+        this.authService.storeAuthSession(res);
 
         this.eventTracking.trackEvent({
           event_type: 'login_success',
@@ -55,15 +47,8 @@ export class LoginComponent implements OnInit {
         });
 
         if (res.role === 'seller') {
-          localStorage.setItem('sellerLoggedIn', res.userId);
-          this.authService.setAuthState('seller');
           this.router.navigate(['/seller-home']);
         } else {
-          localStorage.setItem(
-            'userLoggedIn',
-            JSON.stringify({ id: res.userId })
-          );
-          this.authService.setAuthState('user');
           this.syncLocalCart();
           this.router.navigate(['/']);
         }
@@ -74,6 +59,9 @@ export class LoginComponent implements OnInit {
         });
 
         this.loginFailed = 'Invalid email or password';
+        this.isLoading = false;
+      },
+      complete: () => {
         this.isLoading = false;
       }
     });
