@@ -65,6 +65,32 @@
         Checkout Selected Items
       </button>
       <p class="selection-note">Only checked items will be ordered. Unchecked items remain in your cart.</p>
+      <section class="discount-calculator" aria-label="Temporary discount calculator">
+        <button type="button" class="discount-toggle" *ngIf="!showDiscountCalculator" (click)="openDiscountCalculator()">
+          Calculate a discount
+        </button>
+        <div *ngIf="showDiscountCalculator" class="discount-panel">
+          <div class="discount-panel-heading">
+            <h3>Discount Calculator</h3>
+            <button type="button" class="discount-close" aria-label="Close discount calculator" (click)="closeDiscountCalculator()">×</button>
+          </div>
+          <label for="discount-type">Discount type</label>
+          <select id="discount-type" [value]="discountType" (change)="setDiscountType($any($event.target).value)">
+            <option value="percentage">Percentage (%)</option>
+            <option value="fixed">Fixed amount (₹)</option>
+          </select>
+          <label for="discount-value">{{ discountType === 'percentage' ? 'Discount percentage' : 'Discount amount' }}</label>
+          <input id="discount-value" type="number" min="0" [max]="discountType === 'percentage' ? 100 : subtotal"
+            [value]="discountInput" (input)="setDiscountInput($any($event.target).value)"
+            [placeholder]="discountType === 'percentage' ? 'e.g. 10' : 'e.g. 5000'" />
+          <div class="discount-results">
+            <p><span>Cart subtotal</span><strong>₹ {{ subtotal | number:'1.2-2' }}</strong></p>
+            <p><span>Estimated savings</span><strong>₹ {{ estimatedDiscount | number:'1.2-2' }}</strong></p>
+            <p class="discount-payable"><span>Estimated payable</span><strong>₹ {{ estimatedPayable | number:'1.2-2' }}</strong></p>
+          </div>
+          <small>This is a temporary estimate only. It does not change your cart or checkout price.</small>
+        </div>
+      </section>
     </div>
   </div>
 </div>

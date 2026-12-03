@@ -25,7 +25,40 @@ export class CartComponent implements OnInit, OnDestroy {
   subtotal = 0;
   selectedSubtotal = 0;
   total = 0;
+  showDiscountCalculator = false;
+  discountType: 'percentage' | 'fixed' = 'percentage';
+  discountInput = '';
   private cartSyncSubscription?: Subscription;
+
+  get estimatedDiscount(): number {
+    const entered = Math.max(0, Number(this.discountInput) || 0);
+    const requested = this.discountType === 'percentage'
+      ? this.subtotal * Math.min(entered, 100) / 100
+      : entered;
+    return Math.min(this.subtotal, requested);
+  }
+
+  get estimatedPayable(): number {
+    return Math.max(0, this.subtotal - this.estimatedDiscount);
+  }
+
+  openDiscountCalculator(): void {
+    this.showDiscountCalculator = true;
+  }
+
+  closeDiscountCalculator(): void {
+    this.showDiscountCalculator = false;
+    this.discountType = 'percentage';
+    this.discountInput = '';
+  }
+
+  setDiscountType(value: string): void {
+    this.discountType = value === 'fixed' ? 'fixed' : 'percentage';
+  }
+
+  setDiscountInput(value: string): void {
+    this.discountInput = value;
+  }
 
   constructor(
     private cartService: CartServiceService,
