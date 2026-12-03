@@ -15,6 +15,7 @@ export class CartComponent implements OnInit {
   cartItems: CartItem[] = [];
   selectedCartItemIds = new Set<number>();
   stockByVariant: { [key: string]: number } = {};
+  stockLoadFailedByVariant: { [key: string]: boolean } = {};
   isLoading = true;
   isUserLoggedIn = false;
   updatingItemId: number | null = null;
@@ -62,6 +63,8 @@ export class CartComponent implements OnInit {
   }
 
   private loadVariantStocks(): void {
+    this.stockByVariant = {};
+    this.stockLoadFailedByVariant = {};
     const productIds = Array.from(new Set(this.cartItems.map(item => item.product_id)));
     productIds.forEach(productId => {
       this.productService.getSingleProduct(String(productId)).subscribe({
@@ -69,6 +72,13 @@ export class CartComponent implements OnInit {
           (product.variants || []).forEach(variant => {
             this.stockByVariant[this.stockKey(productId, variant.variant_id)] = variant.stock;
           });
+        },
+        error: () => {
+          this.cartItems
+            .filter(item => item.product_id === productId)
+            .forEach(item => {
+              this.stockLoadFailedByVariant[this.stockKey(item.product_id, item.variant_id)] = true;
+            });
         }
       });
     });
@@ -91,7 +101,7 @@ export class CartComponent implements OnInit {
 
   canIncrease(item: CartItem): boolean {
     const stock = this.stockByVariant[this.stockKey(item.product_id, item.variant_id)];
-    return stock === undefined || this.totalVariantQuantity(item) < stock;
+    return stock !== undefined && this.totalVariantQuantity(item) < stock;
   }
 
   isSelected(item: CartItem): boolean {
@@ -134,9 +144,9 @@ export class CartComponent implements OnInit {
     this.cartError = '';
     this.cartService.updateCartItem(item.cart_item_id, nextQuantity).subscribe({
       next: response => {
-        item.quantity = response?.item?.quantity ?? nextQuantity;
         this.updatingItemId = null;
-        this.calculateTotals();
+        // Re-read the persisted cart so website and chatbot always display backend state.
+        this.loadCart();
       },
       error: error => {
         this.updatingItemId = null;
@@ -155,11 +165,10 @@ export class CartComponent implements OnInit {
     this.cartService.removeCartItem(item.cart_item_id).subscribe({
       next: () => {
         const removedId = item.cart_item_id as number;
-        this.cartItems = this.cartItems.filter(row => row.cart_item_id !== removedId);
-        this.selectedCartItemIds.delete(removedId);
         this.removingItemId = null;
-        this.calculateTotals();
-        this.cartService.cartChanged.emit(this.cartItems.length);
+        this.selectedCartItemIds.delete(removedId);
+        // Re-read the persisted cart after deletion instead of trusting local state.
+        this.loadCart();
       },
       error: error => {
         this.removingItemId = null;
