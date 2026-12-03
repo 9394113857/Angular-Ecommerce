@@ -191,3 +191,16 @@ router-outlet + * {
         font-size: 14px;
     }
 }
+
+/* Chat discount calculator styles (global to avoid component style budget overflow). */
+.chat-discount-panel,.chat-discount-login{flex:0 0 auto;margin:10px 14px 0;padding:12px;border:1px solid #dcd8ff;border-radius:13px;background:#fbfaff;color:#35405a}
+.chat-discount-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chat-discount-heading div{display:grid;gap:3px}.chat-discount-heading strong,.chat-discount-login strong{font-size:12px;color:#292b59}
+.chat-discount-heading small,.chat-discount-login span{font-size:9px;color:#788198}
+.chat-discount-heading button{border:1px solid #dcd8ff;border-radius:7px;background:#fff;color:#5143c9;padding:4px 8px}
+.chat-discount-controls{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.chat-discount-controls select,.chat-discount-controls input{min-width:0;width:100%;box-sizing:border-box;padding:8px;border:1px solid #d9ddec;border-radius:7px;background:#fff;font-size:11px}
+.chat-discount-results{display:grid;gap:4px;margin-top:8px}.chat-discount-results p{display:flex;justify-content:space-between;gap:8px;margin:0;font-size:10px}
+.chat-discount-results p:last-child{padding-top:6px;border-top:1px solid #e6e3fb;font-weight:700}
+.chat-discount-error{margin:5px 0;color:#b42318;font-size:10px}.chat-discount-loading{margin:5px 0;color:#788198;font-size:10px}
+.chat-discount-login{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.chat-discount-login button{padding:5px 8px;border:0;border-radius:7px;background:#5143c9;color:#fff;font-size:10px}
