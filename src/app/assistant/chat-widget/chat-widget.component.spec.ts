@@ -39,11 +39,13 @@ describe('ChatWidgetComponent', () => {
     );
     assistantService.getWelcome.and.returnValue(of(guestWelcome));
     cartService = jasmine.createSpyObj<CartServiceService>(
-      'CartServiceService', ['addToCart', 'getCart'],
+      'CartServiceService', ['addToCart', 'getCart', 'updateCartItem', 'removeCartItem'],
       { cartChanged: new EventEmitter<number>() }
     );
     cartService.addToCart.and.returnValue(of({}));
     cartService.getCart.and.returnValue(of([]));
+    cartService.updateCartItem.and.returnValue(of({}));
+    cartService.removeCartItem.and.returnValue(of({}));
     authService = jasmine.createSpyObj<AuthenticationService>(
       'AuthenticationService',
       ['loginUser', 'storeAuthSession', 'logout', 'clearAuthSession'],
@@ -332,6 +334,80 @@ describe('ChatWidgetComponent', () => {
     });
 
     expect(navigateSpy).toHaveBeenCalledWith(['/product/details', 314]);
+  });
+
+  it('renders interactive cart controls and opens checkout with the saved cart item IDs', () => {
+    authService.authState$.next('user');
+    const cartItem = {
+      cart_item_id: 55,
+      product_id: 314,
+      variant_id: 901,
+      name: 'Gaming Laptop Pro',
+      color: 'Silver',
+      price: 75000,
+      quantity: 2
+    };
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Here are the items in your cart:\\n- Gaming Laptop Pro (Silver) × 2'
+    }));
+    cartService.getCart.and.returnValue(of([cartItem]));
+    const router = TestBed.inject(Router);
+    const navigateSpy = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    component.inputMessage = 'Show my cart';
+    component.sendMessage();
+
+    const message = component.messages[1];
+    expect(message.showCartControls).toBeTrue();
+    expect(message.cartItems).toEqual([cartItem]);
+    expect(component.getChatCartTotal(message)).toContain('1,50,000');
+
+    component.checkoutFromChat(message);
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/checkout'], {
+      queryParams: { cart_item_ids: '55' }
+    });
+  });
+
+  it('updates a cart item quantity from the chatbot controls and reloads saved state', () => {
+    const cartItem = {
+      cart_item_id: 55,
+      product_id: 314,
+      variant_id: 901,
+      name: 'Gaming Laptop Pro',
+      color: 'Silver',
+      price: 75000,
+      quantity: 1
+    };
+    const message: any = { role: 'assistant', text: 'Cart', timestamp: new Date(), cartItems: [cartItem] };
+    cartService.getCart.and.returnValue(of([{ ...cartItem, quantity: 2 }]));
+
+    component.changeChatCartQuantity(message, cartItem, 1);
+
+    expect(cartService.updateCartItem).toHaveBeenCalledWith(55, 2);
+    expect(message.cartItems[0].quantity).toBe(2);
+    expect(message.cartBusyItemId).toBeNull();
+  });
+
+  it('confirms and removes a cart item from the chatbot controls', () => {
+    const cartItem = {
+      cart_item_id: 55,
+      product_id: 314,
+      variant_id: 901,
+      name: 'Gaming Laptop Pro',
+      color: 'Silver',
+      price: 75000,
+      quantity: 1
+    };
+    const message: any = { role: 'assistant', text: 'Cart', timestamp: new Date(), cartItems: [cartItem] };
+    spyOn(window, 'confirm').and.returnValue(true);
+    cartService.getCart.and.returnValue(of([]));
+
+    component.removeChatCartItem(message, cartItem);
+
+    expect(cartService.removeCartItem).toHaveBeenCalledWith(55);
+    expect(message.cartItems).toEqual([]);
+    expect(message.cartBusyItemId).toBeNull();
   });
 
   it('sends a message without a browser-supplied user ID', () => {
