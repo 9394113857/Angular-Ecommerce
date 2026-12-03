@@ -24,6 +24,7 @@ on:
       - "src/app/checkout/**"
       - "src/app/orders/**"
       - "src/app/order-details/**"
+      - "src/app/assistant/chat-widget/**"
       - "src/data.type.ts"
       - "package.json"
       - "package-lock.json"
