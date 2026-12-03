@@ -434,20 +434,20 @@ export class ChatWidgetComponent {
     const sections = (response || '').split(marker);
     let mainResponse = sections[0].trim();
     const relatedResponse = sections[1] || '';
-    const optionsMatch = mainResponse.match(/\\[CANCEL_ORDER_OPTIONS\\]([\\s\\S]*?)\\[\\/CANCEL_ORDER_OPTIONS\\]/);
+    const optionsMatch = mainResponse.match(/\[CANCEL_ORDER_OPTIONS\]([\s\S]*?)\[\/CANCEL_ORDER_OPTIONS\]/);
     const cancellationOrders: CancellationOrder[] = optionsMatch
-      ? Array.from(optionsMatch[1].matchAll(/Order #([0-9]+) \\| Total: ₹([0-9,.]+)(?: \\| Items: (.*))?/g))
+      ? Array.from(optionsMatch[1].matchAll(/Order #([0-9]+) \| Total: ₹([0-9,.]+)(?: \| Items: (.*))?/g))
           .map((match) => ({
             orderId: Number(match[1]),
             total: match[2],
             items: match[3]?.trim()
           }))
       : [];
-    const confirmationMatch = mainResponse.match(/\\[CANCEL_ORDER_CONFIRM:([0-9]+)\\]/);
+    const confirmationMatch = mainResponse.match(/\[CANCEL_ORDER_CONFIRM:([0-9]+)\]/);
     const cancellationOrderId = confirmationMatch ? Number(confirmationMatch[1]) : undefined;
     mainResponse = mainResponse
-      .replace(/\\[CANCEL_ORDER_OPTIONS\\][\\s\\S]*?\\[\\/CANCEL_ORDER_OPTIONS\\]/, '')
-      .replace(/\\[CANCEL_ORDER_CONFIRM:[0-9]+\\]/, '')
+      .replace(/\[CANCEL_ORDER_OPTIONS\][\s\S]*?\[\/CANCEL_ORDER_OPTIONS\]/, '')
+      .replace(/\[CANCEL_ORDER_CONFIRM:[0-9]+\]/, '')
       .trim();
     const products = structuredProducts?.length
       ? structuredProducts as ProductCard[]
