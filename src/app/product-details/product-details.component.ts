@@ -81,6 +81,10 @@ export class ProductDetailsComponent implements OnInit {
     return this.selectedQuantities[variant.variant_id] || 0;
   }
 
+  remainingAfterSelection(variant: ProductVariant): number {
+    return Math.max(0, this.availableStock(variant) - this.selectedQuantity(variant));
+  }
+
   hasSelectedQuantity(): boolean {
     return (this.product?.variants || []).some(variant => this.selectedQuantity(variant) > 0);
   }
