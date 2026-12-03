@@ -1,15 +1,14 @@
 <div class="checkout">
-
-  <h2>Checkout</h2>
-
-  <p *ngIf="isLoading">Processing...</p>
-
-  <p *ngIf="!isLoading">
-    Total Amount: <strong>₹ {{ totalPrice }}</strong>
-  </p>
+  <div class="checkout-nav">
+    <button type="button" (click)="backToCart()">← Back to Cart</button>
+    <a routerLink="/">Home / Browse Products</a>
+  </div>
+  <h2>Checkout — Review Selected Items</h2>
+  <p *ngIf="isLoading">Loading / processing…</p>
+  <p *ngIf="loadError" class="checkout-error" role="alert">{{ loadError }}</p>
 
   <section *ngIf="!isLoading && cartItems.length > 0" class="checkout-review">
-    <h3>Review your items</h3>
+    <h3>Your order</h3>
     <ul>
       <li *ngFor="let item of cartItems">
         <strong>{{ item.name }}</strong>
@@ -17,36 +16,26 @@
         <span> · ₹ {{ item.price * item.quantity }}</span>
       </li>
     </ul>
+    <p class="checkout-total">Selected items total: <strong>₹ {{ totalPrice }}</strong></p>
+    <p class="checkout-note">Only these selected items will be ordered. Other cart items stay in your cart. Stock is verified again before order placement.</p>
   </section>
 
-  <form #checkoutForm="ngForm" (ngSubmit)="placeOrder()">
-
+  <form *ngIf="!isLoading && cartItems.length > 0" #checkoutForm="ngForm" (ngSubmit)="placeOrder()">
     <div>
-      <label>Contact Number</label>
-      <input
-        type="number"
-        name="contact"
-        [(ngModel)]="contact"
-        required
-      />
+      <label for="contact">Contact Number</label>
+      <input id="contact" type="tel" name="contact" [(ngModel)]="contact" required minlength="10" maxlength="20" pattern="[0-9+ -]{10,20}" />
     </div>
-
     <div>
-      <label>Delivery Address</label>
-      <textarea
-        name="address"
-        [(ngModel)]="address"
-        required
-      ></textarea>
+      <label for="address">Delivery Address</label>
+      <textarea id="address" name="address" [(ngModel)]="address" required minlength="8" maxlength="500"></textarea>
     </div>
-
-    <button
-      type="submit"
-      [disabled]="checkoutForm.invalid || isLoading"
-    >
-      {{ isLoading ? 'Placing Order...' : 'Confirm & Place Order' }}
+    <fieldset>
+      <legend>Payment Type (simulation only — no real payment)</legend>
+      <label><input type="radio" name="paymentMethod" [(ngModel)]="paymentMethod" value="cash_on_delivery" /> Cash on Delivery</label>
+      <label><input type="radio" name="paymentMethod" [(ngModel)]="paymentMethod" value="demo_upi" /> Demo UPI (no charge)</label>
+    </fieldset>
+    <button type="submit" [disabled]="checkoutForm.invalid || isLoading">
+      {{ isLoading ? 'Placing Order…' : 'Confirm & Place Order' }}
     </button>
-
   </form>
-
 </div>
