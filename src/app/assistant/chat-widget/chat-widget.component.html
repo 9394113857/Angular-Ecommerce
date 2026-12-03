@@ -209,9 +209,9 @@
               </div>
             </section>
           </ng-container>
-          <div class="assistant-quick-actions" *ngIf="msg.role === 'assistant' && msg.quickActions?.length">
+          <div class="product-actions" *ngIf="msg.role === 'assistant' && msg.quickActions?.length">
             <button type="button" *ngFor="let action of msg.quickActions"
-              (click)="openQuickAction(action)">{{ action.label }} →</button>
+              class="product-action-button" (click)="openQuickAction(action)">{{ action.label }} →</button>
           </div>
         </div>
 
