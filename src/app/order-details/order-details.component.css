@@ -74,3 +74,5 @@ button[disabled] {
 button + button {
   margin-left: 10px;
 }
+
+.order-detail-nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.cancel-confirm{margin:14px 0;padding:14px;border:1px solid #e0a3a3;border-radius:6px;background:#fff8f7}.cancel-button{background:#b42318}.cancel-confirm .secondary{background:#687586}.cancel-error{color:#b42318}
