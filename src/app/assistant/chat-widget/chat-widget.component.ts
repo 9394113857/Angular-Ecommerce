@@ -18,6 +18,12 @@ interface QuickAction {
   route: string;
 }
 
+interface CancellationOrder {
+  orderId: number;
+  total: string;
+  items?: string;
+}
+
 interface Message {
   role: 'user' | 'assistant';
   text: string;
@@ -27,6 +33,8 @@ interface Message {
   relatedExpanded?: boolean;
   showLoginButton?: boolean;
   quickActions?: QuickAction[];
+  cancellationOrders?: CancellationOrder[];
+  cancellationOrderId?: number;
 }
 
 @Component({
@@ -122,13 +130,13 @@ export class ChatWidgetComponent {
     this.sendMessage();
   }
 
-  sendMessage(): void {
-    const message = this.inputMessage.trim();
+  sendMessage(messageOverride?: string, displayText?: string): void {
+    const message = (messageOverride ?? this.inputMessage).trim();
     if (!message || this.loading) {
       return;
     }
 
-    this.messages.push({ role: 'user', text: message, timestamp: new Date() });
+    this.messages.push({ role: 'user', text: displayText || message, timestamp: new Date() });
     this.inputMessage = '';
     this.loading = true;
 
@@ -335,6 +343,11 @@ export class ChatWidgetComponent {
   private buildQuickActions(response: string): QuickAction[] {
     const text = (response || '').toLowerCase();
     const actions: QuickAction[] = [];
+    if (/cancelled successfully/.test(text)) {
+      actions.push({ label: 'View All Orders', route: '/orders' });
+      actions.push({ label: 'Home', route: '/' });
+      return actions;
+    }
     if (/cart|checkout|added to cart/.test(text)) {
       actions.push({ label: 'View Cart', route: '/cart' });
     }
@@ -345,6 +358,31 @@ export class ChatWidgetComponent {
       actions.push({ label: 'Browse Products', route: '/' });
     }
     return actions;
+  }
+
+  selectCancellationOrder(orderId: number): void {
+    this.sendMessage(`Cancel order #${orderId}`, `Selected Order #${orderId}`);
+  }
+
+  confirmCancellation(orderId: number): void {
+    this.sendMessage(
+      `CONFIRM CANCEL ORDER #${orderId}`,
+      `Confirm cancellation for Order #${orderId}`
+    );
+  }
+
+  keepOrder(orderId: number): void {
+    this.messages.push({
+      role: 'user',
+      text: `Keep Order #${orderId}`,
+      timestamp: new Date()
+    });
+    this.messages.push({
+      role: 'assistant',
+      text: `No changes made. Order #${orderId} remains unchanged.`,
+      timestamp: new Date(),
+      quickActions: [{ label: 'View All Orders', route: '/orders' }, { label: 'Home', route: '/' }]
+    });
   }
 
   continueShopping(): void {
@@ -394,8 +432,23 @@ export class ChatWidgetComponent {
   ): Message {
     const marker = '__RELATED_PRODUCTS__';
     const sections = (response || '').split(marker);
-    const mainResponse = sections[0].trim();
+    let mainResponse = sections[0].trim();
     const relatedResponse = sections[1] || '';
+    const optionsMatch = mainResponse.match(/\[CANCEL_ORDER_OPTIONS\]([\s\S]*?)\[\/CANCEL_ORDER_OPTIONS\]/);
+    const cancellationOrders: CancellationOrder[] = optionsMatch
+      ? Array.from(optionsMatch[1].matchAll(/Order #([0-9]+) \| Total: ₹([0-9,.]+)(?: \| Items: (.*))?/g))
+          .map((match) => ({
+            orderId: Number(match[1]),
+            total: match[2],
+            items: match[3]?.trim()
+          }))
+      : [];
+    const confirmationMatch = mainResponse.match(/\[CANCEL_ORDER_CONFIRM:([0-9]+)\]/);
+    const cancellationOrderId = confirmationMatch ? Number(confirmationMatch[1]) : undefined;
+    mainResponse = mainResponse
+      .replace(/\[CANCEL_ORDER_OPTIONS\][\s\S]*?\[\/CANCEL_ORDER_OPTIONS\]/, '')
+      .replace(/\[CANCEL_ORDER_CONFIRM:[0-9]+\]/, '')
+      .trim();
     const products = structuredProducts?.length
       ? structuredProducts as ProductCard[]
       : this.parseProducts(mainResponse);
@@ -419,6 +472,8 @@ export class ChatWidgetComponent {
       text: mainResponse || 'I couldn’t find a response. Please try again.',
       timestamp: new Date(),
       showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse),
+      cancellationOrders,
+      cancellationOrderId,
       quickActions: this.buildQuickActions(mainResponse)
     };
   }
