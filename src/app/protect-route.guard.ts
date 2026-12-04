@@ -20,8 +20,15 @@ export class protectRouteGuard implements CanActivate {
     state: RouterStateSnapshot
   ): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
 
+    const token = localStorage.getItem('token');
     const isSeller = localStorage.getItem('sellerLoggedIn');
     const isUser = localStorage.getItem('userLoggedIn');
+
+    // AI Model Lab requires a logged-in customer and an access token.
+    if (state.url.startsWith('/ai-model-lab')) {
+      if (token && isUser && !isSeller) return true;
+      return this.router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+    }
 
     // -------------------------------
     // SELLER ROUTES
