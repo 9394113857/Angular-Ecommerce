@@ -68,14 +68,14 @@
           <li *ngFor="let item of classes">
             <div><strong>{{ item.name }}</strong><small>{{ getImageCount(item.id) }} images · minimum 5 to train</small></div>
             <div class="class-actions">
-              <button type="button (click)" (click)="openUploader(item.id)">Add images</button>
+              <button type="button" (click)="openUploader(item.id)">Add images</button>
               <button class="delete-button" type="button" (click)="deleteClass(item)">Remove class</button>
             </div>
           </li>
         </ul>
 
         <div class="upload-panel" *ngIf="selectedUploadClassId">
-          <h3>Upload images to {{ classes.find ? (classes | json) : '' }}</h3>
+          <h3>Upload images to {{ getClassName(selectedUploadClassId) }}</h3>
           <p>Choose multiple JPG, PNG or WEBP images. Each file can be up to 8 MB. Images are auto-oriented and resized to 224 × 224 without stretching.</p>
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="onFilesSelected($event)" />
           <small>{{ selectedFiles.length }} valid image(s) selected</small>
