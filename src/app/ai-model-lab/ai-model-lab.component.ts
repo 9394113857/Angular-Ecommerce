@@ -1,8 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { from, timer, Subscription } from 'rxjs';
+import { concatMap, finalize, switchMap, takeWhile } from 'rxjs/operators';
 import {
   AiModelLabClass,
+  AiModelLabImage,
+  AiModelLabPrediction,
   AiModelLabProject,
   AiModelLabService,
+  AiModelLabTrainingRun,
   AiModelLabWorkspace
 } from './ai-model-lab.service';
 
@@ -11,25 +16,40 @@ import {
   templateUrl: './ai-model-lab.component.html',
   styleUrls: ['./ai-model-lab.component.css']
 })
-export class AiModelLabComponent implements OnInit {
+export class AiModelLabComponent implements OnInit, OnDestroy {
   workspace: AiModelLabWorkspace | null = null;
   projects: AiModelLabProject[] = [];
   projectName = '';
   projectDescription = '';
   selectedProject: AiModelLabProject | null = null;
   classes: AiModelLabClass[] = [];
+  images: AiModelLabImage[] = [];
   className = '';
+  selectedUploadClassId: number | null = null;
+  selectedFiles: File[] = [];
+  testFile: File | null = null;
+  prediction: AiModelLabPrediction | null = null;
+  trainingRun: AiModelLabTrainingRun | null = null;
   isLoading = true;
   isSaving = false;
   isClassSaving = false;
   isLoadingClasses = false;
+  isUploading = false;
+  isTraining = false;
+  isTesting = false;
   errorMessage = '';
   successMessage = '';
+  private trainingSubscription?: Subscription;
 
   constructor(private aiModelLab: AiModelLabService) {}
 
   ngOnInit(): void {
     this.loadWorkspace();
+  }
+
+  ngOnDestroy(): void {
+    this.trainingSubscription?.unsubscribe();
+    this.revokeImageUrls();
   }
 
   loadWorkspace(): void {
@@ -42,8 +62,7 @@ export class AiModelLabComponent implements OnInit {
         this.isLoading = false;
       },
       error: (error) => {
-        this.errorMessage = error?.error?.error ||
-          'We could not load your AI Model Lab. Please sign in again and retry.';
+        this.errorMessage = error?.error?.error || 'We could not load your AI Model Lab. Please sign in again and retry.';
         this.isLoading = false;
       }
     });
@@ -52,14 +71,10 @@ export class AiModelLabComponent implements OnInit {
   createProject(): void {
     const name = this.projectName.trim();
     if (!name || this.isSaving) return;
-
     this.isSaving = true;
     this.errorMessage = '';
     this.successMessage = '';
-    this.aiModelLab.createProject({
-      name,
-      description: this.projectDescription.trim()
-    }).subscribe({
+    this.aiModelLab.createProject({ name, description: this.projectDescription.trim() }).subscribe({
       next: (response) => {
         this.projects = [response.project, ...this.projects];
         this.projectName = '';
@@ -77,11 +92,15 @@ export class AiModelLabComponent implements OnInit {
   selectProject(project: AiModelLabProject): void {
     this.selectedProject = project;
     this.classes = [];
+    this.images = [];
     this.className = '';
+    this.trainingRun = null;
+    this.prediction = null;
     this.isLoadingClasses = true;
     this.aiModelLab.getClasses(project.id).subscribe({
       next: (response) => {
         this.classes = response.items || [];
+        this.loadImages();
         this.isLoadingClasses = false;
       },
       error: (error) => {
@@ -111,26 +130,159 @@ export class AiModelLabComponent implements OnInit {
 
   deleteClass(item: AiModelLabClass): void {
     this.aiModelLab.deleteClass(item.id).subscribe({
-      next: () => this.classes = this.classes.filter(value => value.id !== item.id),
+      next: () => {
+        this.classes = this.classes.filter(value => value.id !== item.id);
+        this.loadImages();
+      },
       error: (error) => this.errorMessage = error?.error?.error || 'Could not delete this class.'
     });
   }
 
   deleteProject(project: AiModelLabProject): void {
     if (!window.confirm(`Delete "${project.name}" and its temporary workspace?`)) return;
-
     this.aiModelLab.deleteProject(project.id).subscribe({
       next: () => {
         this.projects = this.projects.filter(item => item.id !== project.id);
         if (this.selectedProject?.id === project.id) {
           this.selectedProject = null;
           this.classes = [];
+          this.revokeImageUrls();
+          this.images = [];
         }
         this.successMessage = 'Temporary project deleted.';
       },
-      error: (error) => {
-        this.errorMessage = error?.error?.error || 'Could not delete this project.';
+      error: (error) => this.errorMessage = error?.error?.error || 'Could not delete this project.'
+    });
+  }
+
+  openUploader(classId: number): void {
+    this.selectedUploadClassId = classId;
+    this.selectedFiles = [];
+  }
+
+  onFilesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.selectedFiles = Array.from(input.files || []).filter(file =>
+      ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size <= 8 * 1024 * 1024
+    );
+    if (input.files?.length && this.selectedFiles.length !== input.files.length) {
+      this.errorMessage = 'Only JPG, PNG or WEBP images up to 8 MB each are accepted.';
+    }
+  }
+
+  uploadImages(): void {
+    if (!this.selectedProject || !this.selectedUploadClassId || !this.selectedFiles.length || this.isUploading) return;
+    this.isUploading = true;
+    this.errorMessage = '';
+    const files = [...this.selectedFiles];
+    from(files).pipe(
+      concatMap(file => this.aiModelLab.uploadImage(this.selectedProject!.id, this.selectedUploadClassId!, file)),
+      finalize(() => {
+        this.isUploading = false;
+        this.selectedFiles = [];
+        this.selectedUploadClassId = null;
+      })
+    ).subscribe({
+      next: () => this.successMessage = 'Image uploaded and automatically resized.',
+      error: (error) => this.errorMessage = error?.error?.error || 'One of the images could not be uploaded.'
+    }).add(() => this.loadImages());
+  }
+
+  loadImages(): void {
+    if (!this.selectedProject) return;
+    this.revokeImageUrls();
+    this.aiModelLab.getImages(this.selectedProject.id).subscribe({
+      next: (response) => {
+        this.images = response.items || [];
+        this.images.forEach(image => {
+          this.aiModelLab.getImageThumbnail(image.id).subscribe({
+            next: blob => image.previewUrl = URL.createObjectURL(blob),
+            error: () => image.previewUrl = ''
+          });
+        });
+      },
+      error: (error) => this.errorMessage = error?.error?.error || 'Could not load dataset images.'
+    });
+  }
+
+  deleteImage(image: AiModelLabImage): void {
+    this.aiModelLab.deleteImage(image.id).subscribe({
+      next: () => {
+        if (image.previewUrl) URL.revokeObjectURL(image.previewUrl);
+        this.images = this.images.filter(item => item.id !== image.id);
+      },
+      error: (error) => this.errorMessage = error?.error?.error || 'Could not remove this image.'
+    });
+  }
+
+  getImageCount(classId: number): number {
+    return this.images.filter(image => image.class_id === classId).length;
+  }
+
+  getDatasetReady(): boolean {
+    return this.classes.length >= 2 && this.classes.every(item => this.getImageCount(item.id) >= 5);
+  }
+
+  startTraining(): void {
+    if (!this.selectedProject || this.isTraining || !this.getDatasetReady()) return;
+    this.errorMessage = '';
+    this.aiModelLab.trainProject(this.selectedProject.id).subscribe({
+      next: response => {
+        this.isTraining = true;
+        this.pollTrainingRun(response.run_id);
+      },
+      error: error => this.errorMessage = error?.error?.error || 'Could not start training.'
+    });
+  }
+
+  private pollTrainingRun(runId: number): void {
+    this.trainingSubscription?.unsubscribe();
+    this.trainingSubscription = timer(0, 1500).pipe(
+      switchMap(() => this.aiModelLab.getTrainingRun(runId)),
+      takeWhile(run => run.status === 'queued' || run.status === 'running', true)
+    ).subscribe({
+      next: run => {
+        this.trainingRun = run;
+        this.isTraining = run.status === 'queued' || run.status === 'running';
+        if (run.status === 'completed') {
+          this.successMessage = 'Your image classifier is trained and ready to test.';
+          if (this.selectedProject) this.selectedProject.status = 'trained';
+        } else if (run.status === 'failed') {
+          this.errorMessage = run.error || 'Training failed. Review your dataset and try again.';
+        }
+      },
+      error: error => {
+        this.isTraining = false;
+        this.errorMessage = error?.error?.error || 'Could not retrieve training progress.';
       }
+    });
+  }
+
+  onTestFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.testFile = input.files?.[0] || null;
+    this.prediction = null;
+  }
+
+  testModel(): void {
+    if (!this.selectedProject || !this.testFile || this.isTesting) return;
+    this.isTesting = true;
+    this.prediction = null;
+    this.aiModelLab.predictImage(this.selectedProject.id, this.testFile).subscribe({
+      next: result => {
+        this.prediction = result;
+        this.isTesting = false;
+      },
+      error: error => {
+        this.errorMessage = error?.error?.error || 'Could not classify this image.';
+        this.isTesting = false;
+      }
+    });
+  }
+
+  private revokeImageUrls(): void {
+    this.images.forEach(image => {
+      if (image.previewUrl) URL.revokeObjectURL(image.previewUrl);
     });
   }
 }
