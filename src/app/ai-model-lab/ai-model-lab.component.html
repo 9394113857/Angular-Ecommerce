@@ -125,6 +125,7 @@
           <div class="progress-track"><div class="progress-value" [style.width.%]="trainingRun.progress"></div></div>
           <p>Status: {{ trainingRun.status }}</p>
           <p *ngIf="trainingRun.accuracy !== null">Validation accuracy: {{ trainingRun.accuracy | percent:'1.0-1' }}</p>
+          <p *ngIf="trainingRun.loss !== null">Validation loss: {{ trainingRun.loss | number:'1.3-3' }}</p>
           <p *ngIf="trainingRun.error" class="error-text">{{ trainingRun.error }}</p>
           <div *ngIf="trainingRun.metrics?.class_counts">
             <strong>Training dataset</strong>
