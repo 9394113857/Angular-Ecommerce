@@ -2,13 +2,11 @@
   <section class="lab-hero">
     <p class="eyebrow">YOUR AI WORKSPACE</p>
     <h1>AI Model Lab</h1>
-    <p>Build an image-classification model using images and categories you choose.</p>
-    <span class="retention-note">Temporary workspace · Cleared when you log out</span>
+    <p>Create your own image categories, upload examples, train a classifier and test images it has never seen.</p>
+    <span class="retention-note">Private temporary workspace · Cleared when you log out</span>
   </section>
 
-  <section class="lab-panel" *ngIf="isLoading">
-    <p>Loading your secure workspace...</p>
-  </section>
+  <section class="lab-panel" *ngIf="isLoading"><p>Loading your secure workspace...</p></section>
 
   <ng-container *ngIf="!isLoading">
     <div class="message error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
@@ -16,98 +14,143 @@
 
     <section class="lab-panel">
       <div class="section-heading">
-        <div>
-          <p class="eyebrow">STEP 1</p>
-          <h2>Create a project</h2>
-        </div>
+        <div><p class="eyebrow">STEP 1</p><h2>Create a project</h2></div>
         <span class="step-chip">Image classification</span>
       </div>
-
       <form (ngSubmit)="createProject()" #projectForm="ngForm">
         <label for="projectName">Project name</label>
-        <input
-          id="projectName"
-          name="projectName"
-          type="text"
-          [(ngModel)]="projectName"
-          maxlength="120"
-          placeholder="e.g. Fruit Recognition Model"
-          required
-        />
-        <small>Give your model a name that describes what it should recognise.</small>
-
+        <input id="projectName" name="projectName" type="text" [(ngModel)]="projectName" maxlength="120"
+          placeholder="e.g. Fruit Recognition Model" required />
+        <small>Choose a name for the image recognition task you want to teach.</small>
         <label for="projectDescription">What should your model learn?</label>
-        <textarea
-          id="projectDescription"
-          name="projectDescription"
-          [(ngModel)]="projectDescription"
-          maxlength="500"
-          rows="3"
-          placeholder="e.g. Identify apples, bananas and oranges from images."
-        ></textarea>
-        <small>You can create your own image categories in the next step.</small>
-
-        <button type="submit" [disabled]="projectForm.invalid || isSaving">
-          {{ isSaving ? 'Creating...' : 'Create project' }}
-        </button>
+        <textarea id="projectDescription" name="projectDescription" [(ngModel)]="projectDescription"
+          maxlength="500" rows="3" placeholder="e.g. Identify apples, bananas and oranges from images."></textarea>
+        <button type="submit" [disabled]="projectForm.invalid || isSaving">{{ isSaving ? 'Creating...' : 'Create project' }}</button>
       </form>
     </section>
 
     <section class="lab-panel">
       <div class="section-heading">
-        <div>
-          <p class="eyebrow">YOUR WORK</p>
-          <h2>Current projects</h2>
-        </div>
+        <div><p class="eyebrow">YOUR WORK</p><h2>Current projects</h2></div>
         <span class="project-count">{{ projects.length }} projects</span>
       </div>
-
-      <p class="empty-state" *ngIf="projects.length === 0">
-        No projects yet. Create your first project above to get started.
-      </p>
-
+      <p class="empty-state" *ngIf="projects.length === 0">No projects yet. Create your first project above.</p>
       <article class="project-card" *ngFor="let project of projects">
         <div>
           <h3>{{ project.name }}</h3>
           <p>{{ project.description || 'No description added.' }}</p>
-          <small>Image classification · Draft</small>
+          <small>Image classification · {{ project.status }}</small>
         </div>
         <div class="project-actions">
-          <button type="button" (click)="selectProject(project)">Manage classes</button>
+          <button type="button" (click)="selectProject(project)">Open project</button>
           <button class="delete-button" type="button" (click)="deleteProject(project)">Delete</button>
         </div>
       </article>
     </section>
 
-    <section class="lab-panel" *ngIf="selectedProject">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">STEP 2</p>
-          <h2>Classes for {{ selectedProject.name }}</h2>
+    <ng-container *ngIf="selectedProject">
+      <section class="lab-panel">
+        <div class="section-heading">
+          <div><p class="eyebrow">STEP 2</p><h2>Build your classes</h2></div>
+          <span class="step-chip">{{ classes.length }} / 20 classes</span>
         </div>
-        <span class="step-chip">{{ classes.length }} / 20 classes</span>
-      </div>
-      <p class="helper-copy">Create the labels your model should learn, such as Apple, Banana and Orange.</p>
-      <form class="class-form" (ngSubmit)="addClass()" #classForm="ngForm">
-        <label for="className">New class name</label>
-        <input id="className" name="className" type="text" [(ngModel)]="className" maxlength="60" placeholder="e.g. Apple" required />
-        <button type="submit" [disabled]="classForm.invalid || isClassSaving || classes.length >= 20">
-          {{ isClassSaving ? 'Adding...' : 'Add class' }}
-        </button>
-      </form>
-      <p class="empty-state" *ngIf="!isLoadingClasses && classes.length === 0">No classes yet. Add your first class above.</p>
-      <p *ngIf="isLoadingClasses">Loading classes...</p>
-      <ul class="class-list" *ngIf="classes.length > 0">
-        <li *ngFor="let item of classes">
-          <span>{{ item.name }}</span>
-          <button class="delete-button" type="button" (click)="deleteClass(item)">Remove</button>
-        </li>
-      </ul>
-    </section>
+        <p class="helper-copy">Each class is a label the model can learn, such as Apple, Banana, Orange or Cat, Dog, Other.</p>
+        <form class="class-form" (ngSubmit)="addClass()" #classForm="ngForm">
+          <label for="className">New class name</label>
+          <input id="className" name="className" type="text" [(ngModel)]="className" maxlength="60" placeholder="e.g. Apple" required />
+          <button type="submit" [disabled]="classForm.invalid || isClassSaving || classes.length >= 20">
+            {{ isClassSaving ? 'Adding...' : 'Add class' }}
+          </button>
+        </form>
+        <p *ngIf="isLoadingClasses">Loading classes...</p>
+        <p class="empty-state" *ngIf="!isLoadingClasses && classes.length === 0">Add at least two classes to start building a classifier.</p>
+        <ul class="class-list" *ngIf="classes.length > 0">
+          <li *ngFor="let item of classes">
+            <div><strong>{{ item.name }}</strong><small>{{ getImageCount(item.id) }} images · minimum 5 to train</small></div>
+            <div class="class-actions">
+              <button type="button (click)" (click)="openUploader(item.id)">Add images</button>
+              <button class="delete-button" type="button" (click)="deleteClass(item)">Remove class</button>
+            </div>
+          </li>
+        </ul>
 
-    <section class="next-step">
-      <strong>Coming in the next step</strong>
-      <p>Next, upload multiple images for each class, review your dataset and train a real model.</p>
-    </section>
+        <div class="upload-panel" *ngIf="selectedUploadClassId">
+          <h3>Upload images to {{ classes.find ? (classes | json) : '' }}</h3>
+          <p>Choose multiple JPG, PNG or WEBP images. Each file can be up to 8 MB. Images are auto-oriented and resized to 224 × 224 without stretching.</p>
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="onFilesSelected($event)" />
+          <small>{{ selectedFiles.length }} valid image(s) selected</small>
+          <div class="project-actions">
+            <button type="button" (click)="uploadImages()" [disabled]="!selectedFiles.length || isUploading">
+              {{ isUploading ? 'Uploading...' : 'Upload selected images' }}
+            </button>
+            <button class="delete-button" type="button" (click)="selectedUploadClassId = null">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="lab-panel">
+        <div class="section-heading">
+          <div><p class="eyebrow">STEP 3</p><h2>Review your dataset</h2></div>
+          <span class="step-chip">{{ images.length }} total images</span>
+        </div>
+        <p class="helper-copy">Check that every class has varied, correctly labelled examples. You need at least 5 images in each of at least 2 classes to train.</p>
+        <div class="dataset-summary" *ngFor="let item of classes">
+          <span>{{ item.name }}</span>
+          <strong>{{ getImageCount(item.id) }} / 5 minimum</strong>
+        </div>
+        <p class="empty-state" *ngIf="!images.length">Uploaded images will appear here with their class labels.</p>
+        <div class="image-grid">
+          <article class="image-card" *ngFor="let image of images">
+            <img *ngIf="image.previewUrl" [src]="image.previewUrl" [alt]="image.filename" />
+            <div class="image-placeholder" *ngIf="!image.previewUrl">Loading preview...</div>
+            <strong>{{ image.class_name }}</strong>
+            <small>{{ image.filename }} · {{ image.width }} × {{ image.height }}</small>
+            <button class="delete-button" type="button" (click)="deleteImage(image)">Remove image</button>
+          </article>
+        </div>
+      </section>
+
+      <section class="lab-panel">
+        <div class="section-heading">
+          <div><p class="eyebrow">STEP 4</p><h2>Train your model</h2></div>
+          <span class="step-chip">Real supervised training</span>
+        </div>
+        <p class="helper-copy">The first trainer uses a lightweight image classifier trained on your uploaded examples. A held-out portion is used to calculate validation accuracy.</p>
+        <button type="button" (click)="startTraining()" [disabled]="!getDatasetReady() || isTraining">
+          {{ isTraining ? 'Training...' : 'Train model' }}
+        </button>
+        <p class="empty-state" *ngIf="!getDatasetReady()">Dataset not ready yet. Add at least 5 images to every class and create at least 2 classes.</p>
+        <div class="training-status" *ngIf="trainingRun">
+          <div class="section-heading"><strong>{{ trainingRun.message }}</strong><strong>{{ trainingRun.progress }}%</strong></div>
+          <div class="progress-track"><div class="progress-value" [style.width.%]="trainingRun.progress"></div></div>
+          <p>Status: {{ trainingRun.status }}</p>
+          <p *ngIf="trainingRun.accuracy !== null">Validation accuracy: {{ trainingRun.accuracy | percent:'1.0-1' }}</p>
+          <p *ngIf="trainingRun.error" class="error-text">{{ trainingRun.error }}</p>
+          <div *ngIf="trainingRun.metrics?.class_counts">
+            <strong>Training dataset</strong>
+            <p>{{ trainingRun.metrics.total_images }} images · {{ trainingRun.metrics.training_images }} training · {{ trainingRun.metrics.validation_images }} validation</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="lab-panel" *ngIf="trainingRun?.status === 'completed'">
+        <div class="section-heading">
+          <div><p class="eyebrow">STEP 5</p><h2>Test an unseen image</h2></div>
+          <span class="step-chip">Your trained model</span>
+        </div>
+        <p class="helper-copy">Choose a new image that was not part of the training dataset. The model will return its predicted class and confidence scores.</p>
+        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onTestFileSelected($event)" />
+        <button type="button" (click)="testModel()" [disabled]="!testFile || isTesting">
+          {{ isTesting ? 'Predicting...' : 'Classify image' }}
+        </button>
+        <div class="prediction-result" *ngIf="prediction">
+          <h3>Prediction: {{ prediction.predicted_class }}</h3>
+          <p>Confidence: {{ prediction.confidence | percent:'1.0-1' }}</p>
+          <div *ngFor="let item of prediction.predictions" class="prediction-row">
+            <span>{{ item.class_name }}</span><strong>{{ item.confidence | percent:'1.0-1' }}</strong>
+          </div>
+        </div>
+      </section>
+    </ng-container>
   </ng-container>
 </main>
