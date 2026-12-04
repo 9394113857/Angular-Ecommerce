@@ -127,7 +127,7 @@ export class AuthenticationService {
     this.authState$.next(role);
   }
 
-  logout(redirectToLogin = true): void {
+  logout(redirectToLogin = true, cleanupAiWorkspace = true): void {
     const accessToken = localStorage.getItem('token');
     const refreshToken = localStorage.getItem('refresh_token');
     const isCustomer = !!localStorage.getItem('userLoggedIn');
@@ -153,7 +153,7 @@ export class AuthenticationService {
     // Remove temporary AI Lab data before revoking the access token.
     // If the ML service is unavailable, logout still proceeds and the
     // backend session expiry is the fallback cleanup mechanism.
-    if (accessToken && isCustomer) {
+    if (accessToken && isCustomer && cleanupAiWorkspace) {
       this.http.delete(this.AI_MODEL_LAB_BASE_URL + '/session/current').subscribe({
         next: revokeAuthSession,
         error: revokeAuthSession
