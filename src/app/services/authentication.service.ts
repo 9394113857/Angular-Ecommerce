@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
+import { timeout } from 'rxjs/operators';
 import { Login, SignUp } from 'src/data.type';
 
 export type AuthRole = 'default' | 'user' | 'seller';
@@ -154,7 +155,7 @@ export class AuthenticationService {
     // If the ML service is unavailable, logout still proceeds and the
     // backend session expiry is the fallback cleanup mechanism.
     if (accessToken && isCustomer && cleanupAiWorkspace) {
-      this.http.delete(this.AI_MODEL_LAB_BASE_URL + '/session/current').subscribe({
+      this.http.delete(this.AI_MODEL_LAB_BASE_URL + '/session/current').pipe(timeout(5000)).subscribe({
         next: revokeAuthSession,
         error: revokeAuthSession
       });
