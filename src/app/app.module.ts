@@ -42,6 +42,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { SharedService } from './services/shared.service';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
 import { ChatWidgetComponent } from './assistant/chat-widget/chat-widget.component';
+import { AiModelLabComponent } from './ai-model-lab/ai-model-lab.component';
 
 @NgModule({
   declarations: [
@@ -71,7 +72,8 @@ import { ChatWidgetComponent } from './assistant/chat-widget/chat-widget.compone
 
     UnauthorizedComponent,
     PageNotFoundComponent,
-    ChatWidgetComponent
+    ChatWidgetComponent,
+    AiModelLabComponent
   ],
   imports: [
     BrowserModule,

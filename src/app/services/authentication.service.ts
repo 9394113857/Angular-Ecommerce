@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
+import { timeout } from 'rxjs/operators';
 import { Login, SignUp } from 'src/data.type';
 
 export type AuthRole = 'default' | 'user' | 'seller';
@@ -15,6 +16,9 @@ export class AuthenticationService {
 
   private readonly RENDER_BASE_URL =
     'https://backend-auth-service-ks6f.onrender.com/api/v1/auth/angularUser';
+
+  private readonly AI_MODEL_LAB_BASE_URL =
+    'https://assistant-service-g24j.onrender.com/api/v1/ml-lab';
 
   private readonly GKE_BASE_URL =
     'http://8.228.229.55/api/v1/auth/angularUser';
@@ -124,37 +128,41 @@ export class AuthenticationService {
     this.authState$.next(role);
   }
 
-  logout(redirectToLogin = true): void {
+  logout(redirectToLogin = true, cleanupAiWorkspace = true): void {
     const accessToken = localStorage.getItem('token');
     const refreshToken = localStorage.getItem('refresh_token');
+    const isCustomer = !!localStorage.getItem('userLoggedIn');
 
-    const finishLogout = (): void => {
-      this.clearAuthSession();
+    const revokeAuthSession = (): void => {
+      const finishLogout = (): void => {
+        this.clearAuthSession();
+        if (redirectToLogin) this.router.navigate(['/login']);
+      };
 
-      if (redirectToLogin) {
-        this.router.navigate(['/login']);
+      if (!accessToken) {
+        finishLogout();
+        return;
       }
+
+      this.http.post(
+        this.baseUrl.replace('/angularUser', '') + '/logout',
+        { refresh_token: refreshToken },
+        { headers: { Authorization: 'Bearer ' + accessToken } }
+      ).subscribe({ next: finishLogout, error: finishLogout });
     };
 
-    if (!accessToken) {
-      finishLogout();
+    // Remove temporary AI Lab data before revoking the access token.
+    // If the ML service is unavailable, logout still proceeds and the
+    // backend session expiry is the fallback cleanup mechanism.
+    if (accessToken && isCustomer && cleanupAiWorkspace) {
+      this.http.delete(this.AI_MODEL_LAB_BASE_URL + '/session/current').pipe(timeout(5000)).subscribe({
+        next: revokeAuthSession,
+        error: revokeAuthSession
+      });
       return;
     }
 
-    this.http.post(
-      `${this.baseUrl.replace('/angularUser', '')}/logout`,
-      { refresh_token: refreshToken },
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`
-        }
-      }
-    ).subscribe({
-      next: finishLogout,
-      // Clear the local session even if the server is unreachable. The server
-      // remains authoritative for protected requests and token revocation.
-      error: finishLogout
-    });
+    revokeAuthSession();
   }
 
   refreshToken() {

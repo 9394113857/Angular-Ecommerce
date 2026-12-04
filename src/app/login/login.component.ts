@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { NgForm } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthenticationService } from '../services/authentication.service';
 import { CartServiceService } from '../services/cart-service.service';
 import { EventTrackingService } from '../services/event-tracking.service';
@@ -19,6 +19,7 @@ export class LoginComponent implements OnInit {
   constructor(
     private authService: AuthenticationService,
     private router: Router,
+    private route: ActivatedRoute,
     private cartService: CartServiceService,
     private titleService: Title,
     private eventTracking: EventTrackingService
@@ -50,7 +51,11 @@ export class LoginComponent implements OnInit {
           this.router.navigate(['/seller-home']);
         } else {
           this.syncLocalCart();
-          this.router.navigate(['/']);
+          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+          const safeReturnUrl = returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//')
+            ? returnUrl
+            : '/';
+          this.router.navigateByUrl(safeReturnUrl);
         }
       },
       error: () => {

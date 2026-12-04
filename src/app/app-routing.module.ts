@@ -16,6 +16,7 @@ import { CartComponent } from './cart/cart.component';
 import { CheckoutComponent } from './checkout/checkout.component';
 import { UnauthorizedComponent } from './unauthorized/unauthorized.component';
 import { PageNotFoundComponent } from './page-not-found/page-not-found.component';
+import { AiModelLabComponent } from './ai-model-lab/ai-model-lab.component';
 
 import { OrdersComponent } from './orders/orders.component';
 import { OrderDetailsComponent } from './order-details/order-details.component';
@@ -36,6 +37,11 @@ const routes: Routes = [
   {
     path: 'login',
     component: LoginComponent
+  },
+  {
+    path: 'ai-model-lab',
+    component: AiModelLabComponent,
+    canActivate: [protectRouteGuard]
   },
 
   // ---------------- SELLER ----------------
