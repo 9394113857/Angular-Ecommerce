@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import {
+  AiModelLabClass,
   AiModelLabProject,
   AiModelLabService,
   AiModelLabWorkspace
@@ -15,8 +16,13 @@ export class AiModelLabComponent implements OnInit {
   projects: AiModelLabProject[] = [];
   projectName = '';
   projectDescription = '';
+  selectedProject: AiModelLabProject | null = null;
+  classes: AiModelLabClass[] = [];
+  className = '';
   isLoading = true;
   isSaving = false;
+  isClassSaving = false;
+  isLoadingClasses = false;
   errorMessage = '';
   successMessage = '';
 
@@ -68,12 +74,58 @@ export class AiModelLabComponent implements OnInit {
     });
   }
 
+  selectProject(project: AiModelLabProject): void {
+    this.selectedProject = project;
+    this.classes = [];
+    this.className = '';
+    this.isLoadingClasses = true;
+    this.aiModelLab.getClasses(project.id).subscribe({
+      next: (response) => {
+        this.classes = response.items || [];
+        this.isLoadingClasses = false;
+      },
+      error: (error) => {
+        this.errorMessage = error?.error?.error || 'Could not load project classes.';
+        this.isLoadingClasses = false;
+      }
+    });
+  }
+
+  addClass(): void {
+    const name = this.className.trim();
+    if (!this.selectedProject || !name || this.isClassSaving) return;
+    this.isClassSaving = true;
+    this.errorMessage = '';
+    this.aiModelLab.createClass(this.selectedProject.id, name).subscribe({
+      next: (response) => {
+        this.classes = [...this.classes, response.class];
+        this.className = '';
+        this.isClassSaving = false;
+      },
+      error: (error) => {
+        this.errorMessage = error?.error?.error || 'Could not create this class.';
+        this.isClassSaving = false;
+      }
+    });
+  }
+
+  deleteClass(item: AiModelLabClass): void {
+    this.aiModelLab.deleteClass(item.id).subscribe({
+      next: () => this.classes = this.classes.filter(value => value.id !== item.id),
+      error: (error) => this.errorMessage = error?.error?.error || 'Could not delete this class.'
+    });
+  }
+
   deleteProject(project: AiModelLabProject): void {
     if (!window.confirm(`Delete "${project.name}" and its temporary workspace?`)) return;
 
     this.aiModelLab.deleteProject(project.id).subscribe({
       next: () => {
         this.projects = this.projects.filter(item => item.id !== project.id);
+        if (this.selectedProject?.id === project.id) {
+          this.selectedProject = null;
+          this.classes = [];
+        }
         this.successMessage = 'Temporary project deleted.';
       },
       error: (error) => {
