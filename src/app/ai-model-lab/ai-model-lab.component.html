@@ -72,10 +72,37 @@
           <p>{{ project.description || 'No description added.' }}</p>
           <small>Image classification · Draft</small>
         </div>
-        <button class="delete-button" type="button" (click)="deleteProject(project)">
-          Delete
-        </button>
+        <div class="project-actions">
+          <button type="button" (click)="selectProject(project)">Manage classes</button>
+          <button class="delete-button" type="button" (click)="deleteProject(project)">Delete</button>
+        </div>
       </article>
+    </section>
+
+    <section class="lab-panel" *ngIf="selectedProject">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">STEP 2</p>
+          <h2>Classes for {{ selectedProject.name }}</h2>
+        </div>
+        <span class="step-chip">{{ classes.length }} / 20 classes</span>
+      </div>
+      <p class="helper-copy">Create the labels your model should learn, such as Apple, Banana and Orange.</p>
+      <form class="class-form" (ngSubmit)="addClass()" #classForm="ngForm">
+        <label for="className">New class name</label>
+        <input id="className" name="className" type="text" [(ngModel)]="className" maxlength="60" placeholder="e.g. Apple" required />
+        <button type="submit" [disabled]="classForm.invalid || isClassSaving || classes.length >= 20">
+          {{ isClassSaving ? 'Adding...' : 'Add class' }}
+        </button>
+      </form>
+      <p class="empty-state" *ngIf="!isLoadingClasses && classes.length === 0">No classes yet. Add your first class above.</p>
+      <p *ngIf="isLoadingClasses">Loading classes...</p>
+      <ul class="class-list" *ngIf="classes.length > 0">
+        <li *ngFor="let item of classes">
+          <span>{{ item.name }}</span>
+          <button class="delete-button" type="button" (click)="deleteClass(item)">Remove</button>
+        </li>
+      </ul>
     </section>
 
     <section class="next-step">
