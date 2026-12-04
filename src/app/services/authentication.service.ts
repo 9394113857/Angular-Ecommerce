@@ -130,34 +130,38 @@ export class AuthenticationService {
   logout(redirectToLogin = true): void {
     const accessToken = localStorage.getItem('token');
     const refreshToken = localStorage.getItem('refresh_token');
+    const isCustomer = !!localStorage.getItem('userLoggedIn');
 
-    const finishLogout = (): void => {
-      this.clearAuthSession();
+    const revokeAuthSession = (): void => {
+      const finishLogout = (): void => {
+        this.clearAuthSession();
+        if (redirectToLogin) this.router.navigate(['/login']);
+      };
 
-      if (redirectToLogin) {
-        this.router.navigate(['/login']);
+      if (!accessToken) {
+        finishLogout();
+        return;
       }
+
+      this.http.post(
+        this.baseUrl.replace('/angularUser', '') + '/logout',
+        { refresh_token: refreshToken },
+        { headers: { Authorization: 'Bearer ' + accessToken } }
+      ).subscribe({ next: finishLogout, error: finishLogout });
     };
 
-    if (!accessToken) {
-      finishLogout();
+    // Remove temporary AI Lab data before revoking the access token.
+    // If the ML service is unavailable, logout still proceeds and the
+    // backend session expiry is the fallback cleanup mechanism.
+    if (accessToken && isCustomer) {
+      this.http.delete(this.AI_MODEL_LAB_BASE_URL + '/session/current').subscribe({
+        next: revokeAuthSession,
+        error: revokeAuthSession
+      });
       return;
     }
 
-    this.http.post(
-      `${this.baseUrl.replace('/angularUser', '')}/logout`,
-      { refresh_token: refreshToken },
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`
-        }
-      }
-    ).subscribe({
-      next: finishLogout,
-      // Clear the local session even if the server is unreachable. The server
-      // remains authoritative for protected requests and token revocation.
-      error: finishLogout
-    });
+    revokeAuthSession();
   }
 
   refreshToken() {
