@@ -18,20 +18,48 @@ export interface AiModelLabClass {
   created_at: string | null;
 }
 
+export interface AiModelLabImage {
+  id: number;
+  class_id: number;
+  class_name: string;
+  filename: string;
+  width: number;
+  height: number;
+  file_size: number;
+  thumbnail_url: string;
+  created_at: string;
+  previewUrl?: string;
+}
+
+export interface AiModelLabTrainingRun {
+  id: number;
+  project_id: number;
+  status: 'queued' | 'running' | 'completed' | 'failed';
+  progress: number;
+  message: string;
+  accuracy: number | null;
+  class_names: string[];
+  metrics: any;
+  error: string | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface AiModelLabPrediction {
+  predicted_class: string;
+  confidence: number;
+  predictions: Array<{ class_name: string; confidence: number }>;
+}
+
 export interface AiModelLabWorkspace {
-  session: {
-    id: number;
-    status: string;
-    expires_at: string;
-  };
+  session: { id: number; status: string; expires_at: string };
   projects: AiModelLabProject[];
   retention: 'temporary';
 }
 
 @Injectable({ providedIn: 'root' })
 export class AiModelLabService {
-  private readonly baseUrl =
-    'https://assistant-service-g24j.onrender.com/api/v1/ml-lab';
+  private readonly baseUrl = 'https://assistant-service-g24j.onrender.com/api/v1/ml-lab';
 
   constructor(private http: HttpClient) {}
 
@@ -39,38 +67,58 @@ export class AiModelLabService {
     return this.http.get<AiModelLabWorkspace>(`${this.baseUrl}/session/current`);
   }
 
-  createProject(payload: { name: string; description: string }): Observable<{
-    message: string;
-    project: AiModelLabProject;
-  }> {
-    return this.http.post<{
-      message: string;
-      project: AiModelLabProject;
-    }>(`${this.baseUrl}/projects`, payload);
+  createProject(payload: { name: string; description: string }): Observable<{ message: string; project: AiModelLabProject }> {
+    return this.http.post<{ message: string; project: AiModelLabProject }>(`${this.baseUrl}/projects`, payload);
   }
 
   getClasses(projectId: number): Observable<{ items: AiModelLabClass[] }> {
-    return this.http.get<{ items: AiModelLabClass[] }>(
-      this.baseUrl + '/projects/' + projectId + '/classes'
-    );
+    return this.http.get<{ items: AiModelLabClass[] }>(`${this.baseUrl}/projects/${projectId}/classes`);
   }
 
   createClass(projectId: number, name: string): Observable<{ class: AiModelLabClass }> {
-    return this.http.post<{ class: AiModelLabClass }>(
-      this.baseUrl + '/projects/' + projectId + '/classes',
-      { name }
-    );
+    return this.http.post<{ class: AiModelLabClass }>(`${this.baseUrl}/projects/${projectId}/classes`, { name });
   }
 
   deleteClass(classId: number): Observable<{ message: string }> {
-    return this.http.delete<{ message: string }>(
-      this.baseUrl + '/classes/' + classId
-    );
+    return this.http.delete<{ message: string }>(`${this.baseUrl}/classes/${classId}`);
   }
 
   deleteProject(projectId: number): Observable<{ message: string }> {
-    return this.http.delete<{ message: string }>(
-      `${this.baseUrl}/projects/${projectId}`
+    return this.http.delete<{ message: string }>(`${this.baseUrl}/projects/${projectId}`);
+  }
+
+  uploadImage(projectId: number, classId: number, file: File): Observable<any> {
+    const body = new FormData();
+    body.append('image', file, file.name);
+    return this.http.post(
+      `${this.baseUrl}/projects/${projectId}/classes/${classId}/images`,
+      body
     );
+  }
+
+  getImages(projectId: number): Observable<{ items: AiModelLabImage[] }> {
+    return this.http.get<{ items: AiModelLabImage[] }>(`${this.baseUrl}/projects/${projectId}/images`);
+  }
+
+  getImageThumbnail(imageId: number): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/images/${imageId}/thumbnail`, { responseType: 'blob' });
+  }
+
+  deleteImage(imageId: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.baseUrl}/images/${imageId}`);
+  }
+
+  trainProject(projectId: number): Observable<{ message: string; run_id: number; status: string }> {
+    return this.http.post<{ message: string; run_id: number; status: string }>(`${this.baseUrl}/projects/${projectId}/train`, {});
+  }
+
+  getTrainingRun(runId: number): Observable<AiModelLabTrainingRun> {
+    return this.http.get<AiModelLabTrainingRun>(`${this.baseUrl}/training-runs/${runId}`);
+  }
+
+  predictImage(projectId: number, file: File): Observable<AiModelLabPrediction> {
+    const body = new FormData();
+    body.append('image', file, file.name);
+    return this.http.post<AiModelLabPrediction>(`${this.baseUrl}/projects/${projectId}/predict`, body);
   }
 }
