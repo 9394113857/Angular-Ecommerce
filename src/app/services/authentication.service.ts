@@ -16,6 +16,9 @@ export class AuthenticationService {
   private readonly RENDER_BASE_URL =
     'https://backend-auth-service-ks6f.onrender.com/api/v1/auth/angularUser';
 
+  private readonly AI_MODEL_LAB_BASE_URL =
+    'https://assistant-service-g24j.onrender.com/api/v1/ml-lab';
+
   private readonly GKE_BASE_URL =
     'http://8.228.229.55/api/v1/auth/angularUser';
 
