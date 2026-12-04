@@ -1,0 +1,86 @@
+<main class="lab-page">
+  <section class="lab-hero">
+    <p class="eyebrow">YOUR AI WORKSPACE</p>
+    <h1>AI Model Lab</h1>
+    <p>Build an image-classification model using images and categories you choose.</p>
+    <span class="retention-note">Temporary workspace · Cleared when you log out</span>
+  </section>
+
+  <section class="lab-panel" *ngIf="isLoading">
+    <p>Loading your secure workspace...</p>
+  </section>
+
+  <ng-container *ngIf="!isLoading">
+    <div class="message error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+    <div class="message success" *ngIf="successMessage" role="status">{{ successMessage }}</div>
+
+    <section class="lab-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">STEP 1</p>
+          <h2>Create a project</h2>
+        </div>
+        <span class="step-chip">Image classification</span>
+      </div>
+
+      <form (ngSubmit)="createProject()" #projectForm="ngForm">
+        <label for="projectName">Project name</label>
+        <input
+          id="projectName"
+          name="projectName"
+          type="text"
+          [(ngModel)]="projectName"
+          maxlength="120"
+          placeholder="e.g. Fruit Recognition Model"
+          required
+        />
+        <small>Give your model a name that describes what it should recognise.</small>
+
+        <label for="projectDescription">What should your model learn?</label>
+        <textarea
+          id="projectDescription"
+          name="projectDescription"
+          [(ngModel)]="projectDescription"
+          maxlength="500"
+          rows="3"
+          placeholder="e.g. Identify apples, bananas and oranges from images."
+        ></textarea>
+        <small>You can create your own image categories in the next step.</small>
+
+        <button type="submit" [disabled]="projectForm.invalid || isSaving">
+          {{ isSaving ? 'Creating...' : 'Create project' }}
+        </button>
+      </form>
+    </section>
+
+    <section class="lab-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">YOUR WORK</p>
+          <h2>Current projects</h2>
+        </div>
+        <span class="project-count">{{ projects.length }} projects</span>
+      </div>
+
+      <p class="empty-state" *ngIf="projects.length === 0">
+        No projects yet. Create your first project above to get started.
+      </p>
+
+      <article class="project-card" *ngFor="let project of projects">
+        <div>
+          <h3>{{ project.name }}</h3>
+          <p>{{ project.description || 'No description added.' }}</p>
+          <small>Image classification · Draft</small>
+        </div>
+        <button class="delete-button" type="button" (click)="deleteProject(project)">
+          Delete
+        </button>
+      </article>
+    </section>
+
+    <section class="next-step">
+      <strong>Coming in the next step</strong>
+      <p>Create your own classes, upload multiple images per class, review your dataset and train a real model.</p>
+    </section>
+  </ng-container>
+</main>
