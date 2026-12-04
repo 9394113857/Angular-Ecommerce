@@ -107,3 +107,20 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .lab-panel { padding: 19px; }
   .section-heading { align-items: flex-start; flex-direction: column; }
 }
+
+
+.project-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.project-actions button { margin-top: 0; }
+.helper-copy { color: #536477; }
+.class-form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; }
+.class-form label { grid-column: 1 / -1; }
+.class-form input { min-width: 0; }
+.class-form button { margin-top: 0; }
+.class-list { list-style: none; padding: 0; margin: 18px 0 0; }
+.class-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #e5edf3; }
+.class-list button { margin-top: 0; }
+@media (max-width: 600px) {
+  .project-card { align-items: flex-start; flex-direction: column; }
+  .class-form { grid-template-columns: 1fr; }
+  .class-form label { grid-column: auto; }
+}
