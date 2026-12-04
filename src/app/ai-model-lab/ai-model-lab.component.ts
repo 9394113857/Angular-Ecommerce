@@ -215,6 +215,10 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
     });
   }
 
+  getClassName(classId: number | null): string {
+    return this.classes.find(item => item.id === classId)?.name || 'selected class';
+  }
+
   getImageCount(classId: number): number {
     return this.images.filter(image => image.class_id === classId).length;
   }
