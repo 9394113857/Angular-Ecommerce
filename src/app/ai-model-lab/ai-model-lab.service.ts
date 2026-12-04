@@ -12,6 +12,12 @@ export interface AiModelLabProject {
   updated_at: string | null;
 }
 
+export interface AiModelLabClass {
+  id: number;
+  name: string;
+  created_at: string | null;
+}
+
 export interface AiModelLabWorkspace {
   session: {
     id: number;
@@ -41,6 +47,25 @@ export class AiModelLabService {
       message: string;
       project: AiModelLabProject;
     }>(`${this.baseUrl}/projects`, payload);
+  }
+
+  getClasses(projectId: number): Observable<{ items: AiModelLabClass[] }> {
+    return this.http.get<{ items: AiModelLabClass[] }>(
+      this.baseUrl + '/projects/' + projectId + '/classes'
+    );
+  }
+
+  createClass(projectId: number, name: string): Observable<{ class: AiModelLabClass }> {
+    return this.http.post<{ class: AiModelLabClass }>(
+      this.baseUrl + '/projects/' + projectId + '/classes',
+      { name }
+    );
+  }
+
+  deleteClass(classId: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(
+      this.baseUrl + '/classes/' + classId
+    );
   }
 
   deleteProject(projectId: number): Observable<{ message: string }> {
