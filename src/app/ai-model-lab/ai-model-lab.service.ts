@@ -38,6 +38,7 @@ export interface AiModelLabTrainingRun {
   progress: number;
   message: string;
   accuracy: number | null;
+  loss: number | null;
   class_names: string[];
   metrics: any;
   error: string | null;
