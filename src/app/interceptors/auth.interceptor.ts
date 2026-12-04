@@ -131,7 +131,7 @@ implements HttpInterceptor {
                     );
 
                     this.authService
-                      .logout();
+                      .logout(true, false);
 
                     return throwError(
                       () => refreshError
