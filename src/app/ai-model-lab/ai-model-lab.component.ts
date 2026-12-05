@@ -149,7 +149,7 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
           this.revokeImageUrls();
           this.images = [];
         }
-        this.successMessage = 'Temporary project deleted.';
+        this.successMessage = 'Project and its stored data deleted.';
       },
       error: (error) => this.errorMessage = error?.error?.error || 'Could not delete this project.'
     });
