@@ -130,9 +130,12 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
 
   deleteClass(item: AiModelLabClass): void {
     this.aiModelLab.deleteClass(item.id).subscribe({
-      next: () => {
+      next: response => {
         this.classes = this.classes.filter(value => value.id !== item.id);
         this.loadImages();
+        this.successMessage = response.storage_cleanup === 'pending'
+          ? 'Class deleted. Private file cleanup is queued and will retry automatically.'
+          : 'Class and its stored images deleted.';
       },
       error: (error) => this.errorMessage = error?.error?.error || 'Could not delete this class.'
     });
@@ -141,7 +144,7 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   deleteProject(project: AiModelLabProject): void {
     if (!window.confirm(`Permanently delete "${project.name}" and its images, datasets and trained models? This cannot be undone.`)) return;
     this.aiModelLab.deleteProject(project.id).subscribe({
-      next: () => {
+      next: response => {
         this.projects = this.projects.filter(item => item.id !== project.id);
         if (this.selectedProject?.id === project.id) {
           this.selectedProject = null;
@@ -149,7 +152,9 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
           this.revokeImageUrls();
           this.images = [];
         }
-        this.successMessage = 'Project and its stored data deleted.';
+        this.successMessage = response.storage_cleanup === 'pending'
+          ? 'Project deleted. Private file cleanup is queued and will retry automatically.'
+          : 'Project and its stored data deleted.';
       },
       error: (error) => this.errorMessage = error?.error?.error || 'Could not delete this project.'
     });
@@ -207,9 +212,12 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
 
   deleteImage(image: AiModelLabImage): void {
     this.aiModelLab.deleteImage(image.id).subscribe({
-      next: () => {
+      next: response => {
         if (image.previewUrl) URL.revokeObjectURL(image.previewUrl);
         this.images = this.images.filter(item => item.id !== image.id);
+        this.successMessage = response.storage_cleanup === 'pending'
+          ? 'Image removed. Private file cleanup is queued and will retry automatically.'
+          : 'Image removed from your dataset.';
       },
       error: (error) => this.errorMessage = error?.error?.error || 'Could not remove this image.'
     });
