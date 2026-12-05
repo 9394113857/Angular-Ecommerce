@@ -31,6 +31,7 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   isImportingUrl = false;
   urlImportStatus = '';
   testFile: File | null = null;
+  testImageUrl = '';
   prediction: AiModelLabPrediction | null = null;
   trainingRun: AiModelLabTrainingRun | null = null;
   isLoading = true;
@@ -352,14 +353,47 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   onTestFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.testFile = input.files?.[0] || null;
+    if (this.testFile) this.testImageUrl = '';
+    this.prediction = null;
+    this.errorMessage = '';
+  }
+
+  onTestImageUrlChanged(value: string): void {
+    this.testImageUrl = value;
+    if (value.trim()) this.testFile = null;
     this.prediction = null;
   }
 
   testModel(): void {
-    if (!this.selectedProject || !this.testFile || this.isTesting) return;
+    if (!this.selectedProject || this.isTesting) return;
+    const url = this.testImageUrl.trim();
+    if (!this.testFile && !url) {
+      this.errorMessage = 'Upload an image or paste a webpage/direct image URL to test.';
+      return;
+    }
+
+    let request;
+    if (url) {
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(url);
+      } catch {
+        this.errorMessage = 'Enter a complete webpage or image URL, including https://.';
+        return;
+      }
+      if (parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password) {
+        this.errorMessage = 'For safety, use a public HTTPS webpage or image URL.';
+        return;
+      }
+      request = this.aiModelLab.predictImageUrl(this.selectedProject.id, url);
+    } else {
+      request = this.aiModelLab.predictImage(this.selectedProject.id, this.testFile!);
+    }
+
     this.isTesting = true;
     this.prediction = null;
-    this.aiModelLab.predictImage(this.selectedProject.id, this.testFile).subscribe({
+    this.errorMessage = '';
+    request.subscribe({
       next: result => {
         this.prediction = result;
         this.isTesting = false;
