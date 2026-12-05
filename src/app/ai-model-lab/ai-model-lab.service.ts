@@ -80,12 +80,12 @@ export class AiModelLabService {
     return this.http.post<{ class: AiModelLabClass }>(`${this.baseUrl}/projects/${projectId}/classes`, { name });
   }
 
-  deleteClass(classId: number): Observable<{ message: string }> {
-    return this.http.delete<{ message: string }>(`${this.baseUrl}/classes/${classId}`);
+  deleteClass(classId: number): Observable<{ message: string; storage_cleanup?: 'completed' | 'pending' }> {
+    return this.http.delete<{ message: string; storage_cleanup?: 'completed' | 'pending' }>(`${this.baseUrl}/classes/${classId}`);
   }
 
-  deleteProject(projectId: number): Observable<{ message: string }> {
-    return this.http.delete<{ message: string }>(`${this.baseUrl}/projects/${projectId}`);
+  deleteProject(projectId: number): Observable<{ message: string; storage_cleanup?: 'completed' | 'pending' }> {
+    return this.http.delete<{ message: string; storage_cleanup?: 'completed' | 'pending' }>(`${this.baseUrl}/projects/${projectId}`);
   }
 
   uploadImage(projectId: number, classId: number, file: File): Observable<any> {
@@ -105,8 +105,8 @@ export class AiModelLabService {
     return this.http.get(`${this.baseUrl}/images/${imageId}/thumbnail`, { responseType: 'blob' });
   }
 
-  deleteImage(imageId: number): Observable<{ message: string }> {
-    return this.http.delete<{ message: string }>(`${this.baseUrl}/images/${imageId}`);
+  deleteImage(imageId: number): Observable<{ message: string; storage_cleanup?: 'completed' | 'pending' }> {
+    return this.http.delete<{ message: string; storage_cleanup?: 'completed' | 'pending' }>(`${this.baseUrl}/images/${imageId}`);
   }
 
   trainProject(projectId: number): Observable<{ message: string; run_id: number; status: string }> {
