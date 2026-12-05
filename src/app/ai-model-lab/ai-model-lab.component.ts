@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { from, timer, Subscription } from 'rxjs';
+import { from, timer, Subscription, Observable } from 'rxjs';
 import { concatMap, finalize, switchMap, takeWhile } from 'rxjs/operators';
 import {
   AiModelLabClass,
@@ -372,7 +372,7 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
       return;
     }
 
-    let request;
+    let request: Observable<AiModelLabPrediction>;
     if (url) {
       let parsedUrl: URL;
       try {
