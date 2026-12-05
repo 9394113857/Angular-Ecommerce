@@ -78,6 +78,15 @@
           <h3>Upload images to {{ getClassName(selectedUploadClassId) }}</h3>
           <p>Choose multiple JPG, PNG or WEBP images. Each file can be up to 8 MB. Images are auto-oriented and resized to 224 × 224 without stretching.</p>
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="onFilesSelected($event)" />
+          <div class="url-import">
+            <label for="imageUrl">Or paste a direct web image URL</label>
+            <input id="imageUrl" name="imageUrl" type="url" [(ngModel)]="imageUrl"
+              placeholder="https://example.com/image.jpg" />
+            <small>Public HTTPS image links only · JPG, PNG or WEBP · up to 8 MB</small>
+            <button type="button" (click)="importImageUrl()" [disabled]="!imageUrl.trim() || isImportingUrl">
+              {{ isImportingUrl ? 'Fetching and saving...' : 'Import image URL' }}
+            </button>
+          </div>
           <small>{{ selectedFiles.length }} valid image(s) selected</small>
           <div class="project-actions">
             <button type="button" (click)="uploadImages()" [disabled]="!selectedFiles.length || isUploading">

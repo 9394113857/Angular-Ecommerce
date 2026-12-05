@@ -27,6 +27,8 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   className = '';
   selectedUploadClassId: number | null = null;
   selectedFiles: File[] = [];
+  imageUrl = '';
+  isImportingUrl = false;
   testFile: File | null = null;
   prediction: AiModelLabPrediction | null = null;
   trainingRun: AiModelLabTrainingRun | null = null;
@@ -171,6 +173,7 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   openUploader(classId: number): void {
     this.selectedUploadClassId = classId;
     this.selectedFiles = [];
+    this.imageUrl = '';
   }
 
   onFilesSelected(event: Event): void {
@@ -199,6 +202,29 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
       next: () => this.successMessage = 'Image uploaded and automatically resized.',
       error: (error) => this.errorMessage = error?.error?.error || 'One of the images could not be uploaded.'
     }).add(() => this.loadImages());
+  }
+
+  importImageUrl(): void {
+    const url = this.imageUrl.trim();
+    if (!this.selectedProject || !this.selectedUploadClassId || !url || this.isImportingUrl) return;
+    if (!/^https:\/\//i.test(url)) {
+      this.errorMessage = 'Paste a direct HTTPS image URL ending in a supported image format.';
+      return;
+    }
+    this.isImportingUrl = true;
+    this.errorMessage = '';
+    this.aiModelLab.importImageUrl(this.selectedProject.id, this.selectedUploadClassId, url).subscribe({
+      next: () => {
+        this.imageUrl = '';
+        this.successMessage = 'Web image imported, resized and saved privately. Add the next image URL when ready.';
+        this.isImportingUrl = false;
+        this.loadImages();
+      },
+      error: error => {
+        this.errorMessage = error?.error?.error || 'Could not import this image URL. Check that it is a public direct image link.';
+        this.isImportingUrl = false;
+      }
+    });
   }
 
   loadImages(): void {

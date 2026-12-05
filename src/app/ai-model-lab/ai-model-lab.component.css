@@ -150,3 +150,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   .class-list li { align-items: flex-start; flex-direction: column; }
   .class-actions { width: 100%; }
 }
+
+.url-import { display: grid; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #dce4ec; }
+.url-import label { margin-top: 0; }
+.url-import small { color: #64748b; }
+.url-import button { margin-top: 2px; }

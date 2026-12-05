@@ -27,6 +27,7 @@ export interface AiModelLabImage {
   height: number;
   file_size: number;
   thumbnail_url: string;
+  source_url?: string | null;
   created_at: string;
   previewUrl?: string;
 }
@@ -94,6 +95,13 @@ export class AiModelLabService {
     return this.http.post(
       `${this.baseUrl}/projects/${projectId}/classes/${classId}/images`,
       body
+    );
+  }
+
+  importImageUrl(projectId: number, classId: number, url: string): Observable<any> {
+    return this.http.post(
+      `${this.baseUrl}/projects/${projectId}/classes/${classId}/image-urls`,
+      { url }
     );
   }
 
