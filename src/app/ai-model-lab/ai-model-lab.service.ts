@@ -55,7 +55,7 @@ export interface AiModelLabPrediction {
 export interface AiModelLabWorkspace {
   session: { id: number; status: string; expires_at: string };
   projects: AiModelLabProject[];
-  retention: 'temporary';
+  retention: 'permanent';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -80,12 +80,12 @@ export class AiModelLabService {
     return this.http.post<{ class: AiModelLabClass }>(`${this.baseUrl}/projects/${projectId}/classes`, { name });
   }
 
-  deleteClass(classId: number): Observable<{ message: string }> {
-    return this.http.delete<{ message: string }>(`${this.baseUrl}/classes/${classId}`);
+  deleteClass(classId: number): Observable<{ message: string; storage_cleanup?: 'completed' | 'pending' }> {
+    return this.http.delete<{ message: string; storage_cleanup?: 'completed' | 'pending' }>(`${this.baseUrl}/classes/${classId}`);
   }
 
-  deleteProject(projectId: number): Observable<{ message: string }> {
-    return this.http.delete<{ message: string }>(`${this.baseUrl}/projects/${projectId}`);
+  deleteProject(projectId: number): Observable<{ message: string; storage_cleanup?: 'completed' | 'pending' }> {
+    return this.http.delete<{ message: string; storage_cleanup?: 'completed' | 'pending' }>(`${this.baseUrl}/projects/${projectId}`);
   }
 
   uploadImage(projectId: number, classId: number, file: File): Observable<any> {
@@ -105,12 +105,18 @@ export class AiModelLabService {
     return this.http.get(`${this.baseUrl}/images/${imageId}/thumbnail`, { responseType: 'blob' });
   }
 
-  deleteImage(imageId: number): Observable<{ message: string }> {
-    return this.http.delete<{ message: string }>(`${this.baseUrl}/images/${imageId}`);
+  deleteImage(imageId: number): Observable<{ message: string; storage_cleanup?: 'completed' | 'pending' }> {
+    return this.http.delete<{ message: string; storage_cleanup?: 'completed' | 'pending' }>(`${this.baseUrl}/images/${imageId}`);
   }
 
   trainProject(projectId: number): Observable<{ message: string; run_id: number; status: string }> {
     return this.http.post<{ message: string; run_id: number; status: string }>(`${this.baseUrl}/projects/${projectId}/train`, {});
+  }
+
+  getLatestTrainingRun(projectId: number): Observable<{ run: AiModelLabTrainingRun | null }> {
+    return this.http.get<{ run: AiModelLabTrainingRun | null }>(
+      `${this.baseUrl}/projects/${projectId}/training-runs/latest`
+    );
   }
 
   getTrainingRun(runId: number): Observable<AiModelLabTrainingRun> {
