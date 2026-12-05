@@ -29,6 +29,7 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   selectedFiles: File[] = [];
   imageUrl = '';
   isImportingUrl = false;
+  urlImportStatus = '';
   testFile: File | null = null;
   prediction: AiModelLabPrediction | null = null;
   trainingRun: AiModelLabTrainingRun | null = null;
@@ -207,21 +208,32 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   importImageUrl(): void {
     const url = this.imageUrl.trim();
     if (!this.selectedProject || !this.selectedUploadClassId || !url || this.isImportingUrl) return;
-    if (!/^https:\/\//i.test(url)) {
-      this.errorMessage = 'Paste a direct HTTPS image URL ending in a supported image format.';
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      this.errorMessage = 'Enter a complete webpage or image URL, including https://.';
+      return;
+    }
+    if (parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password) {
+      this.errorMessage = 'For safety, use a public HTTPS webpage or image URL.';
       return;
     }
     this.isImportingUrl = true;
+    this.urlImportStatus = 'Checking the URL and looking for an image…';
     this.errorMessage = '';
+    this.successMessage = '';
     this.aiModelLab.importImageUrl(this.selectedProject.id, this.selectedUploadClassId, url).subscribe({
-      next: () => {
+      next: response => {
         this.imageUrl = '';
-        this.successMessage = 'Web image imported, resized and saved privately. Add the next image URL when ready.';
+        this.urlImportStatus = '';
+        this.successMessage = response?.message || 'Image imported, resized and saved to your dataset.';
         this.isImportingUrl = false;
         this.loadImages();
       },
       error: error => {
-        this.errorMessage = error?.error?.error || 'Could not import this image URL. Check that it is a public direct image link.';
+        this.urlImportStatus = '';
+        this.errorMessage = error?.error?.error || 'Could not import an image from this URL. Check that the page is public and contains a supported image.';
         this.isImportingUrl = false;
       }
     });
