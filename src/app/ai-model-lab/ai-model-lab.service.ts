@@ -113,6 +113,12 @@ export class AiModelLabService {
     return this.http.post<{ message: string; run_id: number; status: string }>(`${this.baseUrl}/projects/${projectId}/train`, {});
   }
 
+  getLatestTrainingRun(projectId: number): Observable<{ run: AiModelLabTrainingRun | null }> {
+    return this.http.get<{ run: AiModelLabTrainingRun | null }>(
+      `${this.baseUrl}/projects/${projectId}/training-runs/latest`
+    );
+  }
+
   getTrainingRun(runId: number): Observable<AiModelLabTrainingRun> {
     return this.http.get<AiModelLabTrainingRun>(`${this.baseUrl}/training-runs/${runId}`);
   }
