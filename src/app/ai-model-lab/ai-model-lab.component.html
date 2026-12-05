@@ -79,12 +79,13 @@
           <p>Choose multiple JPG, PNG or WEBP images. Each file can be up to 8 MB. Images are auto-oriented and resized to 224 × 224 without stretching.</p>
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="onFilesSelected($event)" />
           <div class="url-import">
-            <label for="imageUrl">Or paste a direct web image URL</label>
+            <label for="imageUrl">Or paste a webpage or direct image URL</label>
             <input id="imageUrl" name="imageUrl" type="url" [(ngModel)]="imageUrl"
-              placeholder="https://example.com/image.jpg" />
-            <small>Public HTTPS image links only · JPG, PNG or WEBP · up to 8 MB</small>
+              placeholder="https://example.com/product-page or image.jpg" />
+            <small>Public HTTPS pages and direct JPG, PNG or WEBP links · image files up to 8 MB</small>
+            <p class="url-import-status" *ngIf="urlImportStatus" role="status" aria-live="polite">{{ urlImportStatus }}</p>
             <button type="button" (click)="importImageUrl()" [disabled]="!imageUrl.trim() || isImportingUrl">
-              {{ isImportingUrl ? 'Fetching and saving...' : 'Import image URL' }}
+              {{ isImportingUrl ? 'Checking and saving...' : 'Import image from URL' }}
             </button>
           </div>
           <small>{{ selectedFiles.length }} valid image(s) selected</small>
