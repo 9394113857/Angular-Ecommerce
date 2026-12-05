@@ -90,6 +90,8 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   }
 
   selectProject(project: AiModelLabProject): void {
+    this.trainingSubscription?.unsubscribe();
+    this.isTraining = false;
     this.selectedProject = project;
     this.classes = [];
     this.images = [];
@@ -101,6 +103,7 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
       next: (response) => {
         this.classes = response.items || [];
         this.loadImages();
+        this.loadLatestTrainingRun(project.id);
         this.isLoadingClasses = false;
       },
       error: (error) => {
@@ -241,29 +244,62 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
     this.aiModelLab.trainProject(this.selectedProject.id).subscribe({
       next: response => {
         this.isTraining = true;
-        this.pollTrainingRun(response.run_id);
+        this.pollTrainingRun(response.run_id, this.selectedProject!.id);
       },
-      error: error => this.errorMessage = error?.error?.error || 'Could not start training.'
+      error: error => {
+        // Another tab may have queued training first. Resume that run rather
+        // than leaving the user with a misleading "already running" error.
+        if (error?.status === 409 && error?.error?.run_id) {
+          this.isTraining = true;
+          this.pollTrainingRun(Number(error.error.run_id), this.selectedProject!.id);
+          return;
+        }
+        this.errorMessage = error?.error?.error || 'Could not start training.';
+      }
     });
   }
 
-  private pollTrainingRun(runId: number): void {
+  private loadLatestTrainingRun(projectId: number): void {
+    this.aiModelLab.getLatestTrainingRun(projectId).subscribe({
+      next: response => {
+        if (this.selectedProject?.id !== projectId || !response.run) return;
+        this.trainingRun = response.run;
+        if (response.run.status === 'queued' || response.run.status === 'running') {
+          this.isTraining = true;
+          this.pollTrainingRun(response.run.id, projectId);
+        } else if (response.run.status === 'completed') {
+          this.selectedProject.status = 'trained';
+        } else if (response.run.status === 'failed') {
+          this.errorMessage = response.run.error || 'The latest training attempt failed.';
+        }
+      },
+      error: error => {
+        if (this.selectedProject?.id === projectId) {
+          this.errorMessage = error?.error?.error || 'Could not restore the latest training status.';
+        }
+      }
+    });
+  }
+
+  private pollTrainingRun(runId: number, projectId: number): void {
     this.trainingSubscription?.unsubscribe();
     this.trainingSubscription = timer(0, 1500).pipe(
       switchMap(() => this.aiModelLab.getTrainingRun(runId)),
       takeWhile(run => run.status === 'queued' || run.status === 'running', true)
     ).subscribe({
       next: run => {
+        if (this.selectedProject?.id !== projectId) return;
         this.trainingRun = run;
         this.isTraining = run.status === 'queued' || run.status === 'running';
         if (run.status === 'completed') {
           this.successMessage = 'Your image classifier is trained and ready to test.';
-          if (this.selectedProject) this.selectedProject.status = 'trained';
+          this.selectedProject.status = 'trained';
         } else if (run.status === 'failed') {
           this.errorMessage = run.error || 'Training failed. Review your dataset and try again.';
         }
       },
       error: error => {
+        if (this.selectedProject?.id !== projectId) return;
         this.isTraining = false;
         this.errorMessage = error?.error?.error || 'Could not retrieve training progress.';
       }
