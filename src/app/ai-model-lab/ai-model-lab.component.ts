@@ -90,6 +90,8 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   }
 
   selectProject(project: AiModelLabProject): void {
+    this.trainingSubscription?.unsubscribe();
+    this.isTraining = false;
     this.selectedProject = project;
     this.classes = [];
     this.images = [];
@@ -99,11 +101,14 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
     this.isLoadingClasses = true;
     this.aiModelLab.getClasses(project.id).subscribe({
       next: (response) => {
+        if (this.selectedProject?.id !== project.id) return;
         this.classes = response.items || [];
         this.loadImages();
+        this.loadLatestTrainingRun(project.id);
         this.isLoadingClasses = false;
       },
       error: (error) => {
+        if (this.selectedProject?.id !== project.id) return;
         this.errorMessage = error?.error?.error || 'Could not load project classes.';
         this.isLoadingClasses = false;
       }
@@ -130,26 +135,34 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
 
   deleteClass(item: AiModelLabClass): void {
     this.aiModelLab.deleteClass(item.id).subscribe({
-      next: () => {
+      next: response => {
         this.classes = this.classes.filter(value => value.id !== item.id);
         this.loadImages();
+        this.successMessage = response.storage_cleanup === 'pending'
+          ? 'Class deleted. Private file cleanup is queued and will retry automatically.'
+          : 'Class and its stored images deleted.';
       },
       error: (error) => this.errorMessage = error?.error?.error || 'Could not delete this class.'
     });
   }
 
   deleteProject(project: AiModelLabProject): void {
-    if (!window.confirm(`Delete "${project.name}" and its temporary workspace?`)) return;
+    if (!window.confirm(`Permanently delete "${project.name}" and its images, datasets and trained models? This cannot be undone.`)) return;
     this.aiModelLab.deleteProject(project.id).subscribe({
-      next: () => {
+      next: response => {
         this.projects = this.projects.filter(item => item.id !== project.id);
         if (this.selectedProject?.id === project.id) {
+          this.trainingSubscription?.unsubscribe();
+          this.isTraining = false;
+          this.trainingRun = null;
           this.selectedProject = null;
           this.classes = [];
           this.revokeImageUrls();
           this.images = [];
         }
-        this.successMessage = 'Temporary project deleted.';
+        this.successMessage = response.storage_cleanup === 'pending'
+          ? 'Project deleted. Private file cleanup is queued and will retry automatically.'
+          : 'Project and its stored data deleted.';
       },
       error: (error) => this.errorMessage = error?.error?.error || 'Could not delete this project.'
     });
@@ -207,9 +220,12 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
 
   deleteImage(image: AiModelLabImage): void {
     this.aiModelLab.deleteImage(image.id).subscribe({
-      next: () => {
+      next: response => {
         if (image.previewUrl) URL.revokeObjectURL(image.previewUrl);
         this.images = this.images.filter(item => item.id !== image.id);
+        this.successMessage = response.storage_cleanup === 'pending'
+          ? 'Image removed. Private file cleanup is queued and will retry automatically.'
+          : 'Image removed from your dataset.';
       },
       error: (error) => this.errorMessage = error?.error?.error || 'Could not remove this image.'
     });
@@ -233,29 +249,62 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
     this.aiModelLab.trainProject(this.selectedProject.id).subscribe({
       next: response => {
         this.isTraining = true;
-        this.pollTrainingRun(response.run_id);
+        this.pollTrainingRun(response.run_id, this.selectedProject!.id);
       },
-      error: error => this.errorMessage = error?.error?.error || 'Could not start training.'
+      error: error => {
+        // Another tab may have queued training first. Resume that run rather
+        // than leaving the user with a misleading "already running" error.
+        if (error?.status === 409 && error?.error?.run_id) {
+          this.isTraining = true;
+          this.pollTrainingRun(Number(error.error.run_id), this.selectedProject!.id);
+          return;
+        }
+        this.errorMessage = error?.error?.error || 'Could not start training.';
+      }
     });
   }
 
-  private pollTrainingRun(runId: number): void {
+  private loadLatestTrainingRun(projectId: number): void {
+    this.aiModelLab.getLatestTrainingRun(projectId).subscribe({
+      next: response => {
+        if (this.selectedProject?.id !== projectId || !response.run) return;
+        this.trainingRun = response.run;
+        if (response.run.status === 'queued' || response.run.status === 'running') {
+          this.isTraining = true;
+          this.pollTrainingRun(response.run.id, projectId);
+        } else if (response.run.status === 'completed') {
+          this.selectedProject.status = 'trained';
+        } else if (response.run.status === 'failed') {
+          this.errorMessage = response.run.error || 'The latest training attempt failed.';
+        }
+      },
+      error: error => {
+        if (this.selectedProject?.id === projectId) {
+          this.errorMessage = error?.error?.error || 'Could not restore the latest training status.';
+        }
+      }
+    });
+  }
+
+  private pollTrainingRun(runId: number, projectId: number): void {
     this.trainingSubscription?.unsubscribe();
     this.trainingSubscription = timer(0, 1500).pipe(
       switchMap(() => this.aiModelLab.getTrainingRun(runId)),
       takeWhile(run => run.status === 'queued' || run.status === 'running', true)
     ).subscribe({
       next: run => {
+        if (this.selectedProject?.id !== projectId) return;
         this.trainingRun = run;
         this.isTraining = run.status === 'queued' || run.status === 'running';
         if (run.status === 'completed') {
           this.successMessage = 'Your image classifier is trained and ready to test.';
-          if (this.selectedProject) this.selectedProject.status = 'trained';
+          this.selectedProject.status = 'trained';
         } else if (run.status === 'failed') {
           this.errorMessage = run.error || 'Training failed. Review your dataset and try again.';
         }
       },
       error: error => {
+        if (this.selectedProject?.id !== projectId) return;
         this.isTraining = false;
         this.errorMessage = error?.error?.error || 'Could not retrieve training progress.';
       }
