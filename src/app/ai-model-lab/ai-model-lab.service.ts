@@ -55,7 +55,7 @@ export interface AiModelLabPrediction {
 export interface AiModelLabWorkspace {
   session: { id: number; status: string; expires_at: string };
   projects: AiModelLabProject[];
-  retention: 'temporary';
+  retention: 'permanent';
 }
 
 @Injectable({ providedIn: 'root' })
