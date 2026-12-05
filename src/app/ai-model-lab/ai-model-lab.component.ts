@@ -101,12 +101,14 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
     this.isLoadingClasses = true;
     this.aiModelLab.getClasses(project.id).subscribe({
       next: (response) => {
+        if (this.selectedProject?.id !== project.id) return;
         this.classes = response.items || [];
         this.loadImages();
         this.loadLatestTrainingRun(project.id);
         this.isLoadingClasses = false;
       },
       error: (error) => {
+        if (this.selectedProject?.id !== project.id) return;
         this.errorMessage = error?.error?.error || 'Could not load project classes.';
         this.isLoadingClasses = false;
       }
@@ -150,6 +152,9 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
       next: response => {
         this.projects = this.projects.filter(item => item.id !== project.id);
         if (this.selectedProject?.id === project.id) {
+          this.trainingSubscription?.unsubscribe();
+          this.isTraining = false;
+          this.trainingRun = null;
           this.selectedProject = null;
           this.classes = [];
           this.revokeImageUrls();
