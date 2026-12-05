@@ -139,7 +139,7 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   }
 
   deleteProject(project: AiModelLabProject): void {
-    if (!window.confirm(`Delete "${project.name}" and its temporary workspace?`)) return;
+    if (!window.confirm(`Permanently delete "${project.name}" and its images, datasets and trained models? This cannot be undone.`)) return;
     this.aiModelLab.deleteProject(project.id).subscribe({
       next: () => {
         this.projects = this.projects.filter(item => item.id !== project.id);
