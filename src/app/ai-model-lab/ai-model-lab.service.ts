@@ -136,4 +136,11 @@ export class AiModelLabService {
     body.append('image', file, file.name);
     return this.http.post<AiModelLabPrediction>(`${this.baseUrl}/projects/${projectId}/predict`, body);
   }
+
+  predictImageUrl(projectId: number, url: string): Observable<AiModelLabPrediction> {
+    return this.http.post<AiModelLabPrediction>(
+      `${this.baseUrl}/projects/${projectId}/predict-url`,
+      { url }
+    );
+  }
 }

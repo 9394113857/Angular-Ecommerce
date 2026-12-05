@@ -150,9 +150,18 @@
           <span class="step-chip">Your trained model</span>
         </div>
         <p class="helper-copy">Choose a new image that was not part of the training dataset. The model will return its predicted class and confidence scores.</p>
-        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onTestFileSelected($event)" />
-        <button type="button" (click)="testModel()" [disabled]="!testFile || isTesting">
-          {{ isTesting ? 'Predicting...' : 'Classify image' }}
+        <div class="runtime-test-inputs">
+          <label for="runtimeImage">Upload an unseen image</label>
+          <input id="runtimeImage" type="file" accept="image/jpeg,image/png,image/webp" (change)="onTestFileSelected($event)" />
+          <small>Or paste a public HTTPS direct image URL or webpage URL</small>
+          <label for="runtimeImageUrl">Image or webpage URL</label>
+          <input id="runtimeImageUrl" name="runtimeImageUrl" type="url" [ngModel]="testImageUrl"
+            (ngModelChange)="onTestImageUrlChanged($event)"
+            placeholder="https://example.com/image.jpg or product page" />
+          <p class="helper-copy">Runtime tests use the selected trained model only. The test image is not saved to your dataset and does not trigger retraining.</p>
+        </div>
+        <button type="button" (click)="testModel()" [disabled]="(!testFile && !testImageUrl.trim()) || isTesting">
+          {{ isTesting ? 'Checking image and predicting...' : 'Classify image' }}
         </button>
         <div class="prediction-result" *ngIf="prediction">
           <h3>Prediction: {{ prediction.predicted_class }}</h3>
