@@ -51,6 +51,10 @@ export interface AiModelLabPrediction {
   predicted_class: string;
   confidence: number;
   predictions: Array<{ class_name: string; confidence: number }>;
+  preview_data_url?: string;
+  source?: 'upload' | 'url';
+  filename?: string;
+  dataset_saved?: boolean;
 }
 
 export interface AiModelLabWorkspace {
