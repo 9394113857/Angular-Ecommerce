@@ -151,18 +151,25 @@
         </div>
         <p class="helper-copy">Choose a new image that was not part of the training dataset. The model will return its predicted class and confidence scores.</p>
         <div class="runtime-test-inputs">
-          <label for="runtimeImage">Upload an unseen image</label>
-          <input id="runtimeImage" type="file" accept="image/jpeg,image/png,image/webp" (change)="onTestFileSelected($event)" />
-          <small>Or paste a public HTTPS direct image URL or webpage URL</small>
-          <label for="runtimeImageUrl">Image or webpage URL</label>
+          <label for="runtimeImage">Option 1 — Upload an unseen image</label>
+          <input id="runtimeImage" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" (change)="onTestFileSelected($event)" />
+          <small>Supported formats: JPG, PNG and WEBP · Maximum 8 MB</small>
+          <p class="runtime-warning" *ngIf="errorMessage" role="alert">{{ errorMessage }}</p>
+          <div class="runtime-or">OR</div>
+          <label for="runtimeImageUrl">Option 2 — Paste an image URL or webpage URL</label>
           <input id="runtimeImageUrl" name="runtimeImageUrl" type="url" [ngModel]="testImageUrl"
             (ngModelChange)="onTestImageUrlChanged($event)"
             placeholder="https://example.com/image.jpg or product page" />
-          <p class="helper-copy">Runtime tests use the selected trained model only. The test image is not saved to your dataset and does not trigger retraining.</p>
+          <small>Use a public HTTPS URL. Webpages are checked for a usable image before prediction.</small>
+          <p class="helper-copy">The image is checked, oriented and resized to 224 × 224 for preview. Runtime tests use the selected trained model only; nothing is saved to your dataset and no retraining occurs.</p>
         </div>
         <button type="button" (click)="testModel()" [disabled]="(!testFile && !testImageUrl.trim()) || isTesting">
-          {{ isTesting ? 'Checking image and predicting...' : 'Classify image' }}
+          {{ isTesting ? 'Loading image and predicting...' : 'Load image & predict' }}
         </button>
+        <div class="runtime-preview" *ngIf="testPreviewUrl">
+          <strong>Image loaded and prepared (224 × 224)</strong>
+          <img [src]="testPreviewUrl" alt="Prepared image used for prediction" />
+        </div>
         <div class="prediction-result" *ngIf="prediction">
           <h3>Prediction: {{ prediction.predicted_class }}</h3>
           <p>Confidence: {{ prediction.confidence | percent:'1.0-1' }}</p>
