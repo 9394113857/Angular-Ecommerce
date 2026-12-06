@@ -32,6 +32,7 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   urlImportStatus = '';
   testFile: File | null = null;
   testImageUrl = '';
+  testPreviewUrl = '';
   prediction: AiModelLabPrediction | null = null;
   trainingRun: AiModelLabTrainingRun | null = null;
   isLoading = true;
@@ -54,6 +55,7 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.trainingSubscription?.unsubscribe();
     this.revokeImageUrls();
+    this.clearTestPreview();
   }
 
   loadWorkspace(): void {
@@ -352,16 +354,40 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
 
   onTestFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.testFile = input.files?.[0] || null;
-    if (this.testFile) this.testImageUrl = '';
+    const file = input.files?.[0] || null;
+    this.testFile = null;
+    this.testImageUrl = '';
     this.prediction = null;
+    this.clearTestPreview();
     this.errorMessage = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      this.errorMessage = 'Unsupported file format. Choose a JPG, PNG or WEBP image.';
+      input.value = '';
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      this.errorMessage = 'This image is larger than 8 MB. Choose a smaller image.';
+      input.value = '';
+      return;
+    }
+    this.testFile = file;
+    this.testPreviewUrl = URL.createObjectURL(file);
   }
 
   onTestImageUrlChanged(value: string): void {
     this.testImageUrl = value;
-    if (value.trim()) this.testFile = null;
+    if (value.trim()) {
+      this.testFile = null;
+      this.clearTestPreview();
+    }
     this.prediction = null;
+    this.errorMessage = '';
+  }
+
+  private clearTestPreview(): void {
+    if (this.testPreviewUrl.startsWith('blob:')) URL.revokeObjectURL(this.testPreviewUrl);
+    this.testPreviewUrl = '';
   }
 
   testModel(): void {
@@ -396,6 +422,7 @@ export class AiModelLabComponent implements OnInit, OnDestroy {
     request.subscribe({
       next: result => {
         this.prediction = result;
+        if (result.preview_data_url) this.testPreviewUrl = result.preview_data_url;
         this.isTesting = false;
       },
       error: error => {
