@@ -155,3 +155,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .url-import label { margin-top: 0; }
 .url-import small { color: #64748b; }
 .url-import button { margin-top: 2px; }
+
+.runtime-test-inputs { display: grid; gap: 9px; }
+.runtime-test-inputs small { color: #64748b; line-height: 1.45; }
+.runtime-or { text-align: center; color: #64748b; font-size: 12px; font-weight: 800; letter-spacing: 1px; padding: 5px; }
+.runtime-warning { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fff0f0; color: #9b2222; }
+.runtime-preview { display: grid; gap: 10px; margin-top: 18px; padding: 14px; border: 1px solid #cbd9e2; border-radius: 10px; background: #f7fafc; }
+.runtime-preview img { width: 224px; max-width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; background: #fff; }
