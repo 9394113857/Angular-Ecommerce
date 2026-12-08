@@ -43,6 +43,7 @@ import { SharedService } from './services/shared.service';
 import { AuthInterceptor } from './interceptors/auth.interceptor';
 import { ChatWidgetComponent } from './assistant/chat-widget/chat-widget.component';
 import { AiModelLabComponent } from './ai-model-lab/ai-model-lab.component';
+import { FeedbackPromptComponent } from './feedback/feedback-prompt.component';
 
 @NgModule({
   declarations: [
@@ -73,6 +74,7 @@ import { AiModelLabComponent } from './ai-model-lab/ai-model-lab.component';
     UnauthorizedComponent,
     PageNotFoundComponent,
     ChatWidgetComponent,
+    FeedbackPromptComponent,
     AiModelLabComponent
   ],
   imports: [

@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/feedback-api/:path*",
+      "destination": "https://backend-feedback-service-o6jo.onrender.com/:path*"
+    }
+  ]
+}

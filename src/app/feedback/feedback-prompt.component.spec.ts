@@ -1,0 +1,76 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { of } from 'rxjs';
+import { FeedbackPromptComponent } from './feedback-prompt.component';
+import { FeedbackService } from './feedback.service';
+
+describe('FeedbackPromptComponent', () => {
+  let component: FeedbackPromptComponent;
+  let fixture: ComponentFixture<FeedbackPromptComponent>;
+  let feedbackService: jasmine.SpyObj<FeedbackService>;
+
+  beforeEach(() => {
+    feedbackService = jasmine.createSpyObj<FeedbackService>(
+      'FeedbackService', ['submitFeedback', 'getSessionId']
+    );
+    feedbackService.getSessionId.and.returnValue('test-session');
+    feedbackService.submitFeedback.and.returnValue(of({ success: true }));
+
+    TestBed.configureTestingModule({
+      imports: [CommonModule, FormsModule],
+      declarations: [FeedbackPromptComponent],
+      providers: [
+        { provide: FeedbackService, useValue: feedbackService },
+        { provide: Router, useValue: { url: '/cart' } }
+      ]
+    });
+
+    fixture = TestBed.createComponent(FeedbackPromptComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('allows the shopper to skip without sending feedback', () => {
+    component.openPrompt();
+    component.skipFeedback();
+
+    expect(component.isOpen).toBeFalse();
+    expect(feedbackService.submitFeedback).not.toHaveBeenCalled();
+  });
+
+  it('submits optional website feedback with the current flow stage', () => {
+    component.openPrompt();
+    component.selectRating(4);
+    component.comments = 'Cart was easy to use.';
+    component.submitFeedback();
+
+    expect(feedbackService.submitFeedback).toHaveBeenCalledWith(jasmine.objectContaining({
+      session_id: 'test-session',
+      source_channel: 'website',
+      source_service: 'Angular-Ecommerce',
+      flow_stage: 'cart',
+      feedback_type: 'experience',
+      category: 'general',
+      rating: 4,
+      sentiment: 'positive',
+      comments: 'Cart was easy to use.'
+    }));
+    expect(component.submitted).toBeTrue();
+    expect(component.isOpen).toBeFalse();
+  });
+
+  it('labels chatbot feedback with the chatbot source channel', () => {
+    component.sourceChannel = 'chatbot';
+    component.flowStage = 'chat_conversation';
+    component.selectRating(2);
+    component.submitFeedback();
+
+    expect(feedbackService.submitFeedback).toHaveBeenCalledWith(jasmine.objectContaining({
+      source_channel: 'chatbot',
+      flow_stage: 'chat_conversation',
+      sentiment: 'negative'
+    }));
+  });
+});
