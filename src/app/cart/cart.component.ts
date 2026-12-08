@@ -6,6 +6,7 @@ import { CartServiceService } from '../services/cart-service.service';
 import { ProductService } from '../services/product.service';
 import { EventTrackingService } from '../services/event-tracking.service';
 import { CartItem, Product } from 'src/data.type';
+import { FeedbackPromptService } from '../feedback/feedback-prompt.service';
 
 @Component({
   selector: 'app-cart',
@@ -65,7 +66,8 @@ export class CartComponent implements OnInit, OnDestroy {
     private productService: ProductService,
     private router: Router,
     private titleService: Title,
-    private eventTracking: EventTrackingService
+    private eventTracking: EventTrackingService,
+    private feedbackPrompt: FeedbackPromptService
   ) {}
 
   ngOnInit(): void {
@@ -201,6 +203,7 @@ export class CartComponent implements OnInit, OnDestroy {
     this.cartService.updateCartItem(item.cart_item_id, nextQuantity).subscribe({
       next: response => {
         this.updatingItemId = null;
+        this.feedbackPrompt.requestPrompt('website', 'cart_quantity_updated');
         // Re-read the persisted cart so website and chatbot always display backend state.
         this.loadCart();
       },
@@ -222,6 +225,7 @@ export class CartComponent implements OnInit, OnDestroy {
       next: () => {
         const removedId = item.cart_item_id as number;
         this.removingItemId = null;
+        this.feedbackPrompt.requestPrompt('website', 'cart_item_removed');
         this.selectedCartItemIds.delete(removedId);
         // Re-read the persisted cart after deletion instead of trusting local state.
         this.loadCart();

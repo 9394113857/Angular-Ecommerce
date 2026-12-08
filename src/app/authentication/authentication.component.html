@@ -22,18 +22,31 @@
         name="email"
         ngModel
         required
+        autocomplete="email"
         placeholder="Enter email"
       />
 
       <label>Password:</label>
-      <input
-        type="password"
-        name="password"
-        ngModel
-        required
-        minlength="5"
-        placeholder="Min length 5"
-      />
+      <div class="password-input-wrapper">
+        <input
+          [type]="showSignupPassword ? 'text' : 'password'"
+          id="signup-password"
+          name="password"
+          ngModel
+          required
+          minlength="5"
+          autocomplete="new-password"
+          placeholder="Min length 5"
+        />
+        <button
+          type="button"
+          class="password-visibility-toggle"
+          (click)="toggleSignupPasswordVisibility()"
+          [attr.aria-label]="showSignupPassword ? 'Hide password' : 'Show password'"
+          [attr.aria-pressed]="showSignupPassword">
+          {{ showSignupPassword ? 'Hide' : 'Show' }}
+        </button>
+      </div>
 
       <!-- ROLE -->
       <label>Account Type:</label>
@@ -69,17 +82,30 @@
         name="email"
         ngModel
         required
+        autocomplete="username"
         placeholder="Enter email"
       />
 
       <label>Password:</label>
-      <input
-        type="password"
-        name="password"
-        ngModel
-        required
-        placeholder="Password"
-      />
+      <div class="password-input-wrapper">
+        <input
+          [type]="showLoginPassword ? 'text' : 'password'"
+          id="combined-login-password"
+          name="password"
+          ngModel
+          required
+          autocomplete="current-password"
+          placeholder="Password"
+        />
+        <button
+          type="button"
+          class="password-visibility-toggle"
+          (click)="toggleLoginPasswordVisibility()"
+          [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'"
+          [attr.aria-pressed]="showLoginPassword">
+          {{ showLoginPassword ? 'Hide' : 'Show' }}
+        </button>
+      </div>
 
       <p class="login-failed">{{ loginFailed }}</p>
 

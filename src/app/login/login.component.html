@@ -1,21 +1,37 @@
-<div class="registerForm" >
+<div class="registerForm">
     <div class="text">
-        <h1>Login </h1>
+        <h1>Login</h1>
     </div>
     <div class="signupform">
         <form #loginForm="ngForm" (ngSubmit)="loginFormhandle(loginForm)">
 
             <label for="email">Email:</label>
-            <input type="email" name="email" placeholder="Enter email" autocomplete="off" ngModel required email>
-            <!-- <p class="validMessage" [hidden]="loginForm.controls['email'].valid">Note : Enter valid email</p> -->
+            <input type="email" name="email" placeholder="Enter email" autocomplete="username" ngModel required email>
+
             <label for="password">Password:</label>
-            <input type="password" name="password" placeholder="Min length 5" autocomplete="off" ngModel required
-                minlength="5">
-            <!-- <p class="validMessage" [hidden]="loginForm.controls['password'].valid">Note: Min length should 5 </p> -->
-            <p class="login-failed" >{{loginFailed}}</p>
-            <button type="submit" [disabled]="loginForm.invalid">{{isLoading?"Fetching...":"Login"}}</button>
+            <div class="password-input-wrapper">
+                <input
+                    [type]="showPassword ? 'text' : 'password'"
+                    id="password"
+                    name="password"
+                    placeholder="Min length 5"
+                    autocomplete="current-password"
+                    ngModel
+                    required
+                    minlength="5">
+                <button
+                    type="button"
+                    class="password-visibility-toggle"
+                    (click)="togglePasswordVisibility()"
+                    [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+                    [attr.aria-pressed]="showPassword">
+                    {{ showPassword ? 'Hide' : 'Show' }}
+                </button>
+            </div>
+
+            <p class="login-failed">{{loginFailed}}</p>
+            <button type="submit" [disabled]="loginForm.invalid">{{isLoading ? "Fetching..." : "Login"}}</button>
             <a class="auth-toggle-link" (click)="redirectToSignup()">Haven't yet sign up? <span>Click for sign up</span></a>
         </form>
     </div>
-
 </div>

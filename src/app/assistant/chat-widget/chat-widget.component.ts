@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AssistantService, WelcomeGroup, ChatProductCard, ChatProductVariant } from '../services/assistant.service';
 import { CartServiceService } from '../../services/cart-service.service';
 import { AuthenticationService } from '../../services/authentication.service';
+import { FeedbackPromptService } from '../../feedback/feedback-prompt.service';
 
 type ProductVariant = ChatProductVariant;
 interface ProductCard extends ChatProductCard {
@@ -117,7 +118,8 @@ export class ChatWidgetComponent {
     private assistantService: AssistantService,
     private cartService: CartServiceService,
     private router: Router,
-    private authService: AuthenticationService
+    private authService: AuthenticationService,
+    private feedbackPrompt: FeedbackPromptService
   ) {
     this.authService.authState$.subscribe((state) => {
       const authenticated = state !== 'default';
@@ -239,6 +241,7 @@ export class ChatWidgetComponent {
     this.authService.loginUser({ email, password }).subscribe({
       next: (response) => {
         this.authService.storeAuthSession(response);
+        this.feedbackPrompt.requestPrompt('chatbot', 'chatbot_login_success');
         this.loginEmail = '';
         this.loginPassword = '';
         this.showLoginForm = false;
@@ -284,6 +287,9 @@ export class ChatWidgetComponent {
           this.loadChatCart(assistantMessage);
         }
         this.loading = false;
+        if (!assistantMessage.showLoginButton && assistantMessage.text !== 'I couldn’t find a response. Please try again.') {
+          this.feedbackPrompt.requestPrompt('chatbot', 'chat_task_completed');
+        }
       },
       error: () => {
         this.messages.push({
@@ -445,6 +451,7 @@ export class ChatWidgetComponent {
       next: () => {
         product.addingToCart = false;
         product.addedToCart = true;
+        this.feedbackPrompt.requestPrompt('chatbot', 'chatbot_product_added_to_cart');
         this.cartService.getCart().subscribe({
           next: (items) => this.cartService.cartChanged.emit((items || []).length),
           error: () => {
@@ -512,6 +519,7 @@ export class ChatWidgetComponent {
     this.cartService.updateCartItem(itemId, nextQuantity).subscribe({
       next: () => {
         message.cartBusyItemId = null;
+        this.feedbackPrompt.requestPrompt('chatbot', 'chatbot_cart_quantity_updated');
         this.loadChatCart(message);
       },
       error: (error) => {
@@ -537,6 +545,7 @@ export class ChatWidgetComponent {
     this.cartService.removeCartItem(itemId).subscribe({
       next: () => {
         message.cartBusyItemId = null;
+        this.feedbackPrompt.requestPrompt('chatbot', 'chatbot_cart_item_removed');
         this.loadChatCart(message);
       },
       error: (error) => {

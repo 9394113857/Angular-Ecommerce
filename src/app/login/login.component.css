@@ -1,0 +1,32 @@
+ .password-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.password-input-wrapper input {
+    width: 100%;
+    padding-right: 4.5rem;
+}
+
+.password-visibility-toggle {
+    position: absolute;
+    right: 0.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: #2457a7;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0.35rem 0.4rem;
+}
+
+.password-visibility-toggle:focus-visible {
+    outline: 2px solid #2457a7;
+    outline-offset: 2px;
+    border-radius: 4px;
+}

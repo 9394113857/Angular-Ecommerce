@@ -1,16 +1,19 @@
-import { Component, HostBinding, Input } from '@angular/core';
+import { Component, HostBinding, Input, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import { FeedbackChannel, FeedbackService } from './feedback.service';
+import { FeedbackPromptService } from './feedback-prompt.service';
 
 @Component({
   selector: 'app-feedback-prompt',
   templateUrl: './feedback-prompt.component.html',
   styleUrls: ['./feedback-prompt.component.css']
 })
-export class FeedbackPromptComponent {
+export class FeedbackPromptComponent implements OnInit, OnDestroy {
   @Input() sourceChannel: FeedbackChannel = 'website';
   @Input() flowStage = '';
   @Input() compact = false;
+  @Input() autoTrigger = true;
 
   @HostBinding('class.feedback-compact')
   get compactHostClass(): boolean {
@@ -24,10 +27,28 @@ export class FeedbackPromptComponent {
   submitted = false;
   errorMessage = '';
 
+  private promptSubscription?: Subscription;
+
   constructor(
     private feedbackService: FeedbackService,
+    private feedbackPrompt: FeedbackPromptService,
     private router: Router
   ) {}
+
+  ngOnInit(): void {
+    if (!this.autoTrigger) return;
+    this.promptSubscription = this.feedbackPrompt.prompt$.subscribe(request => {
+      this.sourceChannel = request.sourceChannel;
+      this.flowStage = request.flowStage;
+      this.submitted = false;
+      this.errorMessage = '';
+      this.isOpen = true;
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.promptSubscription?.unsubscribe();
+  }
 
   get canSubmit(): boolean {
     return !this.submitting && (
@@ -36,7 +57,7 @@ export class FeedbackPromptComponent {
   }
 
   openPrompt(): void {
-    if (this.submitted) return;
+    this.submitted = false;
     this.errorMessage = '';
     this.isOpen = true;
   }

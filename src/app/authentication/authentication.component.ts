@@ -18,6 +18,8 @@ export class AuthenticationComponent implements OnInit {
   showLogin = false;
   loginFailed = '';
   isLoading = false;
+  showSignupPassword = false;
+  showLoginPassword = false;
 
   constructor(
     private authService: AuthenticationService,
@@ -27,6 +29,14 @@ export class AuthenticationComponent implements OnInit {
 
   ngOnInit(): void {
     this.authService.notAllowedAuth();
+  }
+
+  toggleSignupPasswordVisibility(): void {
+    this.showSignupPassword = !this.showSignupPassword;
+  }
+
+  toggleLoginPasswordVisibility(): void {
+    this.showLoginPassword = !this.showLoginPassword;
   }
 
   registerFormhandle(form: NgForm) {
