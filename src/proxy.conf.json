@@ -1,8 +1,15 @@
 {
-    "/api": {
-      "target": "https://calm-blue-hippo-veil.cyclic.app/registeredUsers",
-      "secure": false,
-      "changeOrigin": true
+  "/api": {
+    "target": "https://calm-blue-hippo-veil.cyclic.app/registeredUsers",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/feedback-api": {
+    "target": "https://backend-feedback-service-o6jo.onrender.com",
+    "secure": true,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/feedback-api": ""
     }
   }
-  
+}

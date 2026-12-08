@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -61,6 +62,7 @@ describe('ChatWidgetComponent', () => {
     TestBed.configureTestingModule({
       imports: [CommonModule, FormsModule, RouterTestingModule],
       declarations: [ChatWidgetComponent],
+      schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: AssistantService, useValue: assistantService },
         { provide: CartServiceService, useValue: cartService },
