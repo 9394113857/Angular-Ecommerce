@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OrderService } from '../services/order.service';
 import { EventTrackingService } from '../services/event-tracking.service';
+import { FeedbackPromptService } from '../feedback/feedback-prompt.service';
 
 @Component({
   selector: 'app-order-details',
@@ -14,7 +15,7 @@ export class OrderDetailsComponent implements OnInit {
   cancelStage = 0;
   errorMessage = '';
 
-  constructor(private route: ActivatedRoute, private router: Router, private orderService: OrderService, private eventTracking: EventTrackingService) {}
+  constructor(private route: ActivatedRoute, private router: Router, private orderService: OrderService, private eventTracking: EventTrackingService, private feedbackPrompt: FeedbackPromptService) {}
 
   ngOnInit(): void {
     const orderId = Number(this.route.snapshot.paramMap.get('orderId'));
@@ -45,6 +46,7 @@ export class OrderDetailsComponent implements OnInit {
     this.orderService.cancelOrder(this.order.order_id).subscribe({
       next: () => {
         this.eventTracking.trackEvent({ event_type: 'order_cancelled', object_id: this.order.order_id, event_metadata: { order_id: this.order.order_id } });
+        this.feedbackPrompt.requestPrompt('website', 'order_cancelled');
         this.router.navigate(['/orders']);
       },
       error: error => { this.errorMessage = error?.error?.error || 'Unable to cancel order. Please retry.'; this.isLoading = false; }

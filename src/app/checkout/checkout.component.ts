@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CartServiceService } from '../services/cart-service.service';
 import { EventTrackingService } from '../services/event-tracking.service';
 import { CartItem, CheckoutPayload } from 'src/data.type';
+import { FeedbackPromptService } from '../feedback/feedback-prompt.service';
 
 @Component({
   selector: 'app-checkout',
@@ -29,7 +30,8 @@ export class CheckoutComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private titleService: Title,
-    private eventTracking: EventTrackingService
+    private eventTracking: EventTrackingService,
+    private feedbackPrompt: FeedbackPromptService
   ) {}
 
   ngOnInit(): void {
@@ -114,6 +116,7 @@ export class CheckoutComponent implements OnInit {
             order_id: response?.order_id
           }
         }));
+        this.feedbackPrompt.requestPrompt('website', 'checkout_completed');
         this.checkoutRequestId = null;
         this.checkoutFingerprint = '';
         this.cartService.getCart().subscribe(items => this.cartService.cartChanged.emit(items.length));

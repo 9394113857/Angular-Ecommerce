@@ -6,6 +6,7 @@ import { CartServiceService } from '../services/cart-service.service';
 import { ProductService } from '../services/product.service';
 import { EventTrackingService } from '../services/event-tracking.service';
 import { CartItem, Product, ProductVariant } from 'src/data.type';
+import { FeedbackPromptService } from '../feedback/feedback-prompt.service';
 
 @Component({
   selector: 'app-product-details',
@@ -30,7 +31,8 @@ export class ProductDetailsComponent implements OnInit {
     private router: Router,
     private titleService: Title,
     private eventTracking: EventTrackingService,
-    private location: Location
+    private location: Location,
+    private feedbackPrompt: FeedbackPromptService
   ) {}
 
   ngOnInit(): void {
@@ -118,6 +120,7 @@ export class ProductDetailsComponent implements OnInit {
     if (index >= variants.length) {
       this.isAddingToCart = false;
       this.feedbackMessage = 'Selected colour quantities were added to your cart. Stock is rechecked at checkout.';
+      this.feedbackPrompt.requestPrompt('website', 'product_added_to_cart');
       this.refreshCart();
       return;
     }

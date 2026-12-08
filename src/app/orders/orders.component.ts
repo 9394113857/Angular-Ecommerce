@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { OrderService } from '../services/order.service';
 import { EventTrackingService } from '../services/event-tracking.service';
 import { Order } from 'src/data.type';
+import { FeedbackPromptService } from '../feedback/feedback-prompt.service';
 
 @Component({
   selector: 'app-orders',
@@ -22,7 +23,7 @@ export class OrdersComponent implements OnInit {
   cancelLoadingId: number | null = null;
   pageError = '';
 
-  constructor(private orderService: OrderService, private router: Router, private eventTracking: EventTrackingService) {}
+  constructor(private orderService: OrderService, private router: Router, private eventTracking: EventTrackingService, private feedbackPrompt: FeedbackPromptService) {}
 
   ngOnInit(): void {
     this.loadOrders();
@@ -72,6 +73,7 @@ export class OrdersComponent implements OnInit {
       next: () => {
         this.eventTracking.trackEvent({ event_type: 'order_cancelled', object_id: order.order_id, event_metadata: { order_id: order.order_id } });
         this.cancelLoadingId = null;
+        this.feedbackPrompt.requestPrompt('website', 'order_cancelled');
         delete this.cancelStageByOrder[order.order_id];
         this.loadOrders();
       },

@@ -6,15 +6,18 @@ import { CartServiceService } from '../services/cart-service.service';
 import { EventTrackingService } from '../services/event-tracking.service';
 import { Product } from 'src/data.type';
 import { Title } from '@angular/platform-browser';
+import { FeedbackPromptService } from '../feedback/feedback-prompt.service';
 
 @Component({
   selector: 'app-login',
-  templateUrl: './login.component.html'
+  templateUrl: './login.component.html',
+  styleUrls: ['./login.component.css']
 })
 export class LoginComponent implements OnInit {
 
   loginFailed = '';
   isLoading = false;
+  showPassword = false;
 
   constructor(
     private authService: AuthenticationService,
@@ -22,11 +25,16 @@ export class LoginComponent implements OnInit {
     private route: ActivatedRoute,
     private cartService: CartServiceService,
     private titleService: Title,
-    private eventTracking: EventTrackingService
+    private eventTracking: EventTrackingService,
+    private feedbackPrompt: FeedbackPromptService
   ) {}
 
   ngOnInit(): void {
     this.titleService.setTitle('E-Comm | Login');
+  }
+
+  togglePasswordVisibility(): void {
+    this.showPassword = !this.showPassword;
   }
 
   redirectToSignup(): void {
@@ -41,6 +49,7 @@ export class LoginComponent implements OnInit {
     this.authService.loginUser(form.value).subscribe({
       next: (res) => {
         this.authService.storeAuthSession(res);
+        this.feedbackPrompt.requestPrompt('website', 'login_success');
 
         this.eventTracking.trackEvent({
           event_type: 'login_success',
