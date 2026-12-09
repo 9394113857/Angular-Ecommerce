@@ -12,6 +12,7 @@ export interface DependencyHealth {
   url: string;
   state: DependencyState;
   expectedStatuses?: number[];
+  databaseRequired?: boolean;
 }
 
 export interface ReadinessState {
@@ -23,11 +24,9 @@ export interface ReadinessState {
 
 /**
  * Locks customer-facing interactions until every required backend health
- * endpoint responds successfully. A failed dependency keeps the application
- * locked and is retried automatically.
- *
- * These checks verify HTTP service availability. They do not prove database
- * readiness for services whose health endpoints do not perform DB checks.
+ * endpoint responds successfully. Database-backed services must also report
+ * a successful read-only database probe. A failed dependency keeps the
+ * application locked and is retried automatically.
  */
 @Injectable({ providedIn: 'root' })
 export class SystemReadinessService {
@@ -38,28 +37,32 @@ export class SystemReadinessService {
     {
       id: 'auth',
       name: 'Authentication Service',
-      url: 'https://backend-auth-service-ks6f.onrender.com/'
+      url: 'https://backend-auth-service-ks6f.onrender.com/health/ready',
+      databaseRequired: true
     },
     {
       id: 'product',
       name: 'Product Service',
-      url: 'https://backend-product-service-ncl2.onrender.com/api/angularProduct/get'
+      url: 'https://backend-product-service-ncl2.onrender.com/health/ready',
+      databaseRequired: true
     },
     {
       id: 'cart-order',
       name: 'Cart & Order Service',
-      url: 'https://backend-cart-order-service-q6qh.onrender.com/api/cart/',
-      expectedStatuses: [401, 422]
+      url: 'https://backend-cart-order-service-q6qh.onrender.com/health/ready',
+      databaseRequired: true
     },
     {
       id: 'events',
       name: 'ML Events Service',
-      url: 'https://backend-ml-events-service-ba9v.onrender.com/'
+      url: 'https://backend-ml-events-service-ba9v.onrender.com/health/ready',
+      databaseRequired: true
     },
     {
       id: 'recommendations',
       name: 'Recommendation Service',
-      url: 'https://backend-ml-recommendation-service-huu6.onrender.com/api/recommendations/0'
+      url: 'https://backend-ml-recommendation-service-huu6.onrender.com/health/ready',
+      databaseRequired: true
     },
     {
       id: 'assistant',
@@ -69,7 +72,8 @@ export class SystemReadinessService {
     {
       id: 'feedback',
       name: 'Feedback Service',
-      url: '/feedback-api/health'
+      url: '/feedback-api/health/ready',
+      databaseRequired: true
     }
   ];
 
@@ -124,9 +128,15 @@ export class SystemReadinessService {
     this.simpleStatus.setStatus(previousState.ready ? 'ready' : 'checking');
 
     const checks = this.configuredDependencies.map(dependency =>
-      this.http.get(dependency.url, { responseType: 'text' }).pipe(
+      this.http.get<any>(dependency.url).pipe(
         timeout(this.requestTimeoutMs),
-        map(() => true),
+        map(response => {
+          if (!dependency.databaseRequired) return true;
+          const database = response?.checks?.database;
+          const databaseConnected = database === 'connected' || database?.status === 'connected';
+          const migrationsReady = !response?.checks?.alembic || response.checks.alembic.status === 'up_to_date';
+          return (response?.status === 'ready' || response?.success === true) && databaseConnected && migrationsReady;
+        }),
         catchError(error => of(
           dependency.expectedStatuses?.includes(error.status) ?? false
         ))
