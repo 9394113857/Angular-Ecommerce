@@ -8,6 +8,7 @@ describe('FeedbackPromptService', () => {
   beforeEach(() => {
     sessionStorage.removeItem('feedback_prompted_stages');
     localStorage.removeItem('userLoggedIn');
+    localStorage.removeItem('sellerLoggedIn');
     Object.keys(localStorage).filter(key => key.startsWith('feedback_submitted_user_'))
       .forEach(key => localStorage.removeItem(key));
     feedbackService = jasmine.createSpyObj<FeedbackService>(
@@ -63,6 +64,22 @@ describe('FeedbackPromptService', () => {
     expect(feedbackService.getMyFeedbackStatus).toHaveBeenCalled();
     expect(requests.length).toBe(0);
     expect(service.submitted$.value).toBeTrue();
+  });
+
+  it('checks feedback status for logged-in seller accounts too', () => {
+    localStorage.setItem('sellerLoggedIn', '99');
+    feedbackService.getMyFeedbackStatus.and.returnValue(of({
+      success: true,
+      data: { user_id: 99, has_submitted: true }
+    }));
+    const service = new FeedbackPromptService(feedbackService);
+    const requests: any[] = [];
+    service.prompt$.subscribe(request => requests.push(request));
+
+    service.requestPrompt('website', 'seller_dashboard');
+
+    expect(feedbackService.getMyFeedbackStatus).toHaveBeenCalled();
+    expect(requests.length).toBe(0);
   });
 
   it('allows different stages before feedback has been submitted', () => {
