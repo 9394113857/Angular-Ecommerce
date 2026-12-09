@@ -1,5 +1,5 @@
 // =====================================================
-// 🟦 SELLER ADD PRODUCT COMPONENT – FINAL VERSION
+// SELLER ADD PRODUCT COMPONENT
 // =====================================================
 
 import { Component } from '@angular/core';
@@ -13,8 +13,8 @@ import { Title } from '@angular/platform-browser';
   styleUrls: ['./seller-add-product.component.css']
 })
 export class SellerAddProductComponent {
-
   isLoading = false;
+  imageUrl = '';
 
   constructor(
     private productService: ProductService,
@@ -24,42 +24,39 @@ export class SellerAddProductComponent {
     this.titleService.setTitle('E-Comm | Add Product');
   }
 
-  // =====================================================
-  // 🚀 SUBMIT FORM
-  // =====================================================
+  onImageUrlChange(value: string): void {
+    this.imageUrl = value || '';
+  }
+
+  onPreviewImageError(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    if (image && !image.dataset['fallbackApplied']) {
+      image.dataset['fallbackApplied'] = 'true';
+      image.src = 'assets/product-placeholder.svg';
+    }
+  }
+
   submit(form: any): void {
-
-    console.log("📥 RAW FORM:", form);
-
-    // 🔥 Validation
     if (!form.name || !form.price) {
       alert('Name and price are required');
       return;
     }
 
-    // 🔥 Ensure correct payload structure
     const payload = {
       name: form.name,
-      price: Number(form.price), // ensure number
+      price: Number(form.price),
       category: form.category || '',
       description: form.description || '',
-      image: form.image || '' // 🔥 aligned with backend
+      image: form.image || ''
     };
 
-    console.log("📦 FINAL PAYLOAD:", payload);
-
     this.isLoading = true;
-
     this.productService.addProduct(payload).subscribe({
       next: (res) => {
-        console.log("✅ PRODUCT CREATED:", res);
-
-        // Navigate to add stock page
         this.router.navigate(['/seller-add-stock', res.id]);
       },
       error: (err) => {
-        console.error("❌ ADD PRODUCT ERROR:", err);
-
+        console.error('ADD PRODUCT ERROR:', err);
         alert('Failed to add product');
         this.isLoading = false;
       }
