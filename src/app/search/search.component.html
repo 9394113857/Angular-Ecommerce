@@ -1,19 +1,21 @@
 <app-loading [isLoading]="isLoading" [loadingText]="loadingText"></app-loading>
 
-
-<div class="search-result-heading" *ngIf="!noDataFoundMessage && !isLoading">
-    <p>Search term: <span><strong>{{ paramsQue }}</strong></span></p>
-  </div>
-  
-
-<div *ngIf="noDataFoundMessage" class="search-result-not-found">
-    <p> {{noDataFoundMessage}} : <span>{{paramsQue}}</span></p>
+<div class="search-result-heading" *ngIf="!isLoading && paramsQue">
+  <p>Search results for: <strong>{{ paramsQue }}</strong></p>
+  <p class="result-count" *ngIf="productData.length">{{ productData.length }} products found</p>
 </div>
 
+<div *ngIf="errorMessage" class="search-result-not-found" role="alert">
+  {{ errorMessage }}
+</div>
 
-<div class="search-result-data" *ngIf="productData && productData.length > 0">
-    <ng-container *ngFor="let product of productData">
-        <!-- Add *ngIf to ensure ProductCardComponent is rendered only when productData is available -->
-        <app-product-card *ngIf="product" [productData]="product"></app-product-card>
-    </ng-container>
+<div *ngIf="noDataFoundMessage && !isLoading && !errorMessage" class="search-result-not-found" role="status">
+  {{ noDataFoundMessage }}<span *ngIf="paramsQue">: {{ paramsQue }}</span>
+</div>
+
+<div class="search-result-data" *ngIf="productData.length > 0 && !isLoading">
+  <app-product-card
+    *ngFor="let product of productData"
+    [productData]="product">
+  </app-product-card>
 </div>
