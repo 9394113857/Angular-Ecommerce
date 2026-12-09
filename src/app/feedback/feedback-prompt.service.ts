@@ -95,7 +95,7 @@ export class FeedbackPromptService {
         this.checkedUsers.add(userId);
         const pending = this.pendingRequests.get(userId);
         this.pendingRequests.delete(userId);
-        if (pending) this.emitIfEligible(pending);
+        if (pending) this.emitIfEligible(pending, userId);
       }
     });
   }
