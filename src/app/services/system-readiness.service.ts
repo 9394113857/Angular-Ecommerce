@@ -54,7 +54,7 @@ export class SystemReadinessService {
     {
       id: 'events',
       name: 'ML Events Service',
-      url: 'https://backend-ml-events-service-ba9v.onrender.com/health'
+      url: 'https://backend-ml-events-service-ba9v.onrender.com/'
     },
     {
       id: 'recommendations',
