@@ -1,79 +1,49 @@
-import { Component, OnInit } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { SimpleStatusService } from './services/simple-status.service';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
+import {
+  DependencyHealth,
+  ReadinessState,
+  SystemReadinessService
+} from './services/system-readiness.service';
 
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
+  readonly title = 'e-commerce';
+  systemReady = false;
+  checkingServices = true;
+  dependencies: DependencyHealth[] = [];
+  lastCheckedAt: Date | null = null;
 
-  constructor(
-    private http: HttpClient,
-    private status: SimpleStatusService
-  ) {}
+  private readinessSubscription?: Subscription;
+
+  constructor(private readiness: SystemReadinessService) {}
 
   ngOnInit(): void {
-    this.warmUpBackends();
+    this.readinessSubscription = this.readiness.state$.subscribe(
+      (state: ReadinessState) => {
+        this.systemReady = state.ready;
+        this.checkingServices = state.checking;
+        this.dependencies = state.dependencies;
+        this.lastCheckedAt = state.lastCheckedAt;
+      }
+    );
+
+    this.readiness.startMonitoring();
   }
 
-  /**
-   * =====================================================
-   * 🚀 SIMPLE STATUS + WARMUP (FINAL)
-   * =====================================================
-   */
-  warmUpBackends(): void {
+  ngOnDestroy(): void {
+    this.readinessSubscription?.unsubscribe();
+  }
 
-    // 🔴 Step 1: Checking
-    this.status.setStatus('checking');
+  retryReadiness(): void {
+    this.readiness.retryNow();
+  }
 
-    const urls = [
-      'https://backend-auth-service-ks6f.onrender.com',
-      'https://backend-product-service-ncl2.onrender.com',
-      'https://backend-cart-order-service-q6qh.onrender.com',
-      'https://backend-ml-events-service-ba9v.onrender.com',
-      'https://backend-ml-recommendation-service-huu6.onrender.com',
-      'https://assistant-service-g24j.onrender.com',
-    ];
-
-    let completed = 0;
-
-    urls.forEach((url, index) => {
-
-      setTimeout(() => {
-        this.http.get(url).subscribe({
-          next: () => {
-            completed++;
-
-            // 🟡 Half done
-            if (completed >= urls.length / 2) {
-              this.status.setStatus('almost');
-            }
-
-            // 🟢 Final stage
-            if (completed === urls.length) {
-              this.status.setStatus('finalizing');
-
-              setTimeout(() => {
-                this.status.setStatus('ready'); // 🟢 DONE
-              }, 800);
-            }
-          },
-          error: () => {
-            completed++;
-
-            if (completed >= urls.length / 2) {
-              this.status.setStatus('almost');
-            }
-
-            if (completed === urls.length) {
-              this.status.setStatus('ready');
-            }
-          }
-        });
-      }, index * 400);
-
-    });
+  get unavailableCount(): number {
+    return this.dependencies.filter(item => item.state === 'down').length;
   }
 }

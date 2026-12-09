@@ -1,11 +1,61 @@
-<!-- Main header of the app -->
-<app-header></app-header>
+<!-- The complete storefront stays visible but inert until all required
+     backend health endpoints have responded successfully. -->
+<div
+  class="app-shell"
+  [class.app-shell--locked]="!systemReady"
+  [attr.inert]="systemReady ? null : ''"
+  [attr.aria-hidden]="systemReady ? null : 'true'">
+  <app-header></app-header>
+  <router-outlet></router-outlet>
+  <app-chat-widget></app-chat-widget>
+  <app-feedback-prompt></app-feedback-prompt>
+</div>
 
-<!-- Routed views will render here -->
-<router-outlet></router-outlet>
+<section
+  *ngIf="!systemReady"
+  class="readiness-overlay"
+  role="status"
+  aria-live="polite"
+  aria-labelledby="readiness-title">
+  <div class="readiness-card">
+    <div class="readiness-spinner" *ngIf="checkingServices"></div>
+    <div class="readiness-icon" *ngIf="!checkingServices" aria-hidden="true">⏳</div>
+    <h2 id="readiness-title">Getting E-COMM ready</h2>
+    <p class="readiness-description">
+      Login, signup, search, shopping, chatbot and feedback will become
+      available when every required service is healthy.
+    </p>
 
-<!-- Chat widget (currently making timely enabling and disabling) -->
-<app-chat-widget></app-chat-widget>
+    <ul class="readiness-list">
+      <li *ngFor="let dependency of dependencies">
+        <span class="readiness-service-name">{{ dependency.name }}</span>
+        <span
+          class="readiness-state"
+          [class.readiness-state--up]="dependency.state === 'up'"
+          [class.readiness-state--down]="dependency.state === 'down'">
+          <span *ngIf="dependency.state === 'checking'">Checking…</span>
+          <span *ngIf="dependency.state === 'up'">Online ✓</span>
+          <span *ngIf="dependency.state === 'down'">Unavailable</span>
+        </span>
+      </li>
+    </ul>
 
-<!-- Optional feedback is available across every routed shopping flow. -->
-<app-feedback-prompt></app-feedback-prompt>
+    <p class="readiness-waiting" *ngIf="checkingServices">
+      Checking service health. Please wait…
+    </p>
+    <p class="readiness-waiting" *ngIf="!checkingServices && unavailableCount > 0">
+      {{ unavailableCount }} service(s) need to recover. We'll check again automatically.
+    </p>
+
+    <button
+      type="button"
+      class="readiness-retry"
+      (click)="retryReadiness()"
+      [disabled]="checkingServices">
+      {{ checkingServices ? 'Checking services…' : 'Check again now' }}
+    </button>
+    <small *ngIf="lastCheckedAt">
+      Last checked: {{ lastCheckedAt | date:'mediumTime' }}
+    </small>
+  </div>
+</section>

@@ -1,29 +1,68 @@
-import { TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
+import { CommonModule } from '@angular/common';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { BehaviorSubject } from 'rxjs';
 import { AppComponent } from './app.component';
+import { ReadinessState, SystemReadinessService } from './services/system-readiness.service';
 
-describe('AppComponent', () => {
-  beforeEach(() => TestBed.configureTestingModule({
-    imports: [RouterTestingModule],
-    declarations: [AppComponent]
-  }));
+describe('AppComponent readiness gate', () => {
+  let fixture: ComponentFixture<AppComponent>;
+  let readinessState: BehaviorSubject<ReadinessState>;
+  let readinessMock: jasmine.SpyObj<SystemReadinessService>;
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+  beforeEach(() => {
+    readinessState = new BehaviorSubject<ReadinessState>({
+      ready: false,
+      checking: true,
+      dependencies: [],
+      lastCheckedAt: null
+    });
+
+    readinessMock = jasmine.createSpyObj<SystemReadinessService>(
+      'SystemReadinessService',
+      ['startMonitoring', 'retryNow'],
+      { state$: readinessState.asObservable() }
+    );
+
+    TestBed.configureTestingModule({
+      imports: [CommonModule],
+      declarations: [AppComponent],
+      providers: [
+        { provide: SystemReadinessService, useValue: readinessMock }
+      ],
+      schemas: [NO_ERRORS_SCHEMA]
+    });
+
+    fixture = TestBed.createComponent(AppComponent);
   });
 
-  it(`should have as title 'e-commerce'`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('e-commerce');
-  });
-
-  it('should render title', () => {
-    const fixture = TestBed.createComponent(AppComponent);
+  it('keeps the storefront locked while dependencies are checking', () => {
     fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.content span')?.textContent).toContain('e-commerce app is running!');
+
+    expect(fixture.componentInstance.title).toBe('e-commerce');
+    expect(fixture.nativeElement.querySelector('.readiness-overlay')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.app-shell').hasAttribute('inert')).toBeTrue();
+    expect(readinessMock.startMonitoring).toHaveBeenCalled();
+  });
+
+  it('unlocks the storefront only when readiness reports every dependency healthy', () => {
+    fixture.detectChanges();
+
+    readinessState.next({
+      ready: true,
+      checking: false,
+      dependencies: [],
+      lastCheckedAt: new Date()
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.readiness-overlay')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.app-shell').hasAttribute('inert')).toBeFalse();
+  });
+
+  it('allows a manual health-check retry', () => {
+    fixture.detectChanges();
+    fixture.componentInstance.retryReadiness();
+    expect(readinessMock.retryNow).toHaveBeenCalled();
   });
 });
