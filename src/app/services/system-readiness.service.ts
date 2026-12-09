@@ -11,6 +11,7 @@ export interface DependencyHealth {
   name: string;
   url: string;
   state: DependencyState;
+  expectedStatuses?: number[];
 }
 
 export interface ReadinessState {
@@ -42,12 +43,13 @@ export class SystemReadinessService {
     {
       id: 'product',
       name: 'Product Service',
-      url: 'https://backend-product-service-ncl2.onrender.com/health'
+      url: 'https://backend-product-service-ncl2.onrender.com/api/angularProduct/get'
     },
     {
       id: 'cart-order',
       name: 'Cart & Order Service',
-      url: 'https://backend-cart-order-service-q6qh.onrender.com/health'
+      url: 'https://backend-cart-order-service-q6qh.onrender.com/api/cart/',
+      expectedStatuses: [401, 422]
     },
     {
       id: 'events',
@@ -57,7 +59,7 @@ export class SystemReadinessService {
     {
       id: 'recommendations',
       name: 'Recommendation Service',
-      url: 'https://backend-ml-recommendation-service-huu6.onrender.com/'
+      url: 'https://backend-ml-recommendation-service-huu6.onrender.com/api/recommendations/0'
     },
     {
       id: 'assistant',
@@ -120,7 +122,9 @@ export class SystemReadinessService {
       this.http.get(dependency.url, { responseType: 'text' }).pipe(
         timeout(this.requestTimeoutMs),
         map(() => true),
-        catchError(() => of(false))
+        catchError(error => of(
+          dependency.expectedStatuses?.includes(error.status) ?? false
+        ))
       )
     );
 
