@@ -18,7 +18,7 @@ describe('ProductService', () => {
   it('matches plural laptop searches to singular laptop product names', (done) => {
     spyOn(service, 'getProductList').and.returnValue(of([
       { id: 1, name: 'Gaming Laptop Pro', price: 75000, category: 'Electronics', variants: [] },
-      { id: 2, name: 'Laptop', price: 55000, category: null, variants: [] },
+      { id: 2, name: 'Laptop', price: 55000, variants: [] },
       { id: 3, name: 'Item-21', price: 21000, category: 'Smart Phones', variants: [] }
     ]));
 
@@ -31,7 +31,7 @@ describe('ProductService', () => {
   it('matches multiple query words and plural category terms', (done) => {
     spyOn(service, 'getProductList').and.returnValue(of([
       { id: 1, name: 'Gaming Laptop Pro', price: 75000, category: 'Electronics', variants: [] },
-      { id: 2, name: 'Laptop', price: 55000, category: null, variants: [] },
+      { id: 2, name: 'Laptop', price: 55000, variants: [] },
       { id: 3, name: 'Item-21', price: 21000, category: 'Smart Phones', variants: [] }
     ]));
 
