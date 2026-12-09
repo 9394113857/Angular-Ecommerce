@@ -46,7 +46,7 @@
   font-size: 15px;
 }
 
-.search button {
+.search-input-wrap > button {
   border: none;
   padding: 10px 16px;
   background-color: #7c3aed;
