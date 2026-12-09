@@ -1,14 +1,16 @@
 <div class="product-card">
   <div class="image-container">
     <img
-      [src]="productData.image || 'https://via.placeholder.com/300'"
-      [alt]="productData.name"
+      [src]="productData.image || 'assets/product-placeholder.svg'"
+      [alt]="productData.name || 'Product image'"
+      loading="lazy"
+      (error)="onProductImageError($event)"
     />
   </div>
 
   <div class="productData-details">
     <p>Name: {{ productData.name }}</p>
-    <p>Category: {{ productData.category }}</p>
+    <p>Category: {{ productData.category || 'Uncategorized' }}</p>
     <p>Price: ₹ {{ productData.price }}</p>
   </div>
 

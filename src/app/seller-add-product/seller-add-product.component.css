@@ -1,14 +1,48 @@
 .container {
-  max-width: 500px;
-  margin: auto;
-  background: #fff;
-  padding: 20px;
-  border-radius: 6px;
+  max-width: 560px;
+  margin: 32px auto;
+  padding: 24px;
 }
 
-input,
-textarea {
+.container form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.container input,
+.container textarea {
   width: 100%;
-  padding: 8px;
-  margin-bottom: 10px;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.image-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.image-preview img {
+  width: 100%;
+  max-width: 260px;
+  height: 190px;
+  object-fit: contain;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.container button {
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #7c3aed;
+  color: #fff;
+  cursor: pointer;
 }

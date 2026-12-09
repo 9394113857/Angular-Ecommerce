@@ -4,7 +4,12 @@
 
 <div *ngIf="!isLoading && product" class="product-container">
   <div class="image-container">
-    <img class="product-img" [src]="product.image || 'https://via.placeholder.com/400'" alt="Product image" />
+    <img
+      class="product-img"
+      [src]="product.image || 'assets/product-placeholder.svg'"
+      [alt]="product.name || 'Product image'"
+      (error)="onProductImageError($event)"
+    />
   </div>
 
   <div class="product-details">
