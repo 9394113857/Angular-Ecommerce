@@ -39,7 +39,7 @@
           [class.readiness-state--up]="dependency.state === 'up'"
           [class.readiness-state--down]="dependency.state === 'down'">
           <span *ngIf="dependency.state === 'checking'">Checking…</span>
-          <span *ngIf="dependency.state === 'up'">{{ dependency.databaseRequired ? 'Service + DB ✓' : 'Service online ✓' }}</span>
+          <span *ngIf="dependency.state === 'up'">Online ✓</span>
           <span *ngIf="dependency.state === 'down'">Unavailable</span>
         </span>
       </li>

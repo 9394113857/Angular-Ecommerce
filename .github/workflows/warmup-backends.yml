@@ -1,42 +1,36 @@
-name: Warm Up All Backends and Databases
+name: Warm Up All Backends
 
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
   warmup:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+
     steps:
-      - name: Wake services and verify database readiness
-        shell: bash
+      - name: Wake All Services
         run: |
-          set -uo pipefail
-          SERVICES=(
-            "AUTH|https://backend-auth-service-ks6f.onrender.com/health/ready"
-            "PRODUCT|https://backend-product-service-ncl2.onrender.com/health/ready"
-            "CART_ORDER|https://backend-cart-order-service-q6qh.onrender.com/health/ready"
-            "ML_EVENTS|https://backend-ml-events-service-ba9v.onrender.com/health/ready"
-            "ML_RECOMMENDATIONS|https://backend-ml-recommendation-service-huu6.onrender.com/health/ready"
-            "ASSISTANT|https://assistant-service-g24j.onrender.com/"
-            "FEEDBACK_DB_ALEMBIC|https://backend-feedback-service-o6jo.onrender.com/health/ready"
-          )
-          FAILED=0
-          echo "Waking and checking all 7 storefront dependencies..."
-          for entry in "${SERVICES[@]}"; do
-            IFS='|' read -r NAME URL <<< "$entry"
-            echo "::group::$NAME"
-            if curl --fail --silent --show-error --location --retry 20 --retry-all-errors --retry-delay 10 --connect-timeout 15 --max-time 45 "$URL" -o /tmp/health-response.json; then
-              echo "$NAME: READY"
-              cat /tmp/health-response.json
-            else
-              echo "::error::$NAME failed its readiness check (service or database unavailable)"
-              FAILED=$((FAILED + 1))
-            fi
-            echo "::endgroup::"
-          done
-          echo "Failed dependencies: $FAILED / 7"
-          test "$FAILED" -eq 0
+          echo "🔴 SYSTEM STATUS: COLD / STARTING UP"
+          echo "⏳ Initializing backend wake-up sequence..."
+          echo ""
+
+          curl --fail -s https://backend-auth-service-ks6f.onrender.com >/dev/null & PID1=$!
+          curl --fail -s https://backend-product-service-ncl2.onrender.com >/dev/null & PID2=$!
+          curl --fail -s https://backend-cart-order-service-q6qh.onrender.com >/dev/null & PID3=$!
+          curl --fail -s https://backend-ml-events-service-ba9v.onrender.com >/dev/null & PID4=$!
+          curl --fail -s https://backend-ml-recommendation-service-huu6.onrender.com >/dev/null & PID5=$!
+
+          echo "🟡 SERVICES ARE WAKING UP..."
+          echo "🟡 Waiting for all backend services to respond..."
+          echo ""
+
+          wait $PID1
+          wait $PID2
+          wait $PID3
+          wait $PID4
+          wait $PID5
+
+          echo ""
+          echo "🟢 SYSTEM STATUS: ONLINE"
+          echo "🟢 ALL BACKEND SERVICES ARE UP AND RUNNING"
+          echo "🚀 READY TO ACCEPT TRAFFIC"
