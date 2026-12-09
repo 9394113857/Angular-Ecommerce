@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       duration_minutes:
-        description: "⏱️ How many minutes should all 6 backends stay active?"
+        description: "⏱️ How many minutes should all 7 dependencies stay active?"
         required: true
         type: number
         default: 30
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   keep-alive:
-    name: 🌈 Live 6 Backend Keep-Alive Controller
+    name: 🌈 Live 7 Dependency Keep-Alive Controller
     runs-on: ubuntu-latest
     timeout-minutes: 365
 
@@ -74,7 +74,7 @@ jobs:
           SUCCESS=0
           FAILED=0
 
-          TOTAL_SERVICES=6
+          TOTAL_SERVICES=7
 
           SERVICES=(
             "AUTH"
@@ -83,18 +83,21 @@ jobs:
             "ML EVENTS"
             "ML RECOMMENDATIONS"
             "ASSISTANT"
+            "FEEDBACK"
           )
 
           URLS=(
-            "https://backend-auth-service-ks6f.onrender.com"
-            "https://backend-product-service-ncl2.onrender.com"
-            "https://backend-cart-order-service-q6qh.onrender.com"
-            "https://backend-ml-events-service-ba9v.onrender.com"
-            "https://backend-ml-recommendation-service-huu6.onrender.com"
+            "https://backend-auth-service-ks6f.onrender.com/health/ready"
+            "https://backend-product-service-ncl2.onrender.com/health/ready"
+            "https://backend-cart-order-service-q6qh.onrender.com/health/ready"
+            "https://backend-ml-events-service-ba9v.onrender.com/health/ready"
+            "https://backend-ml-recommendation-service-huu6.onrender.com/health/ready"
             "https://assistant-service-g24j.onrender.com/"
+            "https://backend-feedback-service-o6jo.onrender.com/health/ready"
           )
 
           STATUS=(
+            "WAITING"
             "WAITING"
             "WAITING"
             "WAITING"
@@ -110,10 +113,11 @@ jobs:
             "NOT CHECKED"
             "NOT CHECKED"
             "NOT CHECKED"
+            "NOT CHECKED"
           )
 
           HTTP_CODES=(
-            "---" "---" "---" "---" "---" "---"
+            "---" "---" "---" "---" "---" "---" "---"
           )
 
           RESULT_DIR=$(mktemp -d)
@@ -271,7 +275,7 @@ jobs:
             echo -e "${COLOR}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
 
             printf "%-5s | %-21s | %-12s | %-10s | %-12s\n" \
-              "S.NO" "BACKEND SERVICE" "STATUS" "HTTP CODE" "LAST CHECK"
+              "S.NO" "DEPENDENCY" "STATUS" "HTTP CODE" "LAST CHECK"
 
             echo "──────┼───────────────────────┼──────────────┼────────────┼──────────────"
 
@@ -309,7 +313,7 @@ jobs:
           }
 
           # ----------------------------------------------------------
-          # 📋 SIX INDIVIDUAL BACKEND TABLES
+          # 📋 SIX INDIVIDUAL DEPENDENCY TABLES
           # ----------------------------------------------------------
 
           print_service_tables() {
@@ -330,7 +334,7 @@ jobs:
             echo ""
             echo -e "${BOLD}${WHITE}"
             echo "╔══════════════════════════════════════════════════════════╗"
-            echo "║              📡 SIX BACKEND LIVE MONITORS               ║"
+            echo "║              📡 SEVEN DEPENDENCY LIVE MONITORS               ║"
             echo "╚══════════════════════════════════════════════════════════╝"
             echo -e "${RESET}"
 
@@ -347,7 +351,7 @@ jobs:
               echo ""
               echo -e "${COLOR}┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓${RESET}"
 
-              printf "${COLOR}${BOLD}┃ 📊 BACKEND TABLE %s | %-38s ┃${RESET}\n" \
+              printf "${COLOR}${BOLD}┃ 📊 DEPENDENCY TABLE %s | %-38s ┃${RESET}\n" \
                 "$((i + 1))" "${SERVICES[$i]}"
 
               echo -e "${COLOR}┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫${RESET}"
@@ -372,7 +376,7 @@ jobs:
             done
 
             echo ""
-            echo -e "${GREEN}${BOLD}✅ ALL SIX BACKEND MONITORS UPDATED.${RESET}"
+            echo -e "${GREEN}${BOLD}✅ ALL SEVEN DEPENDENCY MONITORS UPDATED.${RESET}"
           }
 
           # ==========================================================
@@ -391,7 +395,7 @@ jobs:
           echo "🆔 RUN ID: ${{ github.run_id }}"
           echo "⏱️ SESSION DURATION: $DURATION_MINUTES MINUTES"
           echo "🔄 WAKE-UP INTERVAL: EVERY 5 MINUTES"
-          echo "📡 TOTAL BACKENDS: 6"
+          echo "📡 TOTAL DEPENDENCIES: 7"
           echo "🌍 TIMEZONE: ASIA/KOLKATA"
           echo "🛑 AUTOMATIC SHUTDOWN: ENABLED"
           echo "❎ MANUAL CANCELLATION: ENABLED"
@@ -428,7 +432,7 @@ jobs:
             echo -e "${RESET}"
 
             echo "🕒 ROUND STARTED: $(current_ist)"
-            echo "📡 STARTING ALL SIX BACKENDS SIMULTANEOUSLY..."
+            echo "📡 STARTING ALL SEVEN DEPENDENCIES SIMULTANEOUSLY..."
 
             # --------------------------------------------------------
             # 🚀 LAUNCH SIX PARALLEL BACKEND REQUESTS
@@ -481,7 +485,7 @@ jobs:
             done
 
             # --------------------------------------------------------
-            # ⏳ COLLECT ALL SIX RESPONSES
+            # ⏳ COLLECT ALL SEVEN RESPONSES
             # --------------------------------------------------------
 
             for i in "${!PIDS[@]}"; do
@@ -550,7 +554,7 @@ jobs:
             echo -e "${GREEN}${BOLD}✅ ROUND $ROUND COMPLETED${RESET}"
 
             # --------------------------------------------------------
-            # 📊 DISPLAY ALL SIX INDIVIDUAL TABLES
+            # 📊 DISPLAY ALL SEVEN INDIVIDUAL TABLES
             # --------------------------------------------------------
 
             print_service_tables
