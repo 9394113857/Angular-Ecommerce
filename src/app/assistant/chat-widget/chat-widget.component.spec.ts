@@ -433,4 +433,38 @@ describe('ChatWidgetComponent', () => {
 
     expect(assistantService.sendMessage).toHaveBeenCalledWith('Hello');
   });
+  it('keeps optional tools collapsed so the conversation remains the primary chat area', () => {
+    component.isOpen = true;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.chat-discount-panel')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.chat-utility-button')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-feedback-prompt')).toBeTruthy();
+
+    component.toggleChatDiscountCalculator();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.chat-discount-panel')).toBeTruthy();
+
+    component.hideChatDiscountCalculator();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.chat-discount-panel')).toBeNull();
+  });
+
+  it('does not load cart data just because a guest opens the discount calculator', () => {
+    component.toggleChatDiscountCalculator();
+
+    expect(component.showChatDiscountCalculator).toBeTrue();
+    expect(cartService.getCart).not.toHaveBeenCalled();
+  });
+
+  it('hides the optional calculator when the chat window is closed', () => {
+    component.isOpen = true;
+    component.showChatDiscountCalculator = true;
+
+    component.toggleChat();
+
+    expect(component.isOpen).toBeFalse();
+    expect(component.showChatDiscountCalculator).toBeFalse();
+  });
+
 });
