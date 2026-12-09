@@ -55,32 +55,6 @@
   </header>
 
 
-  <section class="chat-discount-panel" *ngIf="isAuthenticated" aria-label="Temporary cart discount calculator">
-    <div class="chat-discount-heading">
-      <div><strong>Cart Discount Calculator</strong><small>Estimate only · No cart or checkout changes</small></div>
-      <button type="button" (click)="resetChatDiscountCalculator()" aria-label="Reset discount calculator">↺</button>
-    </div>
-    <p class="chat-discount-error" *ngIf="chatDiscountError">{{ chatDiscountError }}</p>
-    <p class="chat-discount-loading" *ngIf="chatDiscountLoading">Refreshing cart subtotal…</p>
-    <div class="chat-discount-controls">
-      <select aria-label="Discount type" [value]="chatDiscountType" (change)="chatDiscountType = $any($event.target).value">
-        <option value="percentage">Percentage (%)</option><option value="fixed">Fixed amount (₹)</option>
-      </select>
-      <input aria-label="Discount value" type="number" min="0" [max]="chatDiscountType === 'percentage' ? 100 : chatCartSubtotal"
-        [placeholder]="chatDiscountType === 'percentage' ? 'e.g. 10' : 'e.g. 5000'" [value]="chatDiscountInput"
-        (input)="chatDiscountInput = $any($event.target).value" />
-    </div>
-    <div class="chat-discount-results">
-      <p><span>Cart subtotal</span><strong>{{ formatChatCurrency(chatCartSubtotal) }}</strong></p>
-      <p><span>Estimated savings</span><strong>{{ formatChatCurrency(chatEstimatedDiscount) }}</strong></p>
-      <p><span>Estimated payable</span><strong>{{ formatChatCurrency(chatEstimatedPayable) }}</strong></p>
-    </div>
-  </section>
-  <section class="chat-discount-login" *ngIf="!isAuthenticated">
-    <strong>Cart Discount Calculator</strong>
-    <span>Log in to estimate a discount on your current cart.</span>
-    <button type="button" (click)="openLoginForm()">Log in</button>
-  </section>
   <div class="chat-body">
     <div class="welcome-panel" *ngIf="messages.length === 0">
       <div class="welcome-icon" aria-hidden="true">✦</div>
@@ -393,6 +367,49 @@
   </section>
 
   <footer class="chat-footer">
+    <div class="chat-utility-actions">
+      <button
+        type="button"
+        class="chat-utility-button"
+        (click)="toggleChatDiscountCalculator()"
+        [attr.aria-expanded]="showChatDiscountCalculator"
+        aria-controls="chat-discount-calculator">
+        {{ showChatDiscountCalculator ? 'Hide discount calculator' : 'Discount calculator' }}
+      </button>
+      </div>
+
+    <section
+      id="chat-discount-calculator"
+      class="chat-discount-panel chat-discount-collapsible"
+      *ngIf="showChatDiscountCalculator"
+      aria-label="Temporary cart discount calculator">
+      <div class="chat-discount-heading">
+        <div><strong>Cart Discount Calculator</strong><small>Estimate only · No cart or checkout changes</small></div>
+        <button type="button" (click)="hideChatDiscountCalculator()" aria-label="Close discount calculator">×</button>
+      </div>
+      <ng-container *ngIf="isAuthenticated; else chatDiscountLogin">
+        <p class="chat-discount-error" *ngIf="chatDiscountError">{{ chatDiscountError }}</p>
+        <p class="chat-discount-loading" *ngIf="chatDiscountLoading">Refreshing cart subtotal…</p>
+        <div class="chat-discount-controls">
+          <select aria-label="Discount type" [value]="chatDiscountType" (change)="chatDiscountType = $any($event.target).value">
+            <option value="percentage">Percentage (%)</option><option value="fixed">Fixed amount (₹)</option>
+          </select>
+          <input aria-label="Discount value" type="number" min="0" [max]="chatDiscountType === 'percentage' ? 100 : chatCartSubtotal"
+            [placeholder]="chatDiscountType === 'percentage' ? 'e.g. 10' : 'e.g. 5000'" [value]="chatDiscountInput"
+            (input)="chatDiscountInput = $any($event.target).value" />
+        </div>
+        <div class="chat-discount-results">
+          <p><span>Cart subtotal</span><strong>{{ formatChatCurrency(chatCartSubtotal) }}</strong></p>
+          <p><span>Estimated savings</span><strong>{{ formatChatCurrency(chatEstimatedDiscount) }}</strong></p>
+          <p><span>Estimated payable</span><strong>{{ formatChatCurrency(chatEstimatedPayable) }}</strong></p>
+        </div>
+        <button type="button" class="chat-discount-reset" (click)="resetChatDiscountCalculator()">Reset</button>
+      </ng-container>
+      <ng-template #chatDiscountLogin>
+        <p class="chat-discount-login-copy">Log in to estimate a discount on your current cart.</p>
+        <button type="button" class="chat-discount-login-button" (click)="openLoginForm()">Log in</button>
+      </ng-template>
+    </section>
     <app-feedback-prompt [compact]="true" [autoTrigger]="false" sourceChannel="chatbot" flowStage="chat_conversation"></app-feedback-prompt>
     <div class="chat-composer">
       <input
