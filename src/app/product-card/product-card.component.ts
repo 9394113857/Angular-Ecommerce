@@ -35,6 +35,14 @@ export class ProductCardComponent implements OnInit {
     }
   }
 
+  onProductImageError(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    if (image && !image.dataset['fallbackApplied']) {
+      image.dataset['fallbackApplied'] = 'true';
+      image.src = 'assets/product-placeholder.svg';
+    }
+  }
+
   redirectProductDetails(id: number | undefined): void {
     if (!id) {
       console.error('Product ID missing');
