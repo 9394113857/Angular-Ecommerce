@@ -6,6 +6,7 @@ describe('FeedbackPromptService', () => {
   let feedbackService: jasmine.SpyObj<FeedbackService>;
 
   beforeEach(() => {
+    ['guest', '42', '99'].forEach(id => sessionStorage.removeItem(`feedback_prompted_stages_${id}`));
     sessionStorage.removeItem('feedback_prompted_stages');
     localStorage.removeItem('userLoggedIn');
     localStorage.removeItem('sellerLoggedIn');
