@@ -78,7 +78,7 @@ export class SystemReadinessService {
     checking: false,
     dependencies: this.configuredDependencies.map(item => ({
       ...item,
-      state: 'checking'
+      state: 'checking' as DependencyState
     })),
     lastCheckedAt: null
   });
@@ -133,7 +133,7 @@ export class SystemReadinessService {
         const dependencies: DependencyHealth[] =
           this.configuredDependencies.map((dependency, index) => ({
             ...dependency,
-            state: results[index] ? 'up' : 'down'
+            state: (results[index] ? 'up' : 'down') as DependencyState
           }));
 
         const ready = dependencies.every(item => item.state === 'up');
@@ -159,7 +159,7 @@ export class SystemReadinessService {
           checking: false,
           dependencies: this.configuredDependencies.map(item => ({
             ...item,
-            state: 'down'
+            state: 'down' as DependencyState
           })),
           lastCheckedAt: new Date()
         });
