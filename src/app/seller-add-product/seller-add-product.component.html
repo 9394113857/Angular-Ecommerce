@@ -1,73 +1,43 @@
-<!-- ===================================================== -->
-<!-- 🟦 LOADING COMPONENT -->
-<!-- ===================================================== -->
 <app-loading [isLoading]="isLoading"></app-loading>
 
-<!-- ===================================================== -->
-<!-- 🟩 FORM -->
-<!-- ===================================================== -->
 <div class="container" *ngIf="!isLoading">
-
   <h2>Add Product</h2>
 
   <form #f="ngForm" (ngSubmit)="submit(f.value)">
+    <input name="name" ngModel placeholder="Product Name" required />
 
-    <!-- ========================= -->
-    <!-- 🟦 Product Name -->
-    <!-- ========================= -->
-    <input 
-      name="name" 
-      ngModel 
-      placeholder="Product Name" 
-      required 
+    <input
+      name="price"
+      ngModel
+      type="number"
+      placeholder="Price"
+      required
+      min="0"
     />
 
-    <!-- ========================= -->
-    <!-- 🟩 Price -->
-    <!-- ========================= -->
-    <input 
-      name="price" 
-      ngModel 
-      type="number" 
-      placeholder="Price" 
-      required 
-      min="0" 
+    <input name="category" ngModel placeholder="Category" />
+
+    <label for="product-image-url">Product image URL</label>
+    <input
+      id="product-image-url"
+      name="image"
+      ngModel
+      [(ngModel)]="imageUrl"
+      (ngModelChange)="onImageUrlChange($event)"
+      placeholder="Image URL (https://...)"
     />
 
-    <!-- ========================= -->
-    <!-- 🟨 Category -->
-    <!-- ========================= -->
-    <input 
-      name="category" 
-      ngModel 
-      placeholder="Category" 
-    />
+    <div class="image-preview">
+      <span>Live image preview</span>
+      <img
+        [src]="imageUrl.trim() || 'assets/product-placeholder.svg'"
+        alt="Product preview"
+        (error)="onPreviewImageError($event)"
+      />
+    </div>
 
-    <!-- ========================= -->
-    <!-- 🟥 Image URL -->
-    <!-- ========================= -->
-    <input 
-      name="image" 
-      ngModel 
-      placeholder="Image URL (https://...)" 
-    />
+    <textarea name="description" ngModel placeholder="Description"></textarea>
 
-    <!-- ========================= -->
-    <!-- 🟪 Description -->
-    <!-- ========================= -->
-    <textarea 
-      name="description" 
-      ngModel 
-      placeholder="Description">
-    </textarea>
-
-    <!-- ========================= -->
-    <!-- 🚀 SUBMIT BUTTON -->
-    <!-- ========================= -->
-    <button type="submit">
-      Next → Add Stock
-    </button>
-
+    <button type="submit">Next → Add Stock</button>
   </form>
-
 </div>
