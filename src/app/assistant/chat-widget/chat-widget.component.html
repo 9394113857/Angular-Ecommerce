@@ -376,7 +376,8 @@
         aria-controls="chat-discount-calculator">
         {{ showChatDiscountCalculator ? 'Hide discount calculator' : 'Discount calculator' }}
       </button>
-      </div>
+      <app-feedback-prompt [compact]="true" [autoTrigger]="false" sourceChannel="chatbot" flowStage="chat_conversation"></app-feedback-prompt>
+    </div>
 
     <section
       id="chat-discount-calculator"
@@ -410,7 +411,6 @@
         <button type="button" class="chat-discount-login-button" (click)="openLoginForm()">Log in</button>
       </ng-template>
     </section>
-    <app-feedback-prompt [compact]="true" [autoTrigger]="false" sourceChannel="chatbot" flowStage="chat_conversation"></app-feedback-prompt>
     <div class="chat-composer">
       <input
         type="text"
