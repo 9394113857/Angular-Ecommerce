@@ -1,84 +1,81 @@
 // =====================================================
-// 🟦 PRODUCT SERVICE – FINAL CLEAN VERSION
+// PRODUCT SERVICE – ANGULAR STOREFRONT + SELLER APIs
 // =====================================================
 
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { Product } from 'src/data.type';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ProductService {
-
-  // =====================================================
-  // 🟦 BASE BACKEND URL (RENDER)
-  // =====================================================
   private readonly BASE_URL = 'https://backend-product-service-ncl2.onrender.com';
-
-
-  // private readonly BASE_URL = 'http://127.0.0.1:5002';
-
-
-  // =====================================================
-  // 🟩 ANGULAR READ APIs (PUBLIC)
-  // =====================================================
   private readonly ANGULAR_BASE_URL = `${this.BASE_URL}/api/angularProduct`;
-
-  // =====================================================
-  // 🟨 SELLER APIs (SECURED)
-  // =====================================================
   private readonly SELLER_BASE_URL = `${this.BASE_URL}/api/v1/products`;
 
   constructor(private http: HttpClient) {}
 
-  // =====================================================
-  // 📦 GET ALL PRODUCTS
-  // =====================================================
   getProductList(): Observable<Product[]> {
     return this.http.get<Product[]>(`${this.ANGULAR_BASE_URL}/get`);
   }
 
-  // =====================================================
-  // 🔍 GET SINGLE PRODUCT
-  // =====================================================
   getSingleProduct(id: string): Observable<Product> {
-    return this.http.get<Product>(`${this.ANGULAR_BASE_URL}/get/${id}`);
+    return this.http.get<Product>(`${this.ANGULAR_BASE_URL}/get/${encodeURIComponent(id)}`);
   }
 
-  // =====================================================
-  // 🔐 COMMON HEADER BUILDER
-  // =====================================================
+  /**
+   * The Product Service currently exposes the public list endpoint, not a
+   * dedicated search endpoint. Filter its canonical product response here
+   * so search results and product details use the same product IDs/data.
+   */
+  searchProducts(query: string): Observable<Product[]> {
+    const normalizedQuery = this.normalizeSearchText(query);
+    if (!normalizedQuery) {
+      return new Observable<Product[]>(subscriber => {
+        subscriber.next([]);
+        subscriber.complete();
+      });
+    }
+
+    return this.getProductList().pipe(
+      map(products => (products || []).filter(product => {
+        const searchableText = this.normalizeSearchText([
+          product.name,
+          product.category,
+          product.description
+        ].filter(Boolean).join(' '));
+        return searchableText.includes(normalizedQuery);
+      }))
+    );
+  }
+
+  private normalizeSearchText(value: string): string {
+    return (value || '')
+      .replace(/&#x20;|&#32;|&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLocaleLowerCase();
+  }
+
   private getAuthHeaders(): HttpHeaders {
     const token = localStorage.getItem('jwt_token');
-
-    console.log("🔑 JWT TOKEN:", token);
-
     return new HttpHeaders({
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     });
   }
 
-  // =====================================================
-  // ➕ ADD PRODUCT (FIXED + SAFE)
-  // =====================================================
   addProduct(payload: any): Observable<any> {
-
-    // 🔥 FIX: Ensure backend-compatible payload
     const fixedPayload = {
       name: payload.name,
       price: payload.price,
       description: payload.description,
       category: payload.category,
-
-      // ✅ Handle both formats
       image: payload.image || payload.image_url || ''
     };
-
-    console.log("🚀 API:", `${this.SELLER_BASE_URL}/add`);
-    console.log("📦 PAYLOAD:", fixedPayload);
 
     return this.http.post(
       `${this.SELLER_BASE_URL}/add`,
@@ -87,18 +84,11 @@ export class ProductService {
     );
   }
 
-  // =====================================================
-  // 📦 ADD VARIANT
-  // =====================================================
   addVariant(productId: number, payload: any): Observable<any> {
-
     const fixedPayload = {
       color: payload.color,
       stock: payload.stock
     };
-
-    console.log("🚀 ADD VARIANT:", `${this.SELLER_BASE_URL}/${productId}/variants`);
-    console.log("📦 VARIANT PAYLOAD:", fixedPayload);
 
     return this.http.post(
       `${this.SELLER_BASE_URL}/${productId}/variants`,
