@@ -41,7 +41,6 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
       if (value) {
         this.submitted = true;
         this.isOpen = false;
-        this.feedbackPrompt.markSubmitted();
       }
     });
     this.feedbackPrompt.initialize();
@@ -117,6 +116,7 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
         this.isOpen = false;
         this.rating = null;
         this.comments = '';
+        this.feedbackPrompt.markSubmitted();
       },
       error: () => {
         this.submitting = false;
