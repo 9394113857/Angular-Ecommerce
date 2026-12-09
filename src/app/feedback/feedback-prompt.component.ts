@@ -28,6 +28,7 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
   errorMessage = '';
 
   private promptSubscription?: Subscription;
+  private submittedSubscription?: Subscription;
 
   constructor(
     private feedbackService: FeedbackService,
@@ -36,6 +37,13 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.submittedSubscription = this.feedbackPrompt.submitted$.subscribe(value => {
+      if (value) {
+        this.submitted = true;
+        this.isOpen = false;
+      }
+    });
+    this.feedbackPrompt.initialize();
     if (!this.autoTrigger) return;
     this.promptSubscription = this.feedbackPrompt.prompt$.subscribe(request => {
       this.sourceChannel = request.sourceChannel;
@@ -48,6 +56,7 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.promptSubscription?.unsubscribe();
+    this.submittedSubscription?.unsubscribe();
   }
 
   get canSubmit(): boolean {
@@ -107,6 +116,7 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
         this.isOpen = false;
         this.rating = null;
         this.comments = '';
+        this.feedbackPrompt.markSubmitted();
       },
       error: () => {
         this.submitting = false;

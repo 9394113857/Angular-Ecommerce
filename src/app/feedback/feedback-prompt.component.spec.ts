@@ -13,9 +13,10 @@ describe('FeedbackPromptComponent', () => {
 
   beforeEach(() => {
     feedbackService = jasmine.createSpyObj<FeedbackService>(
-      'FeedbackService', ['submitFeedback', 'getSessionId']
+      'FeedbackService', ['submitFeedback', 'getSessionId', 'getMyFeedbackStatus']
     );
     feedbackService.getSessionId.and.returnValue('test-session');
+    feedbackService.getMyFeedbackStatus.and.returnValue(of({ success: true, data: { user_id: 42, has_submitted: false } }));
     feedbackService.submitFeedback.and.returnValue(of({ success: true }));
 
     TestBed.configureTestingModule({

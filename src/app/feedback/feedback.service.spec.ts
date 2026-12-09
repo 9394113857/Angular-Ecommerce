@@ -36,6 +36,16 @@ describe('FeedbackService', () => {
     request.flush({ success: true });
   });
 
+  it('gets the authenticated customer feedback status', () => {
+    service.getMyFeedbackStatus().subscribe(response => {
+      expect(response.data.has_submitted).toBeTrue();
+    });
+
+    const request = httpMock.expectOne('/feedback-api/api/v1/feedback/status');
+    expect(request.request.method).toBe('GET');
+    request.flush({ success: true, data: { user_id: 42, has_submitted: true } });
+  });
+
   it('reuses a browser session ID across feedback submissions', () => {
     const first = service.getSessionId();
     const second = service.getSessionId();
