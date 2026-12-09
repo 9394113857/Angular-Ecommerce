@@ -1,21 +1,66 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Router } from '@angular/router';
+import { of, Subject } from 'rxjs';
 
 import { HeaderComponent } from './header.component';
+import { AuthenticationService } from '../services/authentication.service';
+import { CartServiceService } from '../services/cart-service.service';
+import { EventTrackingService } from '../services/event-tracking.service';
+import { ProductService } from '../services/product.service';
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
   let fixture: ComponentFixture<HeaderComponent>;
+  let productService: jasmine.SpyObj<ProductService>;
 
   beforeEach(() => {
+    productService = jasmine.createSpyObj<ProductService>('ProductService', ['searchProducts']);
+    productService.searchProducts.and.returnValue(of([
+      { id: 1, name: 'Gaming Laptop Pro', price: 75000, category: 'Electronics', variants: [] },
+      { id: 2, name: 'Laptop', price: 55000, category: 'Electronics', variants: [] }
+    ]));
+
     TestBed.configureTestingModule({
-      declarations: [HeaderComponent]
+      declarations: [HeaderComponent],
+      providers: [
+        { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
+        { provide: AuthenticationService, useValue: { authState$: of('default'), logout: jasmine.createSpy('logout') } },
+        { provide: CartServiceService, useValue: { cartChanged: new Subject<number>() } },
+        { provide: EventTrackingService, useValue: { trackEvent: jasmine.createSpy('trackEvent') } },
+        { provide: ProductService, useValue: productService }
+      ],
+      schemas: [NO_ERRORS_SCHEMA]
     });
+
     fixture = TestBed.createComponent(HeaderComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
   it('should create', () => {
+    fixture.detectChanges();
     expect(component).toBeTruthy();
   });
+
+  it('loads a limited set of live product and category suggestions after typing', fakeAsync(() => {
+    fixture.detectChanges();
+
+    component.onSearchInput('laptops');
+    tick(180);
+
+    expect(productService.searchProducts).toHaveBeenCalledWith('laptops');
+    expect(component.searchResult.length).toBe(2);
+    expect(component.suggestionCategories).toEqual(['Electronics']);
+    expect(component.showSearchSuggestions).toBeTrue();
+  }));
+
+  it('does not show suggestions for a one-character query', fakeAsync(() => {
+    fixture.detectChanges();
+
+    component.onSearchInput('l');
+    tick(180);
+
+    expect(component.showSearchSuggestions).toBeFalse();
+    expect(component.searchResult).toEqual([]);
+  }));
 });
