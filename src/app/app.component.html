@@ -26,8 +26,13 @@
       available when every required service is healthy.
     </p>
 
-    <ul class="readiness-list">
-      <li *ngFor="let dependency of dependencies">
+    <div class="readiness-list-heading">
+      <strong>Required services</strong>
+      <span>{{ dependencies.length }} total</span>
+    </div>
+    <ol class="readiness-list">
+      <li *ngFor="let dependency of dependencies; let i = index; trackBy: trackDependency">
+        <span class="readiness-number" aria-hidden="true">{{ i + 1 }}</span>
         <span class="readiness-service-name">{{ dependency.name }}</span>
         <span
           class="readiness-state"
@@ -38,7 +43,7 @@
           <span *ngIf="dependency.state === 'down'">Unavailable</span>
         </span>
       </li>
-    </ul>
+    </ol>
 
     <p class="readiness-waiting" *ngIf="checkingServices">
       Checking service health. Please wait…
