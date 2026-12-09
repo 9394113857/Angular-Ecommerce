@@ -1,87 +1,49 @@
 <div class="nav">
   <div class="nav-content">
-
-    <!-- LOGO -->
     <div class="logo" routerLink="">
       <h1>E-COMM</h1>
     </div>
 
-    <!-- SEARCH -->
     <div class="search">
       <input
         type="text"
         #searchInput
         placeholder="Search products..."
-        (input)="onSearchInput($event)"
-        (blur)="hideSearch()"
+        aria-label="Search products"
+        (keyup.enter)="searchbtn(searchInput.value)"
       />
-      <button (click)="searchbtn(searchInput.value)">Search</button>
-
-      <ul *ngIf="searchResult.length > 0" class="small-search">
-        <li *ngFor="let item of searchResult">
-          <a (mousedown)="redirectToDetails(item.id)">
-            {{ item.name }}
-          </a>
-        </li>
-      </ul>
+      <button type="button" (click)="searchbtn(searchInput.value)">Search</button>
     </div>
 
-    <!-- MENU -->
     <div [ngSwitch]="menuType">
-
-      <!-- DEFAULT -->
       <ul class="menu defaultMenu" *ngSwitchCase="'default'">
         <li><a routerLink="/login">Login</a></li>
         <li><a routerLink="/auth">Signup</a></li>
-        <li>
-          <a routerLink="/cart">
-            Cart <span>{{ cartItems }}</span>
-          </a>
-        </li>
+        <li><a routerLink="/cart">Cart <span>{{ cartItems }}</span></a></li>
       </ul>
 
-      <!-- SELLER -->
       <ul class="menu sellerMenu" *ngSwitchCase="'seller'">
         <li><a routerLink="/seller-add-product">Add Product</a></li>
         <li><a routerLink="/seller-home">My Products</a></li>
         <li><a (click)="sellerLogout()">Logout</a></li>
       </ul>
 
-      <!-- USER (AMAZON STYLE) -->
       <ul class="menu userMenu" *ngSwitchCase="'user'">
-
-        <!-- ACCOUNT DROPDOWN -->
         <li class="account-dropdown" (click)="toggleDropdown()">
           <a>
             Hello, {{ username }} ▼
             <br />
             <small>Account & Lists</small>
           </a>
-
           <ul class="dropdown" *ngIf="showDropdown">
             <li><a routerLink="/orders">Your Orders</a></li>
             <li><a routerLink="/ai-model-lab">AI Model Lab</a></li>
             <li><a (click)="userLogout()">Logout</a></li>
           </ul>
         </li>
-
-        <!-- RETURNS & ORDERS (ALWAYS VISIBLE) -->
-        <li>
-          <a routerLink="/orders">
-            Returns <br />
-            <strong>& Orders</strong>
-          </a>
-        </li>
-
-        <!-- CART -->
-        <li>
-          <a routerLink="/cart">
-            Cart <span>{{ cartItems }}</span>
-          </a>
-        </li>
-
+        <li><a routerLink="/orders">Returns <br /><strong>& Orders</strong></a></li>
+        <li><a routerLink="/cart">Cart <span>{{ cartItems }}</span></a></li>
       </ul>
-
     </div>
   </div>
 </div>
