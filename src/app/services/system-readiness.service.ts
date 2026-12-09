@@ -75,7 +75,7 @@ export class SystemReadinessService {
 
   private readonly stateSubject = new BehaviorSubject<ReadinessState>({
     ready: false,
-    checking: false,
+    checking: true,
     dependencies: this.configuredDependencies.map(item => ({
       ...item,
       state: 'checking' as DependencyState
