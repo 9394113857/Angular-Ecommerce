@@ -11,11 +11,9 @@ import { Product } from 'src/data.type';
   styleUrls: ['./header.component.css']
 })
 export class HeaderComponent implements OnInit {
-
   menuType: 'default' | 'seller' | 'user' = 'default';
   cartItems = 0;
   searchResult: Product[] = [];
-
   showDropdown = false;
   username = 'User';
 
@@ -27,7 +25,6 @@ export class HeaderComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-
     this.authService.authState$.subscribe(state => {
       this.menuType = state;
 
@@ -45,36 +42,29 @@ export class HeaderComponent implements OnInit {
     });
   }
 
-  toggleDropdown() {
+  toggleDropdown(): void {
     this.showDropdown = !this.showDropdown;
   }
 
-  // SEARCH 
-  onSearchInput(event: Event) {
-    const value = (event.target as HTMLInputElement).value;
-    if (value) {
-      this.router.navigate([`/search/${value}`]);
-    }
+  searchbtn(value: string): void {
+    const query = (value || '').trim();
+    if (!query) return;
+    this.router.navigate(['/search'], { queryParams: { q: query } });
   }
 
-  hideSearch() {
+  hideSearch(): void {
     this.searchResult = [];
   }
 
-  searchbtn(value: string) {
-    if (!value) return;
-    this.router.navigate([`/search/${value}`]);
+  redirectToDetails(id: number): void {
+    this.router.navigate(['/product/details', id]);
   }
 
-  redirectToDetails(id: number) {
-    this.router.navigate([`/product/details/${id}`]);
-  }
-
-  sellerLogout() {
+  sellerLogout(): void {
     this.authService.logout();
   }
 
-  userLogout() {
+  userLogout(): void {
     this.authService.logout();
   }
 }
