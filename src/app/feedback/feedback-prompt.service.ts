@@ -117,7 +117,9 @@ export class FeedbackPromptService {
   private getCurrentUserId(): string | null {
     try {
       const user = JSON.parse(localStorage.getItem('userLoggedIn') || 'null');
-      return user?.id !== undefined && user?.id !== null ? String(user.id) : null;
+      if (user?.id !== undefined && user?.id !== null) return String(user.id);
+      const sellerId = localStorage.getItem('sellerLoggedIn');
+      return sellerId ? String(sellerId) : null;
     } catch {
       return null;
     }
