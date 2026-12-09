@@ -12,7 +12,6 @@ export class FeedbackPromptService {
   private readonly promptSubject = new Subject<FeedbackPromptRequest>();
   readonly prompt$ = this.promptSubject.asObservable();
   readonly submitted$ = new BehaviorSubject<boolean>(false);
-  private readonly sessionKey = 'feedback_prompted_stages';
   private readonly checkedUsers = new Set<string>();
   private readonly checkingUsers = new Set<string>();
   private readonly pendingRequests = new Map<string, FeedbackPromptRequest>();
@@ -31,8 +30,8 @@ export class FeedbackPromptService {
     const userId = this.getCurrentUserId();
 
     if (!userId) {
-      if (!this.wasPrompted(flowStage)) {
-        this.markPrompted(flowStage);
+      if (!this.wasPrompted(flowStage, null)) {
+        this.markPrompted(flowStage, null);
         this.promptSubject.next(request);
       }
       return;
@@ -45,7 +44,7 @@ export class FeedbackPromptService {
     }
 
     if (this.checkedUsers.has(userId)) {
-      this.emitIfEligible(request);
+      this.emitIfEligible(request, userId);
       return;
     }
 
@@ -87,7 +86,7 @@ export class FeedbackPromptService {
         this.submitted$.next(false);
         const pending = this.pendingRequests.get(userId);
         this.pendingRequests.delete(userId);
-        if (pending) this.emitIfEligible(pending);
+        if (pending) this.emitIfEligible(pending, userId);
       },
       error: () => {
         // Keep the optional feedback experience available if the status API is
@@ -101,9 +100,9 @@ export class FeedbackPromptService {
     });
   }
 
-  private emitIfEligible(request: FeedbackPromptRequest): void {
-    if (this.wasPrompted(request.flowStage)) return;
-    this.markPrompted(request.flowStage);
+  private emitIfEligible(request: FeedbackPromptRequest, userId: string): void {
+    if (this.wasPrompted(request.flowStage, userId)) return;
+    this.markPrompted(request.flowStage, userId);
     this.promptSubject.next(request);
   }
 
@@ -133,19 +132,24 @@ export class FeedbackPromptService {
     return localStorage.getItem(this.submittedKey(userId)) === 'true';
   }
 
-  private wasPrompted(flowStage: string): boolean {
+  private promptedKey(userId: string | null): string {
+    return userId ? `feedback_prompted_stages_${userId}` : 'feedback_prompted_stages_guest';
+  }
+
+  private wasPrompted(flowStage: string, userId: string | null): boolean {
     try {
-      const stages = JSON.parse(sessionStorage.getItem(this.sessionKey) || '[]');
+      const stages = JSON.parse(sessionStorage.getItem(this.promptedKey(userId)) || '[]');
       return Array.isArray(stages) && stages.includes(flowStage);
     } catch { return false; }
   }
 
-  private markPrompted(flowStage: string): void {
+  private markPrompted(flowStage: string, userId: string | null): void {
     try {
-      const stages = JSON.parse(sessionStorage.getItem(this.sessionKey) || '[]');
+      const key = this.promptedKey(userId);
+      const stages = JSON.parse(sessionStorage.getItem(key) || '[]');
       const next = Array.isArray(stages) ? stages : [];
       if (!next.includes(flowStage)) next.push(flowStage);
-      sessionStorage.setItem(this.sessionKey, JSON.stringify(next));
+      sessionStorage.setItem(key, JSON.stringify(next));
     } catch {
       // Feedback is optional; unavailable browser storage must not interrupt the user.
     }
