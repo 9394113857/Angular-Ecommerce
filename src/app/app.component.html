@@ -31,7 +31,7 @@
       <span>{{ dependencies.length }} total</span>
     </div>
     <ol class="readiness-list">
-      <li *ngFor="let dependency of dependencies; let i = index; trackBy: trackDependency">
+      <li *ngFor="let dependency of dependencies; let i = index">
         <span class="readiness-number" aria-hidden="true">{{ i + 1 }}</span>
         <span class="readiness-service-name">{{ dependency.name }}</span>
         <span
