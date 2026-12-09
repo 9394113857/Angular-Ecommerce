@@ -5,14 +5,76 @@
     </div>
 
     <div class="search">
-      <input
-        type="text"
-        #searchInput
-        placeholder="Search products..."
-        aria-label="Search products"
-        (keyup.enter)="searchbtn(searchInput.value)"
-      />
-      <button type="button" (click)="searchbtn(searchInput.value)">Search</button>
+      <div class="search-input-wrap">
+        <input
+          type="text"
+          #searchInput
+          placeholder="Search products, brands and categories..."
+          aria-label="Search products"
+          aria-autocomplete="list"
+          [attr.aria-expanded]="showSearchSuggestions"
+          (input)="onSearchInput(searchInput.value)"
+          (focus)="openSearchSuggestions()"
+          (blur)="closeSearchSuggestions()"
+          (keyup.enter)="searchbtn(searchInput.value)"
+        />
+        <button type="button" aria-label="Search" (click)="searchbtn(searchInput.value)">Search</button>
+      </div>
+
+      <div class="search-panel" *ngIf="showSearchSuggestions">
+        <div class="search-panel-loading" *ngIf="isSearching">Finding matching products...</div>
+
+        <section class="suggestion-section" *ngIf="suggestionCategories.length">
+          <h4>Categories</h4>
+          <button
+            type="button"
+            class="category-suggestion"
+            *ngFor="let category of suggestionCategories"
+            (mousedown)="$event.preventDefault()"
+            (click)="selectCategory(category)"
+          >
+            <span class="category-icon">▦</span>
+            <span>{{ category }}</span>
+            <span class="suggestion-arrow">›</span>
+          </button>
+        </section>
+
+        <section class="suggestion-section" *ngIf="searchResult.length">
+          <h4>Products</h4>
+          <button
+            type="button"
+            class="product-suggestion"
+            *ngFor="let product of searchResult"
+            (mousedown)="$event.preventDefault()"
+            (click)="redirectToDetails(product.id)"
+          >
+            <img
+              [src]="product.image || 'assets/product-placeholder.svg'"
+              [alt]="product.name"
+              (error)="onSuggestionImageError($event)"
+            />
+            <span class="suggestion-product-info">
+              <strong>{{ product.name }}</strong>
+              <small>{{ product.category || 'Uncategorized' }} · ₹{{ product.price }}</small>
+            </span>
+            <span class="suggestion-arrow">›</span>
+          </button>
+        </section>
+
+        <p class="no-suggestions" *ngIf="!isSearching && !searchResult.length">
+          No matching products yet. Press Search to view all results.
+        </p>
+
+        <button
+          type="button"
+          class="view-all-suggestions"
+          *ngIf="searchTerm.trim().length >= 2"
+          (mousedown)="$event.preventDefault()"
+          (click)="searchbtn(searchInput.value)"
+        >
+          See all results for “{{ searchTerm.trim() }}”
+        </button>
+      </div>
     </div>
 
     <div [ngSwitch]="menuType">
