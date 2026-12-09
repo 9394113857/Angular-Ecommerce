@@ -107,16 +107,21 @@ export class SystemReadinessService {
     if (this.checkInProgress) return;
 
     this.checkInProgress = true;
+    const previousState = this.stateSubject.value;
     this.stateSubject.next({
-      ready: false,
+      // Keep a previously unlocked storefront usable during routine rechecks.
+      // A failed result below will lock it again immediately.
+      ready: previousState.ready,
       checking: true,
-      dependencies: this.configuredDependencies.map(item => ({
-        ...item,
-        state: 'checking'
-      })),
-      lastCheckedAt: this.stateSubject.value.lastCheckedAt
+      dependencies: previousState.ready
+        ? previousState.dependencies
+        : this.configuredDependencies.map(item => ({
+            ...item,
+            state: 'checking' as DependencyState
+          })),
+      lastCheckedAt: previousState.lastCheckedAt
     });
-    this.simpleStatus.setStatus('checking');
+    this.simpleStatus.setStatus(previousState.ready ? 'ready' : 'checking');
 
     const checks = this.configuredDependencies.map(dependency =>
       this.http.get(dependency.url, { responseType: 'text' }).pipe(
