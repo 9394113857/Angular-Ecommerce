@@ -4,6 +4,11 @@ import { Observable } from 'rxjs';
 
 export type FeedbackChannel = 'website' | 'chatbot';
 
+export interface FeedbackSubmissionStatus {
+  success: boolean;
+  data: { user_id: number; has_submitted: boolean };
+}
+
 export interface FeedbackSubmissionPayload {
   session_id: string;
   source_channel: FeedbackChannel;
@@ -23,6 +28,10 @@ export class FeedbackService {
   private readonly API_URL = '/feedback-api/api/v1/feedback';
 
   constructor(private http: HttpClient) {}
+
+  getMyFeedbackStatus(): Observable<FeedbackSubmissionStatus> {
+    return this.http.get<FeedbackSubmissionStatus>(`${this.API_URL}/status`);
+  }
 
   submitFeedback(payload: FeedbackSubmissionPayload): Observable<unknown> {
     return this.http.post(this.API_URL, payload);
