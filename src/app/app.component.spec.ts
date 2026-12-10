@@ -60,6 +60,22 @@ describe('AppComponent readiness gate', () => {
     expect(fixture.nativeElement.querySelector('.app-shell').hasAttribute('inert')).toBeFalse();
   });
 
+  it('does not count an unavailable optional feedback service as a storefront blocker', () => {
+    fixture.detectChanges();
+    readinessState.next({
+      ready: false,
+      checking: false,
+      dependencies: [
+        { id: 'auth', name: 'Authentication Service', url: '/auth', state: 'down', required: true },
+        { id: 'feedback', name: 'Feedback Service', url: '/feedback-api/health', state: 'down', required: false }
+      ],
+      lastCheckedAt: new Date()
+    });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.unavailableCount).toBe(1);
+  });
+
   it('allows a manual health-check retry', () => {
     fixture.detectChanges();
     fixture.componentInstance.retryReadiness();
