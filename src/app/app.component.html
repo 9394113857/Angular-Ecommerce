@@ -1,5 +1,4 @@
-<!-- The complete storefront stays visible but inert until all required
-     backend health endpoints have responded successfully. -->
+<!-- The storefront is gated only by required backend services. Feedback is optional. -->
 <div
   class="app-shell"
   [class.app-shell--locked]="!systemReady"
@@ -22,18 +21,21 @@
     <div class="readiness-icon" *ngIf="!checkingServices" aria-hidden="true">⏳</div>
     <h2 id="readiness-title">Getting E-COMM ready</h2>
     <p class="readiness-description">
-      Login, signup, search, shopping, chatbot and feedback will become
-      available when every required service is healthy.
+      Login, signup, search, shopping and chatbot will become available when
+      every required service is healthy. Feedback is optional.
     </p>
 
     <div class="readiness-list-heading">
-      <strong>Required services</strong>
-      <span>{{ dependencies.length }} total</span>
+      <strong>Service health</strong>
+      <span>{{ dependencies.length }} checked</span>
     </div>
     <ol class="readiness-list">
       <li *ngFor="let dependency of dependencies; let i = index">
         <span class="readiness-number" aria-hidden="true">{{ i + 1 }}</span>
-        <span class="readiness-service-name">{{ dependency.name }}</span>
+        <span class="readiness-service-name">
+          {{ dependency.name }}
+          <small *ngIf="dependency.required === false">(optional)</small>
+        </span>
         <span
           class="readiness-state"
           [class.readiness-state--up]="dependency.state === 'up'"
@@ -49,7 +51,7 @@
       Checking service health. Please wait…
     </p>
     <p class="readiness-waiting" *ngIf="!checkingServices && unavailableCount > 0">
-      {{ unavailableCount }} service(s) need to recover. We'll check again automatically.
+      {{ unavailableCount }} required service(s) need to recover. We'll check again automatically.
     </p>
 
     <button
