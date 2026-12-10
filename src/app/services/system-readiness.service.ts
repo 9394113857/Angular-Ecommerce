@@ -11,6 +11,7 @@ export interface DependencyHealth {
   name: string;
   url: string;
   state: DependencyState;
+  required?: boolean;
   expectedStatuses?: number[];
 }
 
@@ -22,9 +23,9 @@ export interface ReadinessState {
 }
 
 /**
- * Locks customer-facing interactions until every required backend health
- * endpoint responds successfully. A failed dependency keeps the application
- * locked and is retried automatically.
+ * Checks all seven backend health endpoints, but only required services
+ * control storefront availability. Feedback is an optional capability and
+ * must never prevent customers from opening or using the storefront.
  *
  * These checks verify HTTP service availability. They do not prove database
  * readiness for services whose health endpoints do not perform DB checks.
@@ -38,38 +39,45 @@ export class SystemReadinessService {
     {
       id: 'auth',
       name: 'Authentication Service',
-      url: 'https://backend-auth-service-ks6f.onrender.com/'
+      url: 'https://backend-auth-service-ks6f.onrender.com/',
+      required: true
     },
     {
       id: 'product',
       name: 'Product Service',
-      url: 'https://backend-product-service-ncl2.onrender.com/api/angularProduct/get'
+      url: 'https://backend-product-service-ncl2.onrender.com/api/angularProduct/get',
+      required: true
     },
     {
       id: 'cart-order',
       name: 'Cart & Order Service',
       url: 'https://backend-cart-order-service-q6qh.onrender.com/api/cart/',
+      required: true,
       expectedStatuses: [401, 422]
     },
     {
       id: 'events',
       name: 'ML Events Service',
-      url: 'https://backend-ml-events-service-ba9v.onrender.com/'
+      url: 'https://backend-ml-events-service-ba9v.onrender.com/',
+      required: true
     },
     {
       id: 'recommendations',
       name: 'Recommendation Service',
-      url: 'https://backend-ml-recommendation-service-huu6.onrender.com/api/recommendations/0'
+      url: 'https://backend-ml-recommendation-service-huu6.onrender.com/api/recommendations/0',
+      required: true
     },
     {
       id: 'assistant',
       name: 'Assistant Service',
-      url: 'https://assistant-service-g24j.onrender.com/'
+      url: 'https://assistant-service-g24j.onrender.com/',
+      required: true
     },
     {
       id: 'feedback',
       name: 'Feedback Service',
-      url: '/feedback-api/health'
+      url: '/feedback-api/health',
+      required: false
     }
   ];
 
@@ -109,8 +117,6 @@ export class SystemReadinessService {
     this.checkInProgress = true;
     const previousState = this.stateSubject.value;
     this.stateSubject.next({
-      // Keep a previously unlocked storefront usable during routine rechecks.
-      // A failed result below will lock it again immediately.
       ready: previousState.ready,
       checking: true,
       dependencies: previousState.ready
@@ -141,24 +147,21 @@ export class SystemReadinessService {
             state: (results[index] ? 'up' : 'down') as DependencyState
           }));
 
-        const ready = dependencies.every(item => item.state === 'up');
-        const checking = false;
+        const ready = dependencies
+          .filter(item => item.required !== false)
+          .every(item => item.state === 'up');
 
         this.stateSubject.next({
           ready,
-          checking,
+          checking: false,
           dependencies,
           lastCheckedAt: new Date()
         });
 
-        this.simpleStatus.setStatus(
-          ready ? 'ready' : 'degraded'
-        );
+        this.simpleStatus.setStatus(ready ? 'ready' : 'degraded');
         this.checkInProgress = false;
       },
       error: () => {
-        // Individual checks already convert errors to false. This is a final
-        // defensive fallback so an unexpected stream error can never unlock.
         this.stateSubject.next({
           ready: false,
           checking: false,
