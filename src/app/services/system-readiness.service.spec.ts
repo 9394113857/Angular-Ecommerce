@@ -7,6 +7,16 @@ describe('SystemReadinessService', () => {
   let service: SystemReadinessService;
   let httpMock: HttpTestingController;
 
+  const expectedUrls = [
+    'https://backend-auth-service-ks6f.onrender.com/',
+    'https://backend-product-service-ncl2.onrender.com/api/angularProduct/get',
+    'https://backend-cart-order-service-q6qh.onrender.com/api/cart/',
+    'https://backend-ml-events-service-ba9v.onrender.com/',
+    'https://backend-ml-recommendation-service-huu6.onrender.com/api/recommendations/0',
+    'https://assistant-service-g24j.onrender.com/',
+    '/feedback-api/health'
+  ];
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
@@ -20,46 +30,20 @@ describe('SystemReadinessService', () => {
     httpMock.verify();
   });
 
-  it('unlocks only when every dependency health check succeeds', fakeAsync(() => {
-    let latestState: any;
-    service.state$.subscribe(state => latestState = state);
-
-    service.startMonitoring();
-    tick(0);
-
+  function respondToAllChecks(feedbackStatus = 200, unavailableUrl?: string): void {
     const requests = httpMock.match(() => true);
     expect(requests.length).toBe(7);
+    expect(requests.map(request => request.request.url).sort()).toEqual([...expectedUrls].sort());
 
     requests.forEach(request => {
-      if (request.request.url.includes('/api/cart/')) {
-        request.flush('Authentication required', {
-          status: 401,
-          statusText: 'Unauthorized'
-        });
-      } else {
-        request.flush('healthy');
-      }
-    });
-
-    expect(latestState.ready).toBeTrue();
-    expect(latestState.dependencies.every((item: any) => item.state === 'up')).toBeTrue();
-    discardPeriodicTasks();
-  }));
-
-  it('keeps the application locked when any required dependency is unavailable', fakeAsync(() => {
-    let latestState: any;
-    service.state$.subscribe(state => latestState = state);
-
-    service.startMonitoring();
-    tick(0);
-
-    const requests = httpMock.match(() => true);
-    expect(requests.length).toBe(7);
-
-    requests.forEach((request, index) => {
-      if (index === 2) {
+      if (request.request.url === unavailableUrl) {
         request.flush('Service unavailable', {
           status: 503,
+          statusText: 'Service Unavailable'
+        });
+      } else if (request.request.url === '/feedback-api/health' && feedbackStatus !== 200) {
+        request.flush('Feedback temporarily unavailable', {
+          status: feedbackStatus,
           statusText: 'Service Unavailable'
         });
       } else if (request.request.url.includes('/api/cart/')) {
@@ -71,9 +55,47 @@ describe('SystemReadinessService', () => {
         request.flush('healthy');
       }
     });
+  }
+
+  it('checks all seven configured service URLs and unlocks when all respond successfully', fakeAsync(() => {
+    let latestState: any;
+    service.state$.subscribe(state => latestState = state);
+
+    service.startMonitoring();
+    tick(0);
+    respondToAllChecks();
+
+    expect(latestState.ready).toBeTrue();
+    expect(latestState.dependencies).toHaveSize(7);
+    expect(latestState.dependencies.every((item: any) => item.state === 'up')).toBeTrue();
+    discardPeriodicTasks();
+  }));
+
+  it('keeps the storefront locked when any required service is unavailable', fakeAsync(() => {
+    let latestState: any;
+    service.state$.subscribe(state => latestState = state);
+
+    service.startMonitoring();
+    tick(0);
+    respondToAllChecks(200, expectedUrls[2]);
 
     expect(latestState.ready).toBeFalse();
     expect(latestState.dependencies.some((item: any) => item.state === 'down')).toBeTrue();
+    discardPeriodicTasks();
+  }));
+
+  it('unlocks the storefront when the six required services are healthy even if feedback is unavailable', fakeAsync(() => {
+    let latestState: any;
+    service.state$.subscribe(state => latestState = state);
+
+    service.startMonitoring();
+    tick(0);
+    respondToAllChecks(503);
+
+    expect(latestState.ready).toBeTrue();
+    expect(latestState.dependencies).toHaveSize(7);
+    expect(latestState.dependencies.find((item: any) => item.id === 'feedback').state).toBe('down');
+    expect(latestState.dependencies.find((item: any) => item.id === 'feedback').required).toBeFalse();
     discardPeriodicTasks();
   }));
 });
