@@ -9,6 +9,7 @@ on:
       - "src/app/services/system-readiness.service.spec.ts"
       - "src/app/app.component.html"
       - "src/app/app.component.ts"
+      - "tsconfig.chatbot.spec.json"
       - ".github/workflows/angular-storefront-readiness-ci.yml"
 
 permissions:
@@ -52,9 +53,7 @@ jobs:
 
       - name: Run storefront readiness unit tests
         run: |
-          npx ng test --watch=false --browsers=ChromeHeadless \
-            --include=src/app/services/system-readiness.service.spec.ts \
-            --include=src/app/app.component.spec.ts
+          npx ng test --watch=false --browsers=ChromeHeadless --configuration=chatbot
 
       - name: Build production bundle
         run: npm run build:prod
