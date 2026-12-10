@@ -84,6 +84,41 @@ describe('SystemReadinessService', () => {
     discardPeriodicTasks();
   }));
 
+  it('does not wait for the optional feedback health request before unlocking', fakeAsync(() => {
+    let latestState: any;
+    service.state$.subscribe(state => latestState = state);
+
+    service.startMonitoring();
+    tick(0);
+
+    const requests = httpMock.match(() => true);
+    expect(requests.length).toBe(7);
+    const feedbackRequest = requests.find(request => request.request.url === '/feedback-api/health');
+    expect(feedbackRequest).toBeDefined();
+
+    requests.filter(request => request.request.url !== '/feedback-api/health').forEach(request => {
+      if (request.request.url.includes('/api/cart/')) {
+        request.flush('Authentication required', {
+          status: 401,
+          statusText: 'Unauthorized'
+        });
+      } else {
+        request.flush('healthy');
+      }
+    });
+
+    expect(latestState.ready).toBeTrue();
+    expect(latestState.dependencies.find((item: any) => item.id === 'feedback').state).toBe('checking');
+
+    feedbackRequest!.flush('Feedback unavailable', {
+      status: 503,
+      statusText: 'Service Unavailable'
+    });
+    expect(latestState.ready).toBeTrue();
+    expect(latestState.dependencies.find((item: any) => item.id === 'feedback').state).toBe('down');
+    discardPeriodicTasks();
+  }));
+
   it('unlocks the storefront when the six required services are healthy even if feedback is unavailable', fakeAsync(() => {
     let latestState: any;
     service.state$.subscribe(state => latestState = state);
