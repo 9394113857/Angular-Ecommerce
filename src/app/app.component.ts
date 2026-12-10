@@ -44,6 +44,6 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   get unavailableCount(): number {
-    return this.dependencies.filter(item => item.state === 'down').length;
+    return this.dependencies.filter(item => item.required !== false && item.state === 'down').length;
   }
 }

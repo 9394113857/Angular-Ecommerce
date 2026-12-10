@@ -11,6 +11,7 @@ export interface DependencyHealth {
   name: string;
   url: string;
   state: DependencyState;
+  required?: boolean;
   expectedStatuses?: number[];
 }
 
@@ -22,9 +23,9 @@ export interface ReadinessState {
 }
 
 /**
- * Locks customer-facing interactions until every required backend health
- * endpoint responds successfully. A failed dependency keeps the application
- * locked and is retried automatically.
+ * Checks all seven backend health endpoints, but only required services
+ * control storefront availability. Feedback is optional and is checked
+ * independently so it cannot delay the initial storefront unlock.
  *
  * These checks verify HTTP service availability. They do not prove database
  * readiness for services whose health endpoints do not perform DB checks.
@@ -38,38 +39,45 @@ export class SystemReadinessService {
     {
       id: 'auth',
       name: 'Authentication Service',
-      url: 'https://backend-auth-service-ks6f.onrender.com/'
+      url: 'https://backend-auth-service-ks6f.onrender.com/',
+      required: true
     },
     {
       id: 'product',
       name: 'Product Service',
-      url: 'https://backend-product-service-ncl2.onrender.com/api/angularProduct/get'
+      url: 'https://backend-product-service-ncl2.onrender.com/api/angularProduct/get',
+      required: true
     },
     {
       id: 'cart-order',
       name: 'Cart & Order Service',
       url: 'https://backend-cart-order-service-q6qh.onrender.com/api/cart/',
+      required: true,
       expectedStatuses: [401, 422]
     },
     {
       id: 'events',
       name: 'ML Events Service',
-      url: 'https://backend-ml-events-service-ba9v.onrender.com/'
+      url: 'https://backend-ml-events-service-ba9v.onrender.com/',
+      required: true
     },
     {
       id: 'recommendations',
       name: 'Recommendation Service',
-      url: 'https://backend-ml-recommendation-service-huu6.onrender.com/api/recommendations/0'
+      url: 'https://backend-ml-recommendation-service-huu6.onrender.com/api/recommendations/0',
+      required: true
     },
     {
       id: 'assistant',
       name: 'Assistant Service',
-      url: 'https://assistant-service-g24j.onrender.com/'
+      url: 'https://assistant-service-g24j.onrender.com/',
+      required: true
     },
     {
       id: 'feedback',
       name: 'Feedback Service',
-      url: '/feedback-api/health'
+      url: '/feedback-api/health',
+      required: false
     }
   ];
 
@@ -103,14 +111,22 @@ export class SystemReadinessService {
     this.checkNow();
   }
 
+  private checkDependency(dependency: Omit<DependencyHealth, 'state'>) {
+    return this.http.get(dependency.url, { responseType: 'text' }).pipe(
+      timeout(this.requestTimeoutMs),
+      map(() => true),
+      catchError(error => of(
+        dependency.expectedStatuses?.includes(error.status) ?? false
+      ))
+    );
+  }
+
   private checkNow(): void {
     if (this.checkInProgress) return;
 
     this.checkInProgress = true;
     const previousState = this.stateSubject.value;
     this.stateSubject.next({
-      // Keep a previously unlocked storefront usable during routine rechecks.
-      // A failed result below will lock it again immediately.
       ready: previousState.ready,
       checking: true,
       dependencies: previousState.ready
@@ -123,54 +139,64 @@ export class SystemReadinessService {
     });
     this.simpleStatus.setStatus(previousState.ready ? 'ready' : 'checking');
 
-    const checks = this.configuredDependencies.map(dependency =>
-      this.http.get(dependency.url, { responseType: 'text' }).pipe(
-        timeout(this.requestTimeoutMs),
-        map(() => true),
-        catchError(error => of(
-          dependency.expectedStatuses?.includes(error.status) ?? false
-        ))
-      )
-    );
+    const requiredDependencies = this.configuredDependencies
+      .filter(dependency => dependency.required !== false);
+    const optionalDependencies = this.configuredDependencies
+      .filter(dependency => dependency.required === false);
 
-    forkJoin(checks).subscribe({
-      next: results => {
-        const dependencies: DependencyHealth[] =
-          this.configuredDependencies.map((dependency, index) => ({
-            ...dependency,
-            state: (results[index] ? 'up' : 'down') as DependencyState
-          }));
-
-        const ready = dependencies.every(item => item.state === 'up');
-        const checking = false;
-
-        this.stateSubject.next({
-          ready,
-          checking,
-          dependencies,
-          lastCheckedAt: new Date()
-        });
-
-        this.simpleStatus.setStatus(
-          ready ? 'ready' : 'degraded'
-        );
-        this.checkInProgress = false;
-      },
-      error: () => {
-        // Individual checks already convert errors to false. This is a final
-        // defensive fallback so an unexpected stream error can never unlock.
-        this.stateSubject.next({
-          ready: false,
-          checking: false,
-          dependencies: this.configuredDependencies.map(item => ({
+    // Required services alone determine when the storefront can unlock.
+    forkJoin(requiredDependencies.map(dependency => this.checkDependency(dependency)))
+      .subscribe({
+        next: results => {
+          const requiredStates = new Map(
+            requiredDependencies.map((dependency, index) => [
+              dependency.id,
+              results[index] ? 'up' as DependencyState : 'down' as DependencyState
+            ])
+          );
+          const dependencies = this.stateSubject.value.dependencies.map(item => ({
             ...item,
-            state: 'down' as DependencyState
-          })),
-          lastCheckedAt: new Date()
-        });
-        this.simpleStatus.setStatus('degraded');
-        this.checkInProgress = false;
-      }
+            state: requiredStates.get(item.id) ?? item.state
+          }));
+          const ready = dependencies
+            .filter(item => item.required !== false)
+            .every(item => item.state === 'up');
+
+          this.stateSubject.next({
+            ready,
+            checking: false,
+            dependencies,
+            lastCheckedAt: new Date()
+          });
+          this.simpleStatus.setStatus(ready ? 'ready' : 'degraded');
+          this.checkInProgress = false;
+        },
+        error: () => {
+          this.stateSubject.next({
+            ready: false,
+            checking: false,
+            dependencies: this.configuredDependencies.map(item => ({
+              ...item,
+              state: 'down' as DependencyState
+            })),
+            lastCheckedAt: new Date()
+          });
+          this.simpleStatus.setStatus('degraded');
+          this.checkInProgress = false;
+        }
+      });
+
+    // Optional services are still monitored and displayed, but never block readiness.
+    optionalDependencies.forEach(dependency => {
+      this.checkDependency(dependency).subscribe(result => {
+        const current = this.stateSubject.value;
+        const dependencies = current.dependencies.map(item =>
+          item.id === dependency.id
+            ? { ...item, state: result ? 'up' as DependencyState : 'down' as DependencyState }
+            : item
+        );
+        this.stateSubject.next({ ...current, dependencies });
+      });
     });
   }
 }
