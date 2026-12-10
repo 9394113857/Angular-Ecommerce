@@ -67,8 +67,8 @@ jobs:
 
           # Karma 6.4 can emit this teardown error after all tests have passed.
           # Ignore only that exact post-test failure; all real test failures remain blocking.
-          if grep -Fq "TOTAL: 7 SUCCESS" "$RUNNER_TEMP/storefront-readiness-test.log" && grep -Fq "Error: Server is not running." "$RUNNER_TEMP/storefront-readiness-test.log"; then
-            echo "::warning::All seven storefront readiness tests passed; ignoring Karma's post-test server teardown error."
+          if grep -Fq "TOTAL: 8 SUCCESS" "$RUNNER_TEMP/storefront-readiness-test.log" && grep -Fq "Error: Server is not running." "$RUNNER_TEMP/storefront-readiness-test.log"; then
+            echo "::warning::All eight storefront readiness tests passed; ignoring Karma's post-test server teardown error."
             exit 0
           fi
 
