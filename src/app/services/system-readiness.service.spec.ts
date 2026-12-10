@@ -93,7 +93,7 @@ describe('SystemReadinessService', () => {
     respondToAllChecks(503);
 
     expect(latestState.ready).toBeTrue();
-    expect(latestState.dependencies).toHaveSize(7);
+    expect(latestState.dependencies.length).toBe(7);
     expect(latestState.dependencies.find((item: any) => item.id === 'feedback').state).toBe('down');
     expect(latestState.dependencies.find((item: any) => item.id === 'feedback').required).toBeFalse();
     discardPeriodicTasks();
