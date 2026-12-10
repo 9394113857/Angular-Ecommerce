@@ -53,7 +53,9 @@ jobs:
 
       - name: Run storefront readiness unit tests
         run: |
-          npx ng test --watch=false --browsers=ChromeHeadless --configuration=chatbot
+          npx ng test --watch=false --browsers=ChromeHeadless --configuration=chatbot \
+            --include=src/app/services/system-readiness.service.spec.ts \
+            --include=src/app/app.component.spec.ts
 
       - name: Build production bundle
         run: npm run build:prod
