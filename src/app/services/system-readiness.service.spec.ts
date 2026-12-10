@@ -66,7 +66,7 @@ describe('SystemReadinessService', () => {
     respondToAllChecks();
 
     expect(latestState.ready).toBeTrue();
-    expect(latestState.dependencies).toHaveSize(7);
+    expect(latestState.dependencies.length).toBe(7);
     expect(latestState.dependencies.every((item: any) => item.state === 'up')).toBeTrue();
     discardPeriodicTasks();
   }));
