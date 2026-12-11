@@ -16,7 +16,7 @@ describe('FeedbackPromptComponent', () => {
       'FeedbackService', ['submitFeedback', 'getSessionId', 'getMyFeedbackStatus']
     );
     feedbackService.getSessionId.and.returnValue('test-session');
-    feedbackService.getMyFeedbackStatus.and.returnValue(of({ success: true, data: { user_id: 42, has_submitted: false } }));
+    feedbackService.getMyFeedbackStatus.and.returnValue(of({ success: true, data: { user_id: 42, flow_stage: 'cart', has_submitted: false } }));
     feedbackService.submitFeedback.and.returnValue(of({ success: true }));
 
     TestBed.configureTestingModule({
@@ -33,12 +33,26 @@ describe('FeedbackPromptComponent', () => {
     fixture.detectChanges();
   });
 
-  it('allows the shopper to skip without sending feedback', () => {
+  it('allows the shopper to skip without sending feedback or marking the flow submitted', () => {
     component.openPrompt();
     component.skipFeedback();
 
     expect(component.isOpen).toBeFalse();
     expect(feedbackService.submitFeedback).not.toHaveBeenCalled();
+  });
+
+  it('renders a separate optional trigger when configured as the homepage widget', () => {
+    component.showTrigger = true;
+    component.autoTrigger = false;
+    component.cornerWidget = true;
+    component.flowStage = 'homepage_optional_feedback';
+    fixture.detectChanges();
+
+    const trigger = fixture.nativeElement.querySelector('.feedback-trigger') as HTMLButtonElement;
+    expect(trigger).toBeTruthy();
+    trigger.click();
+    fixture.detectChanges();
+    expect(component.isOpen).toBeTrue();
   });
 
   it('submits optional website feedback with the current flow stage', () => {
