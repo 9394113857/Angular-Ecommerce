@@ -37,13 +37,19 @@ describe('FeedbackService', () => {
   });
 
   it('gets the authenticated customer feedback status', () => {
-    service.getMyFeedbackStatus().subscribe(response => {
+    service.getMyFeedbackStatus('checkout_completed').subscribe(response => {
       expect(response.data.has_submitted).toBeTrue();
+      expect(response.data.flow_stage).toBe('checkout_completed');
     });
 
-    const request = httpMock.expectOne('/feedback-api/api/v1/feedback/status');
+    const request = httpMock.expectOne(
+      '/feedback-api/api/v1/feedback/status?flow_stage=checkout_completed'
+    );
     expect(request.request.method).toBe('GET');
-    request.flush({ success: true, data: { user_id: 42, has_submitted: true } });
+    request.flush({
+      success: true,
+      data: { user_id: 42, flow_stage: 'checkout_completed', has_submitted: true }
+    });
   });
 
   it('reuses a browser session ID across feedback submissions', () => {
