@@ -1,6 +1,6 @@
 <div class="feedback-root">
   <button
-    *ngIf="!isOpen && !submitted"
+    *ngIf="showTrigger && !isOpen && !submitted"
     type="button"
     class="feedback-trigger"
     (click)="openPrompt()"
@@ -10,7 +10,7 @@
     <small *ngIf="!compact">Optional</small>
   </button>
 
-  <p *ngIf="submitted" class="feedback-thanks" role="status">Thanks for your feedback ✓</p>
+  <p *ngIf="showTrigger && submitted" class="feedback-thanks" role="status">Thanks for your feedback ✓</p>
 
   <section *ngIf="isOpen" class="feedback-panel" role="dialog" aria-label="Optional feedback">
     <div class="feedback-heading">
@@ -32,9 +32,9 @@
         (click)="selectRating(value)">★</button>
     </fieldset>
 
-    <label class="feedback-comment-label" for="optional-feedback-comment">Comments (optional)</label>
+    <label class="feedback-comment-label" [for]="commentInputId">Comments (optional)</label>
     <textarea
-      id="optional-feedback-comment"
+      [id]="commentInputId"
       [(ngModel)]="comments"
       maxlength="10000"
       rows="3"
