@@ -10,6 +10,7 @@ import { BehaviorSubject, of, throwError } from 'rxjs';
 import { AssistantService, ChatWelcomeResponse } from '../services/assistant.service';
 import { CartServiceService } from '../../services/cart-service.service';
 import { AuthenticationService } from '../../services/authentication.service';
+import { FeedbackPromptService } from '../../feedback/feedback-prompt.service';
 import { ChatWidgetComponent } from './chat-widget.component';
 
 describe('ChatWidgetComponent', () => {
@@ -18,6 +19,7 @@ describe('ChatWidgetComponent', () => {
   let assistantService: jasmine.SpyObj<AssistantService>;
   let cartService: jasmine.SpyObj<CartServiceService>;
   let authService: jasmine.SpyObj<AuthenticationService>;
+  let feedbackPrompt: jasmine.SpyObj<FeedbackPromptService>;
 
   const guestWelcome: ChatWelcomeResponse = {
     authenticated: false,
@@ -52,6 +54,9 @@ describe('ChatWidgetComponent', () => {
       ['loginUser', 'storeAuthSession', 'logout', 'clearAuthSession'],
       { authState$: new BehaviorSubject<'default' | 'user' | 'seller'>('default') }
     );
+    feedbackPrompt = jasmine.createSpyObj<FeedbackPromptService>(
+      'FeedbackPromptService', ['requestPrompt']
+    );
     authService.loginUser.and.returnValue(of({
       access_token: 'test-access-token',
       refresh_token: 'test-refresh-token',
@@ -66,7 +71,8 @@ describe('ChatWidgetComponent', () => {
       providers: [
         { provide: AssistantService, useValue: assistantService },
         { provide: CartServiceService, useValue: cartService },
-        { provide: AuthenticationService, useValue: authService }
+        { provide: AuthenticationService, useValue: authService },
+        { provide: FeedbackPromptService, useValue: feedbackPrompt }
       ]
     });
 
@@ -265,6 +271,7 @@ describe('ChatWidgetComponent', () => {
     expect(cartService.getCart).toHaveBeenCalled();
     expect(cartChangedSpy).toHaveBeenCalledWith(2);
     expect(product.addedToCart).toBeTrue();
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'product_added_to_cart');
   });
 
   it('asks guests to log in instead of calling the cart API', () => {
@@ -402,6 +409,7 @@ describe('ChatWidgetComponent', () => {
     expect(cartService.updateCartItem).toHaveBeenCalledWith(55, 2);
     expect(message.cartItems[0].quantity).toBe(2);
     expect(message.cartBusyItemId).toBeNull();
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'cart_quantity_updated');
   });
 
   it('confirms and removes a cart item from the chatbot controls', () => {
@@ -423,6 +431,7 @@ describe('ChatWidgetComponent', () => {
     expect(cartService.removeCartItem).toHaveBeenCalledWith(55);
     expect(message.cartItems).toEqual([]);
     expect(message.cartBusyItemId).toBeNull();
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'cart_item_removed');
   });
 
   it('sends a message without a browser-supplied user ID', () => {
@@ -433,6 +442,36 @@ describe('ChatWidgetComponent', () => {
 
     expect(assistantService.sendMessage).toHaveBeenCalledWith('Hello');
   });
+  it('requests order-cancellation feedback only after the assistant confirms success', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Order #123 cancelled successfully.'
+    }));
+
+    component.sendMessage('CONFIRM CANCEL ORDER #123');
+
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'order_cancelled');
+  });
+
+  it('requests order-tracking feedback only after a successful tracking response', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Your order is shipped and tracking details are available.'
+    }));
+
+    component.sendMessage('Track my order');
+
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'order_tracking_completed');
+  });
+
+  it('does not request order-tracking feedback when the order cannot be found', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'No order was found for that tracking request.'
+    }));
+
+    component.sendMessage('Track my order');
+
+    expect(feedbackPrompt.requestPrompt).not.toHaveBeenCalled();
+  });
+
   it('keeps the calculator collapsed above the conversation and removes the chatbot feedback control', () => {
     component.isOpen = true;
     fixture.detectChanges();
