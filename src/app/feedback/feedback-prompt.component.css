@@ -27,3 +27,7 @@
 :host(.feedback-compact) .feedback-thanks{text-align:center}
 @media(max-width:768px){:host:not(.feedback-compact){top:148px;right:12px}}
 @media(max-width:520px){:host:not(.feedback-compact){top:148px;right:12px}.feedback-panel{width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 180px)}}
+
+:host(.feedback-homepage-corner){position:fixed;top:auto;right:18px;bottom:18px;z-index:1000}
+:host(.feedback-homepage-corner) .feedback-panel{top:auto;bottom:48px;right:0}
+@media(max-width:520px){:host(.feedback-homepage-corner){top:auto;right:12px;bottom:14px}:host(.feedback-homepage-corner) .feedback-panel{bottom:48px}}
