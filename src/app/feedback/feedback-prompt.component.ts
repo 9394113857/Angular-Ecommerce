@@ -14,10 +14,20 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
   @Input() flowStage = '';
   @Input() compact = false;
   @Input() autoTrigger = true;
+  @Input() showTrigger = true;
+  @Input() cornerWidget = false;
+
+  private static nextCommentId = 0;
+  readonly commentInputId = `optional-feedback-comment-${FeedbackPromptComponent.nextCommentId++}`;
 
   @HostBinding('class.feedback-compact')
   get compactHostClass(): boolean {
     return this.compact;
+  }
+
+  @HostBinding('class.feedback-homepage-corner')
+  get cornerWidgetHostClass(): boolean {
+    return this.cornerWidget;
   }
 
   isOpen = false;
@@ -28,7 +38,6 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
   errorMessage = '';
 
   private promptSubscription?: Subscription;
-  private submittedSubscription?: Subscription;
 
   constructor(
     private feedbackService: FeedbackService,
@@ -37,13 +46,6 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.submittedSubscription = this.feedbackPrompt.submitted$.subscribe(value => {
-      if (value) {
-        this.submitted = true;
-        this.isOpen = false;
-      }
-    });
-    this.feedbackPrompt.initialize();
     if (!this.autoTrigger) return;
     this.promptSubscription = this.feedbackPrompt.prompt$.subscribe(request => {
       this.sourceChannel = request.sourceChannel;
@@ -56,7 +58,6 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.promptSubscription?.unsubscribe();
-    this.submittedSubscription?.unsubscribe();
   }
 
   get canSubmit(): boolean {
@@ -72,6 +73,7 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
   }
 
   skipFeedback(): void {
+    this.feedbackPrompt.dismissPrompt(this.flowStage);
     this.isOpen = false;
     this.rating = null;
     this.comments = '';
@@ -84,6 +86,10 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
 
   submitFeedback(): void {
     if (!this.canSubmit) return;
+    if (this.autoTrigger && !this.feedbackPrompt.hasAuthenticatedUser()) {
+      this.skipFeedback();
+      return;
+    }
 
     const comments = this.comments.trim();
     const payload: any = {
@@ -116,10 +122,16 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
         this.isOpen = false;
         this.rating = null;
         this.comments = '';
-        this.feedbackPrompt.markSubmitted();
+        this.feedbackPrompt.markSubmitted(payload.flow_stage);
       },
-      error: () => {
+      error: error => {
         this.submitting = false;
+        if (error?.status === 409 && error?.error?.code === 'FEEDBACK_ALREADY_SUBMITTED') {
+          this.feedbackPrompt.markSubmitted(payload.flow_stage);
+          this.submitted = true;
+          this.isOpen = false;
+          return;
+        }
         this.errorMessage = 'Feedback could not be sent right now. You can keep going and try again later.';
       }
     });

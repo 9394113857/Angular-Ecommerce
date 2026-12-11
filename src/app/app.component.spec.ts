@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 import { BehaviorSubject } from 'rxjs';
 import { AppComponent } from './app.component';
 import { ReadinessState, SystemReadinessService } from './services/system-readiness.service';
@@ -25,7 +26,7 @@ describe('AppComponent readiness gate', () => {
     );
 
     TestBed.configureTestingModule({
-      imports: [CommonModule],
+      imports: [CommonModule, RouterTestingModule],
       declarations: [AppComponent],
       providers: [
         { provide: SystemReadinessService, useValue: readinessMock }

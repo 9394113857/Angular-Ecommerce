@@ -52,6 +52,7 @@ export class ProductDetailsComponent implements OnInit {
           this.cartQuantities[variant.variant_id] = 0;
         });
         this.eventTracking.trackEvent({ event_type: 'view_product', object_id: data.id });
+        this.feedbackPrompt.requestPrompt('website', 'product_details_viewed');
         this.isLoading = false;
         if (localStorage.getItem('userLoggedIn')) {
           this.refreshCart();

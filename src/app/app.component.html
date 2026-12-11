@@ -7,7 +7,14 @@
   <app-header></app-header>
   <router-outlet></router-outlet>
   <app-chat-widget></app-chat-widget>
-  <app-feedback-prompt></app-feedback-prompt>
+  <app-feedback-prompt [showTrigger]="false"></app-feedback-prompt>
+  <app-feedback-prompt
+    *ngIf="isHomepage"
+    [autoTrigger]="false"
+    [showTrigger]="true"
+    [cornerWidget]="true"
+    sourceChannel="website"
+    flowStage="homepage_optional_feedback"></app-feedback-prompt>
 </div>
 
 <section
