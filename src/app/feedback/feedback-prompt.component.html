@@ -32,7 +32,7 @@
         (click)="selectRating(value)">★</button>
     </fieldset>
 
-    <label class="feedback-comment-label" [for]="commentInputId">Comments (optional)</label>
+    <label class="feedback-comment-label" [attr.for]="commentInputId">Comments (optional)</label>
     <textarea
       [id]="commentInputId"
       [(ngModel)]="comments"
