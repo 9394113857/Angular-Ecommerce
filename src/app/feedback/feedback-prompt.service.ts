@@ -46,8 +46,10 @@ export class FeedbackPromptService {
     this.checkServerStatus(userId, normalizedFlow);
   }
 
-  dismissPrompt(): void {
+  dismissPrompt(flowStage?: string): void {
     if (!this.activePromptKey) return;
+    const userId = this.getCurrentUserId();
+    if (flowStage && userId && this.activePromptKey !== this.flowKey(userId, flowStage)) return;
     this.activePromptKey = null;
     this.flushPendingRequests();
   }
