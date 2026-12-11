@@ -13,6 +13,7 @@ describe('HeaderComponent', () => {
   let component: HeaderComponent;
   let fixture: ComponentFixture<HeaderComponent>;
   let productService: jasmine.SpyObj<ProductService>;
+  let authService: jasmine.SpyObj<AuthenticationService>;
 
   beforeEach(() => {
     productService = jasmine.createSpyObj<ProductService>('ProductService', ['searchProducts']);
@@ -21,11 +22,15 @@ describe('HeaderComponent', () => {
       { id: 2, name: 'Laptop', price: 55000, category: 'Electronics', variants: [] }
     ]));
 
+    authService = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', ['logout'], {
+      authState$: of('default')
+    });
+
     TestBed.configureTestingModule({
       declarations: [HeaderComponent],
       providers: [
         { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
-        { provide: AuthenticationService, useValue: { authState$: of('default'), logout: jasmine.createSpy('logout') } },
+        { provide: AuthenticationService, useValue: authService },
         { provide: CartServiceService, useValue: { cartChanged: new Subject<number>() } },
         { provide: EventTrackingService, useValue: { trackEvent: jasmine.createSpy('trackEvent') } },
         { provide: ProductService, useValue: productService }
@@ -40,6 +45,23 @@ describe('HeaderComponent', () => {
   it('should create', () => {
     fixture.detectChanges();
     expect(component).toBeTruthy();
+  });
+
+  it('shows a second user Logout button after Cart and uses the existing logout action', () => {
+    fixture.detectChanges();
+    component.menuType = 'user';
+    fixture.detectChanges();
+
+    const userMenu = fixture.nativeElement.querySelector('.userMenu') as HTMLElement;
+    const menuItems = Array.from(userMenu.querySelectorAll(':scope > li')) as HTMLElement[];
+    const cartIndex = menuItems.findIndex(item => item.textContent?.includes('Cart'));
+    const logoutItem = menuItems[cartIndex + 1];
+    const logoutButton = logoutItem.querySelector('button.header-logout-button') as HTMLButtonElement;
+
+    expect(logoutButton).toBeTruthy();
+    expect(logoutButton.textContent?.trim()).toBe('Logout');
+    logoutButton.click();
+    expect(authService.logout).toHaveBeenCalledTimes(1);
   });
 
   it('loads a limited set of live product and category suggestions after typing', fakeAsync(() => {

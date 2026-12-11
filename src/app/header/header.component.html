@@ -105,6 +105,9 @@
         </li>
         <li><a routerLink="/orders">Returns <br /><strong>& Orders</strong></a></li>
         <li><a routerLink="/cart">Cart <span>{{ cartItems }}</span></a></li>
+        <li class="header-logout-item">
+          <button type="button" class="header-logout-button" (click)="userLogout()">Logout</button>
+        </li>
       </ul>
     </div>
   </div>

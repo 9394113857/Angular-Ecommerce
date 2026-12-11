@@ -227,3 +227,46 @@
   .menu { width: 100%; justify-content: center; gap: 12px; }
   .menu li a { font-size: 14px; }
 }
+
+
+.header-logout-item {
+  display: flex;
+  align-items: center;
+}
+
+.menu .header-logout-button {
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 8px;
+  background: #7c3aed;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.menu .header-logout-button:hover,
+.menu .header-logout-button:focus-visible {
+  background: #6d28d9;
+  border-color: #fff;
+  color: #fff;
+}
+
+.menu .header-logout-button:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+  .header-logout-item {
+    justify-content: center;
+  }
+
+  .menu .header-logout-button {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
