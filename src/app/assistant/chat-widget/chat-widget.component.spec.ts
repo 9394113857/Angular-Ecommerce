@@ -433,17 +433,21 @@ describe('ChatWidgetComponent', () => {
 
     expect(assistantService.sendMessage).toHaveBeenCalledWith('Hello');
   });
-  it('keeps optional tools collapsed so the conversation remains the primary chat area', () => {
+  it('keeps the calculator collapsed above the conversation and removes the chatbot feedback control', () => {
     component.isOpen = true;
     fixture.detectChanges();
 
+    const calculatorToggle = fixture.nativeElement.querySelector('.chat-utility-button');
+    const chatBody = fixture.nativeElement.querySelector('.chat-body');
     expect(fixture.nativeElement.querySelector('.chat-discount-panel')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.chat-utility-button')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('app-feedback-prompt')).toBeTruthy();
+    expect(calculatorToggle).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('app-feedback-prompt')).toBeNull();
+    expect(calculatorToggle.compareDocumentPosition(chatBody) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     component.toggleChatDiscountCalculator();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.chat-discount-panel')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.chat-discount-panel').compareDocumentPosition(chatBody) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     component.hideChatDiscountCalculator();
     fixture.detectChanges();
