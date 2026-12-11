@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { Subject } from 'rxjs';
 import { FeedbackChannel, FeedbackService } from './feedback.service';
 
 export interface FeedbackPromptRequest {
@@ -11,106 +11,144 @@ export interface FeedbackPromptRequest {
 export class FeedbackPromptService {
   private readonly promptSubject = new Subject<FeedbackPromptRequest>();
   readonly prompt$ = this.promptSubject.asObservable();
-  readonly submitted$ = new BehaviorSubject<boolean>(false);
-  private readonly checkedUsers = new Set<string>();
-  private readonly checkingUsers = new Set<string>();
+  private readonly checkedFlows = new Set<string>();
+  private readonly checkingFlows = new Set<string>();
   private readonly pendingRequests = new Map<string, FeedbackPromptRequest>();
-  private activeUserId: string | null = null;
+  private activePromptKey: string | null = null;
 
   constructor(private feedbackService: FeedbackService) {}
 
   initialize(): void {
-    const userId = this.getCurrentUserId();
-    if (userId) this.checkServerStatus(userId);
+    // Status is checked lazily for the exact flow that just completed.
   }
 
   requestPrompt(sourceChannel: FeedbackChannel, flowStage: string): void {
-    if (!flowStage) return;
-    const request = { sourceChannel, flowStage };
+    const normalizedFlow = (flowStage || '').trim();
     const userId = this.getCurrentUserId();
+    // Automatic feedback is never requested for guests.
+    if (!userId || !normalizedFlow) return;
 
-    if (!userId) {
-      if (!this.wasPrompted(flowStage, null)) {
-        this.markPrompted(flowStage, null);
-        this.promptSubject.next(request);
-      }
-      return;
+    const request = { sourceChannel, flowStage: normalizedFlow };
+    const key = this.flowKey(userId, normalizedFlow);
+
+    if (this.activePromptKey === key || this.isLocallySubmitted(userId, normalizedFlow)) return;
+
+    if (this.activePromptKey && this.activePromptKey !== key) {
+      this.pendingRequests.set(key, request);
     }
 
-    this.activateUser(userId);
-    if (this.isLocallySubmitted(userId)) {
-      this.submitted$.next(true);
-      return;
-    }
-
-    if (this.checkedUsers.has(userId)) {
+    if (this.checkedFlows.has(key)) {
       this.emitIfEligible(request, userId);
       return;
     }
 
-    if (!this.pendingRequests.has(userId)) this.pendingRequests.set(userId, request);
-    this.checkServerStatus(userId);
+    this.pendingRequests.set(key, request);
+    this.checkServerStatus(userId, normalizedFlow);
   }
 
-  markSubmitted(): void {
+  dismissPrompt(): void {
+    if (!this.activePromptKey) return;
+    this.activePromptKey = null;
+    this.flushPendingRequests();
+  }
+
+  markSubmitted(flowStage: string): void {
     const userId = this.getCurrentUserId();
-    if (userId) {
-      localStorage.setItem(this.submittedKey(userId), 'true');
-      this.checkedUsers.add(userId);
-      this.pendingRequests.delete(userId);
-      this.submitted$.next(true);
+    const normalizedFlow = (flowStage || '').trim();
+    if (!userId || !normalizedFlow) return;
+
+    const key = this.flowKey(userId, normalizedFlow);
+    try {
+      localStorage.setItem(this.submittedKey(userId, normalizedFlow), 'true');
+    } catch {
+      // Server-side eligibility remains authoritative if browser storage is unavailable.
     }
+    this.checkedFlows.add(key);
+    this.pendingRequests.delete(key);
+    if (this.activePromptKey === key) this.activePromptKey = null;
+    this.flushPendingRequests();
   }
 
-  private checkServerStatus(userId: string): void {
-    if (this.checkedUsers.has(userId) || this.checkingUsers.has(userId)) return;
-    if (this.isLocallySubmitted(userId)) {
-      this.checkedUsers.add(userId);
-      this.activateUser(userId);
-      this.submitted$.next(true);
+  hasAuthenticatedUser(): boolean {
+    return this.getCurrentUserId() !== null;
+  }
+
+  private checkServerStatus(userId: string, flowStage: string): void {
+    const key = this.flowKey(userId, flowStage);
+    if (this.checkedFlows.has(key) || this.checkingFlows.has(key)) return;
+
+    if (this.isLocallySubmitted(userId, flowStage)) {
+      this.checkedFlows.add(key);
+      this.pendingRequests.delete(key);
       return;
     }
 
-    this.checkingUsers.add(userId);
-    this.feedbackService.getMyFeedbackStatus().subscribe({
+    this.checkingFlows.add(key);
+    this.feedbackService.getMyFeedbackStatus(flowStage).subscribe({
       next: response => {
-        this.checkingUsers.delete(userId);
-        this.checkedUsers.add(userId);
-        this.activateUser(userId);
+        this.checkingFlows.delete(key);
+        this.checkedFlows.add(key);
         if (response?.data?.has_submitted) {
-          localStorage.setItem(this.submittedKey(userId), 'true');
-          this.pendingRequests.delete(userId);
-          this.submitted$.next(true);
+          try {
+            localStorage.setItem(this.submittedKey(userId, flowStage), 'true');
+          } catch {
+            // The server remains the source of truth.
+          }
+          this.pendingRequests.delete(key);
           return;
         }
-        this.submitted$.next(false);
-        const pending = this.pendingRequests.get(userId);
-        this.pendingRequests.delete(userId);
+
+        const pending = this.pendingRequests.get(key);
+        this.pendingRequests.delete(key);
         if (pending) this.emitIfEligible(pending, userId);
       },
       error: () => {
-        // Keep the optional feedback experience available if the status API is
-        // temporarily unavailable. The backend still rejects duplicate submissions.
-        this.checkingUsers.delete(userId);
-        this.checkedUsers.add(userId);
-        const pending = this.pendingRequests.get(userId);
-        this.pendingRequests.delete(userId);
+        // Keep feedback optional and available during a temporary status outage.
+        // The submission endpoint still enforces the per-user/per-flow uniqueness.
+        this.checkingFlows.delete(key);
+        this.checkedFlows.add(key);
+        const pending = this.pendingRequests.get(key);
+        this.pendingRequests.delete(key);
         if (pending) this.emitIfEligible(pending, userId);
       }
     });
   }
 
   private emitIfEligible(request: FeedbackPromptRequest, userId: string): void {
-    if (this.wasPrompted(request.flowStage, userId)) return;
-    this.markPrompted(request.flowStage, userId);
+    const key = this.flowKey(userId, request.flowStage);
+    if (this.isLocallySubmitted(userId, request.flowStage)) return;
+
+    if (this.activePromptKey) {
+      if (this.activePromptKey !== key) this.pendingRequests.set(key, request);
+      return;
+    }
+
+    this.activePromptKey = key;
     this.promptSubject.next(request);
   }
 
-  private activateUser(userId: string): void {
-    if (this.activeUserId !== userId) {
-      this.activeUserId = userId;
-      this.submitted$.next(this.isLocallySubmitted(userId));
+  private flushPendingRequests(): void {
+    const userId = this.getCurrentUserId();
+    if (!userId || this.activePromptKey) return;
+
+    for (const [key, request] of this.pendingRequests.entries()) {
+      if (!key.startsWith(`${userId}::`)) continue;
+      if (this.isLocallySubmitted(userId, request.flowStage)) {
+        this.pendingRequests.delete(key);
+        continue;
+      }
+      if (this.checkedFlows.has(key)) {
+        this.pendingRequests.delete(key);
+        this.emitIfEligible(request, userId);
+        return;
+      }
+      this.checkServerStatus(userId, request.flowStage);
+      return;
     }
+  }
+
+  private flowKey(userId: string, flowStage: string): string {
+    return `${userId}::${flowStage}`;
   }
 
   private getCurrentUserId(): string | null {
@@ -124,34 +162,15 @@ export class FeedbackPromptService {
     }
   }
 
-  private submittedKey(userId: string): string {
-    return `feedback_submitted_user_${userId}`;
+  private submittedKey(userId: string, flowStage: string): string {
+    return `feedback_submitted_user_${userId}_flow_${encodeURIComponent(flowStage)}`;
   }
 
-  private isLocallySubmitted(userId: string): boolean {
-    return localStorage.getItem(this.submittedKey(userId)) === 'true';
-  }
-
-  private promptedKey(userId: string | null): string {
-    return userId ? `feedback_prompted_stages_${userId}` : 'feedback_prompted_stages_guest';
-  }
-
-  private wasPrompted(flowStage: string, userId: string | null): boolean {
+  private isLocallySubmitted(userId: string, flowStage: string): boolean {
     try {
-      const stages = JSON.parse(sessionStorage.getItem(this.promptedKey(userId)) || '[]');
-      return Array.isArray(stages) && stages.includes(flowStage);
-    } catch { return false; }
-  }
-
-  private markPrompted(flowStage: string, userId: string | null): void {
-    try {
-      const key = this.promptedKey(userId);
-      const stages = JSON.parse(sessionStorage.getItem(key) || '[]');
-      const next = Array.isArray(stages) ? stages : [];
-      if (!next.includes(flowStage)) next.push(flowStage);
-      sessionStorage.setItem(key, JSON.stringify(next));
+      return localStorage.getItem(this.submittedKey(userId, flowStage)) === 'true';
     } catch {
-      // Feedback is optional; unavailable browser storage must not interrupt the user.
+      return false;
     }
   }
 }
