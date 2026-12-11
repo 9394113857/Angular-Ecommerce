@@ -48,6 +48,7 @@ describe('HeaderComponent', () => {
   });
 
   it('shows a second user Logout button after Cart and uses the existing logout action', () => {
+    fixture.detectChanges();
     component.menuType = 'user';
     fixture.detectChanges();
 
