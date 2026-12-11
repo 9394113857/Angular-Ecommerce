@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { Router } from '@angular/router';
 import {
   DependencyHealth,
   ReadinessState,
@@ -20,7 +21,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private readinessSubscription?: Subscription;
 
-  constructor(private readiness: SystemReadinessService) {}
+  constructor(private readiness: SystemReadinessService, public router: Router) {}
 
   ngOnInit(): void {
     this.readinessSubscription = this.readiness.state$.subscribe(
@@ -41,6 +42,11 @@ export class AppComponent implements OnInit, OnDestroy {
 
   retryReadiness(): void {
     this.readiness.retryNow();
+  }
+
+  get isHomepage(): boolean {
+    const path = this.router.url.split('?')[0].split('#')[0];
+    return path === '/' || path === '';
   }
 
   get unavailableCount(): number {
