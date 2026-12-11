@@ -6,7 +6,7 @@ export type FeedbackChannel = 'website' | 'chatbot';
 
 export interface FeedbackSubmissionStatus {
   success: boolean;
-  data: { user_id: number; has_submitted: boolean };
+  data: { user_id: number; flow_stage?: string; has_submitted: boolean };
 }
 
 export interface FeedbackSubmissionPayload {
@@ -29,8 +29,10 @@ export class FeedbackService {
 
   constructor(private http: HttpClient) {}
 
-  getMyFeedbackStatus(): Observable<FeedbackSubmissionStatus> {
-    return this.http.get<FeedbackSubmissionStatus>(`${this.API_URL}/status`);
+  getMyFeedbackStatus(flowStage: string): Observable<FeedbackSubmissionStatus> {
+    return this.http.get<FeedbackSubmissionStatus>(
+      `${this.API_URL}/status?flow_stage=${encodeURIComponent(flowStage)}`
+    );
   }
 
   submitFeedback(payload: FeedbackSubmissionPayload): Observable<unknown> {
