@@ -73,7 +73,7 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
   }
 
   skipFeedback(): void {
-    this.feedbackPrompt.dismissPrompt();
+    this.feedbackPrompt.dismissPrompt(this.flowStage);
     this.isOpen = false;
     this.rating = null;
     this.comments = '';
