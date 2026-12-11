@@ -301,9 +301,10 @@ export class ChatWidgetComponent {
         if (/cancelled successfully/.test(responseText)) {
           this.feedbackPrompt.requestPrompt('chatbot', 'order_cancelled');
         }
-        const trackingRequest = /\b(track|tracking|where is my order|parcel)\b/i.test(message);
-        const trackingFailed = /not found|couldn’t|could not|unable|no orders|no order|not available/i.test(responseText);
-        if (trackingRequest && !trackingFailed && !assistantMessage.showLoginButton) {
+        const trackingRequest = /\b(track|tracking|where is my order|parcel|package|shipment)\b/i.test(message);
+        const trackingSucceeded = /shipped|dispatched|out for delivery|delivered|in transit|tracking details|current location|expected delivery|order status|being processed/i.test(responseText);
+        const trackingFailed = /not found|couldn['’]t|could not|unable|no orders|no order|not available|no tracking|reliable reference/i.test(responseText);
+        if (trackingRequest && trackingSucceeded && !trackingFailed && !assistantMessage.showLoginButton) {
           this.feedbackPrompt.requestPrompt('chatbot', 'order_tracking_completed');
         }
 
