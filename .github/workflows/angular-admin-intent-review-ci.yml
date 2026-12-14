@@ -4,6 +4,9 @@ on:
   pull_request:
     branches:
       - main
+  push:
+    branches:
+      - feature/admin-intent-review-dashboard
     paths:
       - "src/app/admin/**"
       - "src/app/services/admin-intent-review.service.ts"
