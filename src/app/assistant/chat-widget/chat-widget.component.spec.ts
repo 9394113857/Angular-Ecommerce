@@ -52,7 +52,7 @@ describe('ChatWidgetComponent', () => {
     authService = jasmine.createSpyObj<AuthenticationService>(
       'AuthenticationService',
       ['loginUser', 'storeAuthSession', 'logout', 'clearAuthSession'],
-      { authState$: new BehaviorSubject<'default' | 'user' | 'seller'>('default') }
+      { authState$: new BehaviorSubject<'default' | 'user' | 'seller' | 'admin'>('default') }
     );
     feedbackPrompt = jasmine.createSpyObj<FeedbackPromptService>(
       'FeedbackPromptService', ['requestPrompt']

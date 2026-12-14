@@ -6,6 +6,8 @@
     "src/app/feedback/**/*.spec.ts",
     "src/app/services/system-readiness.service.spec.ts",
     "src/app/app.component.spec.ts",
+    "src/app/admin/admin-home.component.spec.ts",
+    "src/app/services/admin-intent-review.service.spec.ts",
     "src/**/*.d.ts"
   ]
 }

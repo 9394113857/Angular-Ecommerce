@@ -1,0 +1,83 @@
+name: Angular Admin Intent Review CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - feature/admin-intent-review-dashboard
+    paths:
+      - "src/app/admin/**"
+      - "src/app/services/admin-intent-review.service.ts"
+      - "src/app/services/admin-intent-review.service.spec.ts"
+      - "src/app/app.module.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/angular-admin-intent-review-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  admin-intent-review:
+    name: Test admin review dashboard and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Configure headless Chrome
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          cat > "$RUNNER_TEMP/chrome-headless" <<'EOF'
+          #!/bin/sh
+          exec "$CHROME_PATH" --no-sandbox --disable-dev-shm-usage --disable-gpu "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/chrome-headless"
+          echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
+          echo "CHROME_BIN=$RUNNER_TEMP/chrome-headless" >> "$GITHUB_ENV"
+
+      - name: Run admin review service and component tests
+        shell: bash
+        run: |
+          set +e
+          npx ng test --watch=false --browsers=ChromeHeadless --configuration=chatbot \
+            --include=src/app/admin/admin-home.component.spec.ts \
+            --include=src/app/services/admin-intent-review.service.spec.ts \
+            2>&1 | tee "$RUNNER_TEMP/admin-intent-review-test.log"
+          test_status=${PIPESTATUS[0]}
+
+          if [ "$test_status" -eq 0 ]; then
+            exit 0
+          fi
+
+          # Match the existing Angular CI workaround for Karma 6.4 teardown.
+          # Only accept a nonzero exit when every selected test passed and
+          # the sole reported failure is the known server-close teardown.
+          if grep -Eq 'TOTAL: [0-9]+ SUCCESS$' "$RUNNER_TEMP/admin-intent-review-test.log" && grep -Fq 'Error: Server is not running.' "$RUNNER_TEMP/admin-intent-review-test.log"; then
+            echo "::warning::All admin intent review tests passed; ignoring Karma's post-test server teardown error."
+            exit 0
+          fi
+
+          exit "$test_status"
+
+      - name: Build production bundle
+        run: npm run build:prod
