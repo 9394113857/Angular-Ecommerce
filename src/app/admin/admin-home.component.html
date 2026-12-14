@@ -1,14 +1,19 @@
 <main class="admin-workspace">
-  <section>
-    <p class="admin-eyebrow">E-COMM ADMINISTRATION</p>
-    <h1>Admin Workspace</h1>
-    <p class="admin-description">
-      Your administrator session is active. This protected workspace is the
-      foundation for the upcoming intent-review and feedback-management tools.
-    </p>
-    <div class="admin-status" role="status">
-      <strong>Admin access verified by the application session.</strong>
-      <span>The review dashboard will be introduced in the next implementation PR.</span>
-    </div>
-  </section>
+<section class="admin-heading"><div><p class="admin-eyebrow">E-COMM ADMINISTRATION</p><h1>Intent Review Dashboard</h1><p class="admin-description">Review assistant predictions and confirm the correct intent. Only saved human reviews can become eligible for the ML training pipeline.</p></div><div class="admin-total" aria-live="polite"><strong>{{total}}</strong><span>{{status}} records</span></div></section>
+<section class="review-panel" aria-label="Assistant intent review queue">
+<div class="review-toolbar"><div><h2>Training examples</h2><p>Choose the correct intent from the backend's supported catalogue.</p></div><label class="filter-control"><span>Queue</span><select [ngModel]="status" (ngModelChange)="changeStatus($event)"><option value="pending">Pending review</option><option value="reviewed">Reviewed history</option><option value="all">All records</option></select></label></div>
+<p *ngIf="loadingIntents||loadingQueue" class="state-message" role="status">Loading review workspace…</p>
+<p *ngIf="errorMessage" class="state-message error-message" role="alert">{{errorMessage}} <button type="button" class="text-button" (click)="loadDashboard()">Retry</button></p>
+<p *ngIf="successMessage" class="state-message success-message" role="status">{{successMessage}}</p>
+<div *ngIf="!loadingIntents&&!loadingQueue&&!errorMessage&&records.length===0" class="empty-state"><strong>No {{status}} records found.</strong><span>New assistant training examples will appear here when available.</span></div>
+<article class="review-record" *ngFor="let record of records;trackBy:trackByRecordId">
+<div class="record-topline"><span class="record-id">Record #{{record.id}}</span><span class="record-status" [class.reviewed]="!!record.actual_intent">{{record.actual_intent?'Reviewed':'Pending'}}</span></div>
+<blockquote>{{record.user_message}}</blockquote>
+<div class="prediction-grid"><div><span class="field-label">Predicted intent</span><strong>{{record.predicted_intent}}</strong></div><div><span class="field-label">Confidence</span><strong>{{record.confidence_score===null?'—':(record.confidence_score*100|number:'1.0-1')+'%'}}</strong></div><div><span class="field-label">Model version</span><strong>{{record.model_version||'—'}}</strong></div><div><span class="field-label">Received</span><strong>{{record.created_at?(record.created_at|date:'medium'):'—'}}</strong></div></div>
+<div class="review-action" *ngIf="!record.actual_intent"><label [for]="'intent-'+record.id">Confirmed intent</label><select [id]="'intent-'+record.id" [(ngModel)]="selectedIntents[record.id]"><option value="">Select the correct intent</option><option *ngFor="let intent of intents" [value]="intent">{{intent}}</option></select><button type="button" [disabled]="!selectedIntents[record.id]||submittingId!==null" (click)="submitReview(record)">{{submittingId===record.id?'Saving…':'Save review'}}</button></div>
+<div class="audit-details" *ngIf="record.actual_intent"><span><b>Confirmed:</b> {{record.actual_intent}}</span><span><b>Reviewer ID:</b> {{record.reviewer_user_id??'—'}}</span><span><b>Reviewed:</b> {{record.reviewed_at?(record.reviewed_at|date:'medium'):'—'}}</span></div>
+</article>
+<footer class="pagination" *ngIf="total>pageSize"><span>Page {{currentPage}} of {{totalPages}}</span><div><button type="button" (click)="previousPage()" [disabled]="offset===0||loadingQueue">Previous</button><button type="button" (click)="nextPage()" [disabled]="offset+pageSize>=total||loadingQueue">Next</button></div></footer>
+</section>
+<p class="admin-footnote">Reviews are written to Assistant-Service with the authenticated administrator ID and timestamp. The browser cannot approve or alter ML training eligibility.</p>
 </main>

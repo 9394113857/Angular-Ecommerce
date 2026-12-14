@@ -1,0 +1,20 @@
+import {ComponentFixture,TestBed} from '@angular/core/testing';
+import {FormsModule} from '@angular/forms';
+import {of,throwError} from 'rxjs';
+import {AdminHomeComponent} from './admin-home.component';
+import {AdminIntentReviewService} from '../services/admin-intent-review.service';
+describe('AdminHomeComponent',()=>{
+ let fixture:ComponentFixture<AdminHomeComponent>;let component:AdminHomeComponent;let api:jasmine.SpyObj<AdminIntentReviewService>;
+ beforeEach(async()=>{
+  api=jasmine.createSpyObj('AdminIntentReviewService',['getSupportedIntents','getReviewQueue','submitReview']);
+  api.getSupportedIntents.and.returnValue(of({intents:['greeting','show_orders'],total:2}));
+  api.getReviewQueue.and.returnValue(of({items:[{id:7,user_message:'Show my orders',predicted_intent:'show_orders',confidence_score:.82,actual_intent:null,model_version:'test-model',created_at:null,reviewer_user_id:null,reviewed_at:null}],total:1,limit:20,offset:0,status:'pending'}));
+  api.submitReview.and.returnValue(of({}));
+  await TestBed.configureTestingModule({declarations:[AdminHomeComponent],imports:[FormsModule],providers:[{provide:AdminIntentReviewService,useValue:api}]}).compileComponents();
+  fixture=TestBed.createComponent(AdminHomeComponent);component=fixture.componentInstance;
+ });
+ it('loads the catalogue and pending queue',()=>{fixture.detectChanges();expect(api.getSupportedIntents).toHaveBeenCalled();expect(api.getReviewQueue).toHaveBeenCalledWith('pending',20,0);expect(component.selectedIntents[7]).toBe('show_orders');});
+ it('submits a human review and reloads the queue',()=>{fixture.detectChanges();component.submitReview(component.records[0]);expect(api.submitReview).toHaveBeenCalledWith(7,'show_orders');expect(api.getReviewQueue).toHaveBeenCalledTimes(2);});
+ it('rejects a value outside the trusted catalogue in the UI',()=>{fixture.detectChanges();component.selectedIntents[7]='untrusted_intent';component.submitReview(component.records[0]);expect(api.submitReview).not.toHaveBeenCalled();});
+ it('reports a catalogue service failure',()=>{api.getSupportedIntents.and.returnValue(throwError(()=>({status:503})));fixture.detectChanges();expect(component.errorMessage).toContain('trusted intent catalogue');expect(api.getReviewQueue).not.toHaveBeenCalled();});
+});
