@@ -26,6 +26,7 @@ import { OrderDetailsComponent } from './order-details/order-details.component';
 import { UnauthorizedComponent } from './unauthorized/unauthorized.component';
 import { LoadingComponent } from './loading/loading.component';
 import { PageNotFoundComponent } from './page-not-found/page-not-found.component';
+import { AdminHomeComponent } from './admin/admin-home.component';
 
 /* ICONS */
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
@@ -59,7 +60,8 @@ import { FeedbackPromptComponent } from './feedback/feedback-prompt.component';
     PageNotFoundComponent,
     ChatWidgetComponent,
     FeedbackPromptComponent,
-    AiModelLabComponent
+    AiModelLabComponent,
+    AdminHomeComponent
   ],
   imports: [
     BrowserModule,

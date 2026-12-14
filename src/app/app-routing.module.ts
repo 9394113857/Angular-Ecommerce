@@ -16,6 +16,7 @@ import { PageNotFoundComponent } from './page-not-found/page-not-found.component
 import { AiModelLabComponent } from './ai-model-lab/ai-model-lab.component';
 import { OrdersComponent } from './orders/orders.component';
 import { OrderDetailsComponent } from './order-details/order-details.component';
+import { AdminHomeComponent } from './admin/admin-home.component';
 import { protectRouteGuard } from './protect-route.guard';
 
 const routes: Routes = [
@@ -23,6 +24,9 @@ const routes: Routes = [
   { path: 'auth', component: AuthenticationComponent },
   { path: 'login', component: LoginComponent },
   { path: 'ai-model-lab', component: AiModelLabComponent, canActivate: [protectRouteGuard] },
+
+  // ---------------- ADMIN ----------------
+  { path: 'admin', component: AdminHomeComponent, canActivate: [protectRouteGuard] },
 
   // ---------------- SELLER ----------------
   { path: 'seller-home', component: SellerHomeComponent, canActivate: [protectRouteGuard] },

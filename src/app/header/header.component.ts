@@ -14,7 +14,7 @@ import { catchError, debounceTime, distinctUntilChanged, switchMap, takeUntil } 
   styleUrls: ['./header.component.css']
 })
 export class HeaderComponent implements OnInit, OnDestroy {
-  menuType: 'default' | 'seller' | 'user' = 'default';
+  menuType: 'default' | 'seller' | 'user' | 'admin' = 'default';
   cartItems = 0;
   searchResult: Product[] = [];
   suggestionCategories: string[] = [];
@@ -146,6 +146,10 @@ export class HeaderComponent implements OnInit, OnDestroy {
   }
 
   userLogout(): void {
+    this.authService.logout();
+  }
+
+  adminLogout(): void {
     this.authService.logout();
   }
 

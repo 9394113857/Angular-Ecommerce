@@ -5,7 +5,7 @@ import { BehaviorSubject } from 'rxjs';
 import { timeout } from 'rxjs/operators';
 import { Login, SignUp } from 'src/data.type';
 
-export type AuthRole = 'default' | 'user' | 'seller';
+export type AuthRole = 'default' | 'user' | 'seller' | 'admin';
 
 @Injectable({
   providedIn: 'root'
@@ -31,6 +31,7 @@ export class AuthenticationService {
     'refresh_token',
     'sellerLoggedIn',
     'userLoggedIn',
+    'adminLoggedIn',
     'user'
   ];
 
@@ -57,11 +58,14 @@ export class AuthenticationService {
 
   private syncAuthStateFromStorage(): void {
     const token = localStorage.getItem('token');
+    const admin = localStorage.getItem('adminLoggedIn');
     const seller = localStorage.getItem('sellerLoggedIn');
     const user = localStorage.getItem('userLoggedIn');
 
-    if (!token || (!seller && !user)) {
+    if (!token || (!admin && !seller && !user)) {
       this.authState$.next('default');
+    } else if (admin) {
+      this.authState$.next('admin');
     } else if (seller) {
       this.authState$.next('seller');
     } else {
@@ -82,18 +86,28 @@ export class AuthenticationService {
       localStorage.removeItem('refresh_token');
     }
 
-    const role: 'user' | 'seller' =
-      response.role === 'seller' ? 'seller' : 'user';
+    const role: 'user' | 'seller' | 'admin' =
+      response.role === 'admin'
+        ? 'admin'
+        : response.role === 'seller'
+          ? 'seller'
+          : 'user';
 
-    if (role === 'seller') {
+    // Keep role markers mutually exclusive so a previous account type
+    // cannot accidentally survive a subsequent login in the same browser.
+    localStorage.removeItem('adminLoggedIn');
+    localStorage.removeItem('sellerLoggedIn');
+    localStorage.removeItem('userLoggedIn');
+
+    if (role === 'admin') {
+      localStorage.setItem('adminLoggedIn', String(response.userId ?? true));
+    } else if (role === 'seller') {
       localStorage.setItem('sellerLoggedIn', String(response.userId));
-      localStorage.removeItem('userLoggedIn');
     } else {
       localStorage.setItem(
         'userLoggedIn',
         JSON.stringify({ id: response.userId })
       );
-      localStorage.removeItem('sellerLoggedIn');
     }
 
     this.authState$.next(role);
@@ -124,7 +138,7 @@ export class AuthenticationService {
     return this.http.post<any>(`${this.baseUrl}/login`, data);
   }
 
-  setAuthState(role: 'user' | 'seller'): void {
+  setAuthState(role: Exclude<AuthRole, 'default'>): void {
     this.authState$.next(role);
   }
 

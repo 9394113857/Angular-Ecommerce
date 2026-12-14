@@ -109,6 +109,11 @@
           <button type="button" class="header-logout-button" (click)="userLogout()">Logout</button>
         </li>
       </ul>
+
+      <ul class="menu adminMenu" *ngSwitchCase="'admin'">
+        <li><a routerLink="/admin">Admin Workspace</a></li>
+        <li><a (click)="adminLogout()">Logout</a></li>
+      </ul>
     </div>
   </div>
 </div>
