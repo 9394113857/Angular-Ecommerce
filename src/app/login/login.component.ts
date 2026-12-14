@@ -52,7 +52,9 @@ export class LoginComponent implements OnInit {
           metadata: { role: res.role }
         });
 
-        if (res.role === 'seller') {
+        if (res.role === 'admin') {
+          this.router.navigate(['/admin']);
+        } else if (res.role === 'seller') {
           this.router.navigate(['/seller-home']);
         } else {
           this.syncLocalCart();
