@@ -21,7 +21,7 @@ export class AdminHomeComponent implements OnInit {
     });
   }
   loadQueue():void {
-    this.loadingQueue=true;this.errorMessage='';this.successMessage='';
+    this.loadingQueue=true;this.errorMessage='';
     this.reviewService.getReviewQueue(this.status,this.pageSize,this.offset).subscribe({
       next:r=>{
         this.records=r.items||[];this.total=r.total||0;
@@ -33,7 +33,7 @@ export class AdminHomeComponent implements OnInit {
       error:e=>{this.loadingQueue=false;this.errorMessage=this.errorText(e,'Could not load the review queue. Please try again.');}
     });
   }
-  changeStatus(status:ReviewQueueStatus):void {if(this.status===status)return;this.status=status;this.offset=0;this.loadQueue();}
+  changeStatus(status:ReviewQueueStatus):void {if(this.status===status)return;this.status=status;this.offset=0;this.successMessage='';this.loadQueue();}
   previousPage():void {if(this.offset===0||this.loadingQueue)return;this.offset=Math.max(0,this.offset-this.pageSize);this.loadQueue();}
   nextPage():void {if(this.offset+this.pageSize>=this.total||this.loadingQueue)return;this.offset+=this.pageSize;this.loadQueue();}
   submitReview(record:ReviewIntentRecord):void {
