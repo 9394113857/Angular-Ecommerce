@@ -1,7 +1,31 @@
 <main class="admin-workspace">
 <section class="admin-heading"><div><p class="admin-eyebrow">E-COMM ADMINISTRATION</p><h1>Intent Review Dashboard</h1><p class="admin-description">Review assistant predictions and confirm the correct intent. Only saved human reviews can become eligible for the ML training pipeline.</p></div><div class="admin-total" aria-live="polite"><strong>{{total}}</strong><span>{{status}} records</span></div></section>
+<section class="readiness-panel" aria-label="ML training readiness">
+<div class="readiness-heading"><div><h2>ML Training Readiness</h2><p>All registered intent classes and their human-reviewed training progress.</p></div><button type="button" class="refresh-button" (click)="loadReadiness()" [disabled]="readinessLoading">{{readinessLoading?'Refreshing…':'Refresh counts'}}</button></div>
+<p *ngIf="readinessError" class="state-message error-message" role="alert">{{readinessError}} <button type="button" class="text-button" (click)="loadReadiness()">Retry</button></p>
+<p *ngIf="readinessLoading&&!readiness" class="state-message" role="status">Loading training readiness…</p>
+<ng-container *ngIf="readiness as report">
+<div class="readiness-summary">
+<div class="readiness-stat"><strong>{{report.registered_intent_classes}}</strong><span>Registered intents</span></div>
+<div class="readiness-stat"><strong>{{report.eligible_intent_classes}}</strong><span>Eligible classes</span></div>
+<div class="readiness-stat"><strong>{{report.total_pending_review_records}}</strong><span>Pending reviews</span></div>
+<div class="readiness-stat"><strong>{{report.total_reviewed_unique_examples}}</strong><span>Unique verified examples</span></div>
+</div>
+<div class="readiness-status" [class.ready]="report.minimum_class_requirements_met"><strong>{{report.minimum_class_requirements_met?'Minimum class requirements met':'More reviewed examples needed'}}</strong><span>{{report.eligible_intent_classes}} of {{report.minimum_eligible_classes}} required eligible classes · {{report.minimum_examples_per_intent}} unique verified examples per class</span></div>
+<div class="readiness-table-wrap"><table class="readiness-table">
+<thead><tr><th>Intent class</th><th>Human-verified</th><th>Pending review</th><th>Still needed</th><th>Progress / status</th></tr></thead>
+<tbody><tr *ngFor="let item of report.classes;trackBy:trackByIntent">
+<td class="intent-name">{{item.intent}}</td><td>{{item.reviewed_unique_examples}} / {{item.minimum_required}} <small *ngIf="item.reviewed_records>item.reviewed_unique_examples">({{item.reviewed_records}} reviewed records)</small></td><td>{{item.pending_review_records}}</td><td>{{item.additional_examples_needed}}</td>
+<td><div class="class-progress"><div class="progress-track"><span [style.width.%]="progressPercent(item)" [class.complete]="item.status==='eligible'"></span></div><b [class.eligible-text]="item.status==='eligible'">{{item.status==='eligible'?'Eligible':item.status==='not_started'?'Not started':'Needs examples'}}</b></div></td>
+</tr></tbody></table></div>
+<p class="readiness-note">Training counts use unique, audit-complete human-reviewed messages. Duplicate messages count once; conflicting labels are excluded just as they are in the ML pipeline. Pending counts are suggestions based on the model's predicted intent and do not count toward training.</p>
+</ng-container>
+</section>
 <section class="review-panel" aria-label="Assistant intent review queue">
-<div class="review-toolbar"><div><h2>Training examples</h2><p>Choose the correct intent from the backend's supported catalogue.</p></div><label class="filter-control"><span>Queue</span><select [ngModel]="status" (ngModelChange)="changeStatus($event)"><option value="pending">Pending review</option><option value="reviewed">Reviewed history</option><option value="all">All records</option></select></label></div>
+<div class="review-toolbar"><div><h2>Training examples</h2><p>Choose the correct intent from the backend's supported catalogue.</p></div><div class="queue-filters">
+<label class="filter-control"><span>Queue</span><select [ngModel]="status" (ngModelChange)="changeStatus($event)"><option value="pending">Pending review</option><option value="reviewed">Reviewed history</option><option value="all">All records</option></select></label>
+<label class="filter-control"><span>Intent class</span><select [ngModel]="selectedIntentFilter" (ngModelChange)="changeIntentFilter($event)"><option value="">All intents</option><option *ngFor="let intent of intents" [value]="intent">{{intent}}</option></select></label>
+</div></div>
 <p *ngIf="loadingIntents||loadingQueue" class="state-message" role="status">Loading review workspace…</p>
 <p *ngIf="errorMessage" class="state-message error-message" role="alert">{{errorMessage}} <button type="button" class="text-button" (click)="loadDashboard()">Retry</button></p>
 <p *ngIf="successMessage" class="state-message success-message" role="status">{{successMessage}}</p>
