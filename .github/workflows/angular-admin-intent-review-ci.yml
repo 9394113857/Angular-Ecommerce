@@ -66,9 +66,16 @@ jobs:
             exit 0
           fi
 
-          # Karma 6.4 may report a server-close error after all selected tests pass.
-          # Ignore only this exact teardown case; real test failures remain blocking.
-          if grep -Eq 'TOTAL: [0-9]+ SUCCESS
+          # Match the existing Angular CI workaround for Karma 6.4 teardown.
+          # Only accept a nonzero exit when every selected test passed and
+          # the sole reported failure is the known server-close teardown.
+          if grep -Eq 'TOTAL: [0-9]+ SUCCESS$' "$RUNNER_TEMP/admin-intent-review-test.log" && grep -Fq 'Error: Server is not running.' "$RUNNER_TEMP/admin-intent-review-test.log"; then
+            echo "::warning::All admin intent review tests passed; ignoring Karma's post-test server teardown error."
+            exit 0
+          fi
+
+          exit "$test_status"
+
       - name: Build production bundle
         run: npm run build:prod
  "$RUNNER_TEMP/admin-intent-review-test.log" && grep -Fq 'Error: Server is not running.' "$RUNNER_TEMP/admin-intent-review-test.log"; then
