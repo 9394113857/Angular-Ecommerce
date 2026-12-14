@@ -1,0 +1,62 @@
+name: Angular Admin Intent Review CI
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/app/admin/**"
+      - "src/app/services/admin-intent-review.service.ts"
+      - "src/app/services/admin-intent-review.service.spec.ts"
+      - "src/app/app.module.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/angular-admin-intent-review-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  admin-intent-review:
+    name: Test admin review dashboard and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Configure headless Chrome
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          cat > "$RUNNER_TEMP/chrome-headless" <<'EOF'
+          #!/bin/sh
+          exec "$CHROME_PATH" --no-sandbox --disable-dev-shm-usage --disable-gpu "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/chrome-headless"
+          echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
+          echo "CHROME_BIN=$RUNNER_TEMP/chrome-headless" >> "$GITHUB_ENV"
+
+      - name: Run admin review service and component tests
+        run: |
+          npx ng test --watch=false --browsers=ChromeHeadless --configuration=chatbot \
+            --include=src/app/admin/admin-home.component.spec.ts \
+            --include=src/app/services/admin-intent-review.service.spec.ts
+
+      - name: Build production bundle
+        run: npm run build:prod
