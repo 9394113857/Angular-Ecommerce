@@ -49,6 +49,10 @@ export class AppComponent implements OnInit, OnDestroy {
     return path === '/' || path === '';
   }
 
+  get feedbackServiceHealthUrl(): string | null {
+    return this.dependencies.find(item => item.id === 'feedback')?.healthUrl ?? null;
+  }
+
   get unavailableCount(): number {
     return this.dependencies.filter(item => item.required !== false && item.state === 'down').length;
   }
