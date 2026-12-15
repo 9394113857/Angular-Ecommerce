@@ -68,6 +68,7 @@ describe('SystemReadinessService', () => {
     expect(latestState.ready).toBeTrue();
     expect(latestState.dependencies.length).toBe(7);
     expect(latestState.dependencies.every((item: any) => item.state === 'up')).toBeTrue();
+    expect(latestState.dependencies.find((item: any) => item.id === 'feedback').healthUrl).toBe('https://backend-feedback-service-gnfv.onrender.com/health');
     discardPeriodicTasks();
   }));
 
