@@ -5,7 +5,7 @@
     "changeOrigin": true
   },
   "/feedback-api": {
-    "target": "https://backend-feedback-service-o6jo.onrender.com",
+    "target": "https://backend-feedback-service-gnfv.onrender.com",
     "secure": true,
     "changeOrigin": true,
     "pathRewrite": {
