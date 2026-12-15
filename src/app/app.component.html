@@ -68,6 +68,9 @@
       [disabled]="checkingServices">
       {{ checkingServices ? 'Checking services…' : 'Check again now' }}
     </button>
+    <small *ngIf="feedbackServiceHealthUrl">
+      Feedback health endpoint: {{ feedbackServiceHealthUrl }}
+    </small>
     <small *ngIf="lastCheckedAt">
       Last checked: {{ lastCheckedAt | date:'mediumTime' }}
     </small>
