@@ -41,6 +41,20 @@ describe('SystemReadinessService', () => {
           status: 503,
           statusText: 'Service Unavailable'
         });
+      } else if (request.request.url === '/feedback-api/health' && feedbackStatus === 503) {
+        request.flush({
+          success: false,
+          service: 'backend-feedback-service',
+          status: 'degraded',
+          checks: {
+            database: { status: 'connected' },
+            alembic: {
+              status: 'pending',
+              current_revision: '20261208_0001',
+              expected_revision: '20261211_0003'
+            }
+          }
+        }, { status: 503, statusText: 'Service Unavailable' });
       } else if (request.request.url === '/feedback-api/health' && feedbackStatus !== 200) {
         request.flush('Feedback temporarily unavailable', {
           status: feedbackStatus,
@@ -50,6 +64,16 @@ describe('SystemReadinessService', () => {
         request.flush('Authentication required', {
           status: 401,
           statusText: 'Unauthorized'
+        });
+      } else if (request.request.url === '/feedback-api/health') {
+        request.flush({
+          success: true,
+          service: 'backend-feedback-service',
+          status: 'healthy',
+          checks: {
+            database: { status: 'connected' },
+            alembic: { status: 'up_to_date' }
+          }
         });
       } else {
         request.flush('healthy');
@@ -112,8 +136,8 @@ describe('SystemReadinessService', () => {
     expect(latestState.dependencies.find((item: any) => item.id === 'feedback').state).toBe('checking');
 
     feedbackRequest!.flush('Feedback unavailable', {
-      status: 503,
-      statusText: 'Service Unavailable'
+      status: 502,
+      statusText: 'Bad Gateway'
     });
     expect(latestState.ready).toBeTrue();
     expect(latestState.dependencies.find((item: any) => item.id === 'feedback').state).toBe('down');
@@ -130,8 +154,11 @@ describe('SystemReadinessService', () => {
 
     expect(latestState.ready).toBeTrue();
     expect(latestState.dependencies.length).toBe(7);
-    expect(latestState.dependencies.find((item: any) => item.id === 'feedback').state).toBe('down');
-    expect(latestState.dependencies.find((item: any) => item.id === 'feedback').required).toBeFalse();
+    const feedback = latestState.dependencies.find((item: any) => item.id === 'feedback');
+    expect(feedback.state).toBe('up');
+    expect(feedback.healthWarning).toContain('20261208_0001');
+    expect(feedback.healthWarning).toContain('20261211_0003');
+    expect(feedback.required).toBeFalse();
     discardPeriodicTasks();
   }));
 });

@@ -14,6 +14,7 @@ export interface DependencyHealth {
   state: DependencyState;
   required?: boolean;
   expectedStatuses?: number[];
+  healthWarning?: string;
 }
 
 export interface ReadinessState {
@@ -114,13 +115,61 @@ export class SystemReadinessService {
   }
 
   private checkDependency(dependency: Omit<DependencyHealth, 'state'>) {
+    if (dependency.id === 'feedback') {
+      return this.http.get<{
+        service?: string;
+        status?: string;
+        checks?: {
+          database?: { status?: string };
+          alembic?: {
+            status?: string;
+            current_revision?: string | null;
+            expected_revision?: string | null;
+          };
+        };
+      }>(dependency.url).pipe(
+        timeout(this.requestTimeoutMs),
+        map(payload => ({
+          available: true,
+          healthWarning: payload.status === 'degraded'
+            ? this.feedbackHealthWarning(payload)
+            : undefined
+        })),
+        catchError(error => {
+          const body = error?.error;
+          const databaseConnected = body?.checks?.database?.status === 'connected';
+          if (
+            error?.status === 503 &&
+            body?.service === 'backend-feedback-service' &&
+            body?.status === 'degraded' &&
+            databaseConnected
+          ) {
+            return of({
+              available: true,
+              healthWarning: this.feedbackHealthWarning(body)
+            });
+          }
+          return of({ available: false, healthWarning: undefined });
+        })
+      );
+    }
+
     return this.http.get(dependency.url, { responseType: 'text' }).pipe(
       timeout(this.requestTimeoutMs),
-      map(() => true),
-      catchError(error => of(
-        dependency.expectedStatuses?.includes(error.status) ?? false
-      ))
+      map(() => ({ available: true, healthWarning: undefined })),
+      catchError(error => of({
+        available: dependency.expectedStatuses?.includes(error.status) ?? false,
+        healthWarning: undefined
+      }))
     );
+  }
+
+  private feedbackHealthWarning(payload: any): string {
+    const alembic = payload?.checks?.alembic;
+    if (alembic?.status === 'pending') {
+      return `Migration pending: ${alembic.current_revision || 'unknown'} → ${alembic.expected_revision || 'unknown'}.`;
+    }
+    return 'Service is reachable, but its health check is degraded.';
   }
 
   private checkNow(): void {
@@ -153,7 +202,7 @@ export class SystemReadinessService {
           const requiredStates = new Map(
             requiredDependencies.map((dependency, index) => [
               dependency.id,
-              results[index] ? 'up' as DependencyState : 'down' as DependencyState
+              results[index].available ? 'up' as DependencyState : 'down' as DependencyState
             ])
           );
           const dependencies = this.stateSubject.value.dependencies.map(item => ({
@@ -194,7 +243,11 @@ export class SystemReadinessService {
         const current = this.stateSubject.value;
         const dependencies = current.dependencies.map(item =>
           item.id === dependency.id
-            ? { ...item, state: result ? 'up' as DependencyState : 'down' as DependencyState }
+            ? {
+                ...item,
+                state: result.available ? 'up' as DependencyState : 'down' as DependencyState,
+                healthWarning: result.healthWarning
+              }
             : item
         );
         this.stateSubject.next({ ...current, dependencies });
