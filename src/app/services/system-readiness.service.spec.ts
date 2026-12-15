@@ -14,7 +14,7 @@ describe('SystemReadinessService', () => {
     'https://backend-ml-events-service-ba9v.onrender.com/',
     'https://backend-ml-recommendation-service-huu6.onrender.com/api/recommendations/0',
     'https://assistant-service-g24j.onrender.com/',
-    '/feedback-api/health'
+    'https://backend-feedback-service-gnfv.onrender.com/health'
   ];
 
   beforeEach(() => {
@@ -41,7 +41,7 @@ describe('SystemReadinessService', () => {
           status: 503,
           statusText: 'Service Unavailable'
         });
-      } else if (request.request.url === '/feedback-api/health' && feedbackStatus !== 200) {
+      } else if (request.request.url === 'https://backend-feedback-service-gnfv.onrender.com/health' && feedbackStatus !== 200) {
         request.flush('Feedback temporarily unavailable', {
           status: feedbackStatus,
           statusText: 'Service Unavailable'
@@ -93,10 +93,10 @@ describe('SystemReadinessService', () => {
 
     const requests = httpMock.match(() => true);
     expect(requests.length).toBe(7);
-    const feedbackRequest = requests.find(request => request.request.url === '/feedback-api/health');
+    const feedbackRequest = requests.find(request => request.request.url === 'https://backend-feedback-service-gnfv.onrender.com/health');
     expect(feedbackRequest).toBeDefined();
 
-    requests.filter(request => request.request.url !== '/feedback-api/health').forEach(request => {
+    requests.filter(request => request.request.url !== 'https://backend-feedback-service-gnfv.onrender.com/health').forEach(request => {
       if (request.request.url.includes('/api/cart/')) {
         request.flush('Authentication required', {
           status: 401,
