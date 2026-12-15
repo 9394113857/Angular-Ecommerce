@@ -76,7 +76,7 @@ export class SystemReadinessService {
     {
       id: 'feedback',
       name: 'Feedback Service',
-      url: '/feedback-api/health',
+      url: 'https://backend-feedback-service-gnfv.onrender.com/health',  // At last keep /
       required: false
     }
   ];
