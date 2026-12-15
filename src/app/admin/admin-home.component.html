@@ -1,5 +1,10 @@
 <main class="admin-workspace">
 <section class="admin-heading"><div><p class="admin-eyebrow">E-COMM ADMINISTRATION</p><h1>Intent Review Dashboard</h1><p class="admin-description">Review assistant predictions and confirm the correct intent. Only saved human reviews can become eligible for the ML training pipeline.</p></div><div class="admin-total" aria-live="polite"><strong>{{total}}</strong><span>{{status}} records</span></div></section>
+<section class="readiness-panel" aria-label="Backend service health">
+<div class="readiness-heading"><div><h2>Backend Service Health</h2><p>Live health checks shared with the storefront gate. Feedback remains optional and does not block shopping.</p></div><button type="button" class="refresh-button" (click)="refreshServiceHealth()">Check services now</button></div>
+<div class="readiness-summary service-health-summary"><div class="readiness-stat" *ngFor="let service of serviceDependencies"><strong [class.service-up]="service.state==='up'" [class.service-down]="service.state==='down'">{{service.state==='up'?'Online':service.state==='down'?'Down':'Checking'}}</strong><span>{{service.name}} <small *ngIf="service.required===false">(optional)</small></span><a *ngIf="service.healthUrl" [href]="service.healthUrl" target="_blank" rel="noopener noreferrer">{{service.healthUrl}}</a></div></div>
+<p class="readiness-note" *ngIf="serviceLastCheckedAt">Last checked: {{serviceLastCheckedAt | date:'medium'}}</p>
+</section>
 <section class="readiness-panel" aria-label="ML training readiness">
 <div class="readiness-heading"><div><h2>ML Training Readiness</h2><p>All registered intent classes and their human-reviewed training progress.</p></div><button type="button" class="refresh-button" (click)="loadReadiness()" [disabled]="readinessLoading">{{readinessLoading?'Refreshing…':'Refresh counts'}}</button></div>
 <p *ngIf="readinessError" class="state-message error-message" role="alert">{{readinessError}} <button type="button" class="text-button" (click)="loadReadiness()">Retry</button></p>
