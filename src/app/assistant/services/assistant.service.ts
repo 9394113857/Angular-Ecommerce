@@ -23,6 +23,7 @@ export interface ChatResponse {
   model_version?: string;
   products?: ChatProductCard[];
   related_products?: ChatProductCard[];
+  conversation_id?: string;
 }
 
 export interface WelcomeAction {
@@ -69,12 +70,12 @@ export class AssistantService {
     );
   }
 
-  sendMessage(message: string): Observable<ChatResponse> {
+  sendMessage(message: string, conversationId?: string): Observable<ChatResponse> {
     // Identity is derived by Assistant-Service from the verified JWT.
     // Never send a hard-coded or browser-derived user ID.
     return this.http.post<ChatResponse>(
       `${this.BASE_URL}/chat`,
-      { message },
+      { message, ...(conversationId ? { conversation_id: conversationId } : {}) },
       { headers: this.getAuthHeaders() }
     );
   }
