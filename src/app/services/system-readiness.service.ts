@@ -10,6 +10,7 @@ export interface DependencyHealth {
   id: string;
   name: string;
   url: string;
+  healthUrl?: string;
   state: DependencyState;
   required?: boolean;
   expectedStatuses?: number[];
@@ -77,6 +78,7 @@ export class SystemReadinessService {
       id: 'feedback',
       name: 'Feedback Service',
       url: '/feedback-api/health',
+      healthUrl: 'https://backend-feedback-service-gnfv.onrender.com/health',
       required: false
     }
   ];
