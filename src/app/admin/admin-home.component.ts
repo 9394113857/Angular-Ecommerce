@@ -1,8 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Title } from '@angular/platform-browser';
 import { AdminIntentReviewService, ReviewIntentRecord, ReviewQueueStatus, TrainingReadinessClass, TrainingReadinessResponse } from '../services/admin-intent-review.service';
+import { DependencyHealth, SystemReadinessService } from '../services/system-readiness.service';
 @Component({selector:'app-admin-home',templateUrl:'./admin-home.component.html',styleUrls:['./admin-home.component.css']})
-export class AdminHomeComponent implements OnInit {
+export class AdminHomeComponent implements OnInit, OnDestroy {
   readonly pageSize=20;
   intents:string[]=[]; records:ReviewIntentRecord[]=[];
   readiness:TrainingReadinessResponse|null=null;
@@ -10,8 +12,19 @@ export class AdminHomeComponent implements OnInit {
   status:ReviewQueueStatus='pending'; total=0; offset=0;
   loadingIntents=false; loadingQueue=false; readinessLoading=false; submittingId:number|null=null;
   errorMessage=''; readinessError=''; successMessage='';
-  constructor(private titleService:Title,private reviewService:AdminIntentReviewService) {}
-  ngOnInit():void { this.titleService.setTitle('E-Comm | Admin Intent Review'); this.loadDashboard(); }
+  serviceDependencies:DependencyHealth[]=[]; serviceLastCheckedAt:Date|null=null;
+  private serviceHealthSubscription?:Subscription;
+  constructor(private titleService:Title,private reviewService:AdminIntentReviewService,private systemReadiness:SystemReadinessService) {}
+  ngOnInit():void {
+    this.titleService.setTitle('E-Comm | Admin Intent Review');
+    this.serviceHealthSubscription=this.systemReadiness.state$.subscribe(state=>{
+      this.serviceDependencies=state.dependencies;
+      this.serviceLastCheckedAt=state.lastCheckedAt;
+    });
+    this.loadDashboard();
+  }
+  ngOnDestroy():void { this.serviceHealthSubscription?.unsubscribe(); }
+  refreshServiceHealth():void { this.systemReadiness.retryNow(); }
   get currentPage():number { return this.total===0?0:Math.floor(this.offset/this.pageSize)+1; }
   get totalPages():number { return Math.ceil(this.total/this.pageSize); }
   loadDashboard():void {
