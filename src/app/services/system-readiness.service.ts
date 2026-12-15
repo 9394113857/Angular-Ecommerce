@@ -242,7 +242,11 @@ export class SystemReadinessService {
         const current = this.stateSubject.value;
         const dependencies = current.dependencies.map(item =>
           item.id === dependency.id
-            ? { ...item, state: result ? 'up' as DependencyState : 'down' as DependencyState }
+            ? {
+                ...item,
+                state: result.available ? 'up' as DependencyState : 'down' as DependencyState,
+                healthWarning: result.healthWarning
+              }
             : item
         );
         this.stateSubject.next({ ...current, dependencies });
