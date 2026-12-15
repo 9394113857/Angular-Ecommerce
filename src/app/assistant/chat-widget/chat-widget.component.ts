@@ -63,6 +63,7 @@ export class ChatWidgetComponent {
   isOpen = false;
   inputMessage = '';
   messages: Message[] = [];
+  private conversationId: string | undefined;
   loading = false;
   welcomeLoading = false;
   isAuthenticated = false;
@@ -145,6 +146,7 @@ export class ChatWidgetComponent {
       this.chatDiscountInput = '';
       this.chatDiscountType = 'percentage';
       this.messages = [];
+      this.conversationId = undefined;
       this.loading = false;
       this.showLoginForm = false;
       this.loginPassword = '';
@@ -288,8 +290,9 @@ export class ChatWidgetComponent {
     this.inputMessage = '';
     this.loading = true;
 
-    this.assistantService.sendMessage(message).subscribe({
+    this.assistantService.sendMessage(message, this.conversationId).subscribe({
       next: (response) => {
+        if (response.conversation_id) this.conversationId = response.conversation_id;
         const assistantMessage = this.createAssistantMessage(
           response.response,
           response.products,
