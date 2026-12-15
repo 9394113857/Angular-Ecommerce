@@ -149,16 +149,17 @@ export class SystemReadinessService {
               healthWarning: this.feedbackHealthWarning(body)
             });
           }
-          return of({ available: false });
+          return of({ available: false, healthWarning: undefined });
         })
       );
     }
 
     return this.http.get(dependency.url, { responseType: 'text' }).pipe(
       timeout(this.requestTimeoutMs),
-      map(() => ({ available: true })),
+      map(() => ({ available: true, healthWarning: undefined })),
       catchError(error => of({
-        available: dependency.expectedStatuses?.includes(error.status) ?? false
+        available: dependency.expectedStatuses?.includes(error.status) ?? false,
+        healthWarning: undefined
       }))
     );
   }
