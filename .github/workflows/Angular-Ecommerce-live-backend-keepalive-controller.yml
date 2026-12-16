@@ -1,10 +1,11 @@
+```yaml
 name: 🔁 Angular Ecommerce ||| Live Backend Keep Alive Controller
 
 on:
   workflow_dispatch:
     inputs:
       duration_minutes:
-        description: "⏱️ How many minutes should all 6 backends stay active?"
+        description: "⏱️ How many minutes should all 7 backends stay active? (1–350)"
         required: true
         type: number
         default: 30
@@ -18,15 +19,17 @@ concurrency:
 
 jobs:
   keep-alive:
-    name: 🌈 Live 6 Backend Keep-Alive Controller
+    name: 🌈 Live 7 Backend Keep-Alive Controller
     runs-on: ubuntu-latest
-    timeout-minutes: 365
+    timeout-minutes: 360
 
     steps:
       - name: 🚀 Start Live Backend Monitoring Dashboard
         shell: bash
         env:
           DURATION_MINUTES: ${{ inputs.duration_minutes }}
+          ACTIVATED_BY: ${{ github.actor }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           set -uo pipefail
 
@@ -59,22 +62,31 @@ jobs:
           # ----------------------------------------------------------
 
           if ! [[ "$DURATION_MINUTES" =~ ^[0-9]+$ ]] ||
-             (( DURATION_MINUTES < 1 || DURATION_MINUTES > 360 )); then
-            echo "ERROR: Duration must be between 1 and 360 minutes."
+             (( 10#$DURATION_MINUTES < 1 || 10#$DURATION_MINUTES > 350 )); then
+            echo "❌ ERROR: Duration must be between 1 and 350 minutes."
             exit 1
           fi
 
+          DURATION_MINUTES=$((10#$DURATION_MINUTES))
+
           INTERVAL=300
+          REFRESH_INTERVAL=30
+          MAX_CURL_TIMEOUT=240
+
           DURATION=$((DURATION_MINUTES * 60))
 
           START=$(date +%s)
           DEADLINE=$((START + DURATION))
 
+          # Ceiling division: one immediate round, then every 5 minutes.
+          TOTAL_ROUNDS=$(((DURATION + INTERVAL - 1) / INTERVAL))
+
           ROUND=0
           SUCCESS=0
           FAILED=0
+          REQUESTS_STARTED=0
 
-          TOTAL_SERVICES=6
+          TOTAL_SERVICES=7
 
           SERVICES=(
             "AUTH"
@@ -83,6 +95,7 @@ jobs:
             "ML EVENTS"
             "ML RECOMMENDATIONS"
             "ASSISTANT"
+            "FEEDBACK"
           )
 
           URLS=(
@@ -92,9 +105,11 @@ jobs:
             "https://backend-ml-events-service-ba9v.onrender.com"
             "https://backend-ml-recommendation-service-huu6.onrender.com"
             "https://assistant-service-g24j.onrender.com/"
+            "https://backend-feedback-service-gnfv.onrender.com/"
           )
 
           STATUS=(
+            "WAITING"
             "WAITING"
             "WAITING"
             "WAITING"
@@ -110,10 +125,11 @@ jobs:
             "NOT CHECKED"
             "NOT CHECKED"
             "NOT CHECKED"
+            "NOT CHECKED"
           )
 
           HTTP_CODES=(
-            "---" "---" "---" "---" "---" "---"
+            "---" "---" "---" "---" "---" "---" "---"
           )
 
           RESULT_DIR=$(mktemp -d)
@@ -126,21 +142,15 @@ jobs:
 
           # ----------------------------------------------------------
           # 🌈 DYNAMIC COLOR ENGINE
-          #
-          # Session begins GREEN.
-          # Colors progressively change with elapsed time.
-          # Final five minutes become RED.
           # ----------------------------------------------------------
 
           get_dynamic_color() {
-
             local NOW="$1"
             local REMAINING=$((DEADLINE - NOW))
             local ELAPSED=$((NOW - START))
 
             local ALERT_WINDOW=300
 
-            # Short sessions still transition from green to red.
             if (( DURATION <= 300 )); then
               ALERT_WINDOW=$((DURATION / 5))
               (( ALERT_WINDOW < 1 )) && ALERT_WINDOW=1
@@ -165,6 +175,7 @@ jobs:
             )
 
             (( LEVEL > 7 )) && LEVEL=7
+            (( LEVEL < 0 )) && LEVEL=0
 
             printf '%s' "${COLORS[$LEVEL]}"
           }
@@ -174,12 +185,9 @@ jobs:
           # ----------------------------------------------------------
 
           format_time() {
-
             local SECONDS_VALUE="$1"
 
-            if (( SECONDS_VALUE < 0 )); then
-              SECONDS_VALUE=0
-            fi
+            (( SECONDS_VALUE < 0 )) && SECONDS_VALUE=0
 
             local HOURS=$((SECONDS_VALUE / 3600))
             local MINUTES=$(((SECONDS_VALUE % 3600) / 60))
@@ -193,90 +201,122 @@ jobs:
             TZ=Asia/Kolkata date '+%d-%b-%Y %I:%M:%S %p IST'
           }
 
+          ist_time_at() {
+            TZ=Asia/Kolkata date -d "@$1" '+%d-%b-%Y %I:%M:%S %p IST'
+          }
+
+          # ----------------------------------------------------------
+          # 📊 SERVICE COUNTERS
+          # ----------------------------------------------------------
+
+          get_service_counts() {
+            local i
+
+            ONLINE=0
+            DOWN=0
+            WAITING_COUNT=0
+
+            for i in "${!STATUS[@]}"; do
+              case "${STATUS[$i]}" in
+                ONLINE)
+                  ONLINE=$((ONLINE + 1))
+                  ;;
+                FAILED)
+                  DOWN=$((DOWN + 1))
+                  ;;
+                *)
+                  WAITING_COUNT=$((WAITING_COUNT + 1))
+                  ;;
+              esac
+            done
+          }
+
           # ----------------------------------------------------------
           # 📊 MASTER DASHBOARD
           # ----------------------------------------------------------
 
           print_master_dashboard() {
-
             local NOW
             NOW=$(date +%s)
 
+            local ELAPSED=$((NOW - START))
             local REMAINING=$((DEADLINE - NOW))
+
+            (( ELAPSED < 0 )) && ELAPSED=0
+            (( ELAPSED > DURATION )) && ELAPSED=$DURATION
             (( REMAINING < 0 )) && REMAINING=0
 
-            local NEXT_LEFT=0
-
-            if (( ROUND > 0 )); then
-              NEXT_LEFT=$((NEXT_WAKEUP - NOW))
-              (( NEXT_LEFT < 0 )) && NEXT_LEFT=0
-            fi
+            local NEXT_LEFT=$((NEXT_WAKEUP - NOW))
+            (( NEXT_LEFT < 0 )) && NEXT_LEFT=0
 
             local COLOR
             COLOR=$(get_dynamic_color "$NOW")
 
-            local ONLINE=0
-            local DOWN=0
+            get_service_counts
 
-            for i in "${!STATUS[@]}"; do
-              if [[ "${STATUS[$i]}" == "ONLINE" ]]; then
-                ONLINE=$((ONLINE + 1))
-              elif [[ "${STATUS[$i]}" == "FAILED" ]]; then
-                DOWN=$((DOWN + 1))
-              fi
-            done
+            local NEXT_TIME
+            NEXT_TIME=$(ist_time_at "$NEXT_WAKEUP")
 
-            local NEXT_TIME="WAITING FOR FIRST ROUND"
+            local NEXT_LABEL="NEXT WAKE-UP"
 
-            if (( ROUND > 0 )); then
-              NEXT_TIME=$(TZ=Asia/Kolkata date \
-                -d "@$NEXT_WAKEUP" '+%I:%M:%S %p IST')
+            if (( ROUND >= TOTAL_ROUNDS )); then
+              NEXT_LABEL="SESSION SHUTDOWN"
             fi
 
             echo ""
             echo -e "${COLOR}${BOLD}"
-            echo "╔══════════════════════════════════════════════════════════╗"
-            echo "║          🌈 ANGULAR E-COMMERCE CONTROL CENTER            ║"
-            echo "║                  LIVE MASTER DASHBOARD                  ║"
-            echo "╚══════════════════════════════════════════════════════════╝"
+            echo "╔════════════════════════════════════════════════════════════════════╗"
+            echo "║             🌈 ANGULAR E-COMMERCE CONTROL CENTER                  ║"
+            echo "║                    LIVE MASTER DASHBOARD                          ║"
+            echo "╚════════════════════════════════════════════════════════════════════╝"
             echo -e "${RESET}"
 
-            printf "${WHITE}%-25s${RESET} %s\n" \
+            printf "${WHITE}%-30s${RESET} %s\n" \
               "📅 CURRENT IST:" "$(current_ist)"
 
-            printf "${WHITE}%-25s${RESET} %s\n" \
-              "⏱️ TOTAL DURATION:" "$(format_time "$DURATION")"
+            printf "${WHITE}%-30s${RESET} %s\n" \
+              "⏱️ TOTAL CONFIGURED TIME:" "$(format_time "$DURATION")"
 
-            printf "${COLOR}%-25s %s${RESET}\n" \
-              "⌛ SESSION REMAINING:" "$(format_time "$REMAINING")"
+            printf "${CYAN}%-30s${RESET} %s\n" \
+              "⌛ TOTAL ELAPSED TIME:" "$(format_time "$ELAPSED")"
 
-            printf "${CYAN}%-25s %s${RESET}\n" \
-              "🔄 CURRENT ROUND:" "$ROUND"
+            printf "${COLOR}%-30s${RESET} %s\n" \
+              "⏳ TOTAL REMAINING TIME:" "$(format_time "$REMAINING")"
 
-            printf "${GREEN}%-25s %s${RESET}\n" \
-              "🟢 ONLINE SERVICES:" "$ONLINE / $TOTAL_SERVICES"
+            printf "${PURPLE}%-30s${RESET} %s / %s\n" \
+              "🔄 CURRENT ROUND:" "$ROUND" "$TOTAL_ROUNDS"
 
-            printf "${RED}%-25s %s${RESET}\n" \
-              "🔴 FAILED SERVICES:" "$DOWN / $TOTAL_SERVICES"
+            printf "${GREEN}%-30s${RESET} %s / %s\n" \
+              "🟢 ONLINE BACKENDS:" "$ONLINE" "$TOTAL_SERVICES"
 
-            printf "${GREEN}%-25s %s${RESET}\n" \
-              "✅ TOTAL SUCCESSFUL:" "$SUCCESS"
+            printf "${RED}%-30s${RESET} %s / %s\n" \
+              "🔴 FAILED BACKENDS:" "$DOWN" "$TOTAL_SERVICES"
 
-            printf "${RED}%-25s %s${RESET}\n" \
-              "❌ TOTAL FAILED:" "$FAILED"
+            printf "${YELLOW}%-30s${RESET} %s / %s\n" \
+              "🟡 WAITING BACKENDS:" "$WAITING_COUNT" "$TOTAL_SERVICES"
+
+            printf "${GREEN}%-30s${RESET} %s\n" \
+              "✅ CUMULATIVE SUCCESSFUL:" "$SUCCESS"
+
+            printf "${RED}%-30s${RESET} %s\n" \
+              "❌ CUMULATIVE FAILED:" "$FAILED"
+
+            printf "${CYAN}%-30s${RESET} %s\n" \
+              "📡 REQUESTS STARTED:" "$REQUESTS_STARTED"
 
             echo ""
-            echo -e "${COLOR}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
-            echo -e "${BOLD}${WHITE}📊 MASTER SERVICE MONITORING TABLE${RESET}"
-            echo -e "${COLOR}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
+            echo -e "${COLOR}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
+            echo -e "${BOLD}${WHITE}📊 MASTER BACKEND MONITORING TABLE${RESET}"
+            echo -e "${COLOR}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
 
-            printf "%-5s | %-21s | %-12s | %-10s | %-12s\n" \
+            printf "%-5s | %-23s | %-13s | %-10s | %-16s\n" \
               "S.NO" "BACKEND SERVICE" "STATUS" "HTTP CODE" "LAST CHECK"
 
-            echo "──────┼───────────────────────┼──────────────┼────────────┼──────────────"
+            echo "──────┼─────────────────────────┼───────────────┼────────────┼──────────────────"
+
+            local i
 
             for i in "${!SERVICES[@]}"; do
-
               local SERVICE_COLOR="$GREY"
 
               case "${STATUS[$i]}" in
@@ -285,7 +325,7 @@ jobs:
                 *) SERVICE_COLOR="$YELLOW" ;;
               esac
 
-              printf "%-5s | %-21s | ${SERVICE_COLOR}%-12s${RESET} | %-10s | %-12s\n" \
+              printf "%-5s | %-23s | ${SERVICE_COLOR}%-13s${RESET} | %-10s | %-16s\n" \
                 "$((i + 1))" \
                 "${SERVICES[$i]}" \
                 "${STATUS[$i]}" \
@@ -294,48 +334,50 @@ jobs:
             done
 
             echo ""
-            echo -e "${COLOR}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
+            echo -e "${COLOR}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
 
-            printf "${CYAN}%-25s${RESET} %s\n" \
-              "🔔 NEXT WAKE-UP AT:" "$NEXT_TIME"
+            printf "${CYAN}%-30s${RESET} %s\n" \
+              "🔔 $NEXT_LABEL AT:" "$NEXT_TIME"
 
-            printf "${YELLOW}%-25s${RESET} %s\n" \
-              "⏳ NEXT WAKE-UP IN:" "$(format_time "$NEXT_LEFT")"
+            printf "${YELLOW}%-30s${RESET} %s\n" \
+              "⏳ $NEXT_LABEL IN:" "$(format_time "$NEXT_LEFT")"
 
-            printf "${COLOR}%-25s %s${RESET}\n" \
+            printf "${COLOR}%-30s${RESET} %s\n" \
               "🌈 SESSION COLOR:" "DYNAMIC LIVE PROGRESSION"
 
-            echo -e "${COLOR}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
+            echo -e "${COLOR}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
           }
 
           # ----------------------------------------------------------
-          # 📋 SIX INDIVIDUAL BACKEND TABLES
+          # 📋 SEVEN INDIVIDUAL BACKEND MONITORING TABLES
           # ----------------------------------------------------------
 
           print_service_tables() {
-
             local NOW
             NOW=$(date +%s)
 
             local REMAINING=$((DEADLINE - NOW))
             (( REMAINING < 0 )) && REMAINING=0
 
+            local NEXT_LEFT=$((NEXT_WAKEUP - NOW))
+            (( NEXT_LEFT < 0 )) && NEXT_LEFT=0
+
             local NEXT_TIME
-            NEXT_TIME=$(TZ=Asia/Kolkata date \
-              -d "@$NEXT_WAKEUP" '+%I:%M:%S %p IST')
+            NEXT_TIME=$(ist_time_at "$NEXT_WAKEUP")
 
             local COLOR
             COLOR=$(get_dynamic_color "$NOW")
 
             echo ""
             echo -e "${BOLD}${WHITE}"
-            echo "╔══════════════════════════════════════════════════════════╗"
-            echo "║              📡 SIX BACKEND LIVE MONITORS               ║"
-            echo "╚══════════════════════════════════════════════════════════╝"
+            echo "╔════════════════════════════════════════════════════════════════════╗"
+            echo "║                📡 SEVEN BACKEND INDIVIDUAL MONITORS                ║"
+            echo "╚════════════════════════════════════════════════════════════════════╝"
             echo -e "${RESET}"
 
-            for i in "${!SERVICES[@]}"; do
+            local i
 
+            for i in "${!SERVICES[@]}"; do
               local SERVICE_COLOR="$GREY"
 
               case "${STATUS[$i]}" in
@@ -345,96 +387,263 @@ jobs:
               esac
 
               echo ""
-              echo -e "${COLOR}┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓${RESET}"
+              echo -e "${COLOR}┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓${RESET}"
 
-              printf "${COLOR}${BOLD}┃ 📊 BACKEND TABLE %s | %-38s ┃${RESET}\n" \
+              printf "${COLOR}${BOLD}┃ 📊 BACKEND TABLE %s | %-48s ┃${RESET}\n" \
                 "$((i + 1))" "${SERVICES[$i]}"
 
-              echo -e "${COLOR}┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫${RESET}"
+              echo -e "${COLOR}┣━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫${RESET}"
 
-              printf "┃ %-22s : ${SERVICE_COLOR}%-31s${RESET} ┃\n" \
+              printf "┃ %-25s : ${SERVICE_COLOR}%-42s${RESET} ┃\n" \
                 "SERVICE STATUS" "${STATUS[$i]}"
 
-              printf "┃ %-22s : %-31s ┃\n" \
-                "HTTP RESPONSE" "${HTTP_CODES[$i]}"
+              printf "┃ %-25s : %-42s ┃\n" \
+                "HTTP RESPONSE CODE" "${HTTP_CODES[$i]}"
 
-              printf "┃ %-22s : %-31s ┃\n" \
+              printf "┃ %-25s : %-42s ┃\n" \
                 "LAST CHECK (IST)" "${LAST_CHECK[$i]}"
 
-              printf "┃ %-22s : %-31s ┃\n" \
-                "NEXT WAKE-UP" "$NEXT_TIME"
+              printf "┃ %-25s : %-42s ┃\n" \
+                "NEXT WAKE-UP AT" "$NEXT_TIME"
 
-              printf "┃ %-22s : ${COLOR}%-31s${RESET} ┃\n" \
+              printf "┃ %-25s : %-42s ┃\n" \
+                "NEXT WAKE-UP IN" "$(format_time "$NEXT_LEFT")"
+
+              printf "┃ %-25s : ${COLOR}%-42s${RESET} ┃\n" \
                 "SESSION REMAINING" "$(format_time "$REMAINING")"
 
-              echo -e "${COLOR}┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛${RESET}"
-
+              echo -e "${COLOR}┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛${RESET}"
             done
 
             echo ""
-            echo -e "${GREEN}${BOLD}✅ ALL SIX BACKEND MONITORS UPDATED.${RESET}"
+            echo -e "${GREEN}${BOLD}✅ ALL SEVEN INDIVIDUAL BACKEND MONITORS UPDATED.${RESET}"
+          }
+
+          # ----------------------------------------------------------
+          # 🏆 ROUND COMPLETION SUMMARY
+          # ----------------------------------------------------------
+
+          print_round_summary() {
+            local NOW
+            NOW=$(date +%s)
+
+            local ELAPSED=$((NOW - START))
+            local REMAINING=$((DEADLINE - NOW))
+
+            (( ELAPSED < 0 )) && ELAPSED=0
+            (( ELAPSED > DURATION )) && ELAPSED=$DURATION
+            (( REMAINING < 0 )) && REMAINING=0
+
+            local NEXT_LEFT=$((NEXT_WAKEUP - NOW))
+            (( NEXT_LEFT < 0 )) && NEXT_LEFT=0
+
+            get_service_counts
+
+            local NEXT_TIME
+            NEXT_TIME=$(ist_time_at "$NEXT_WAKEUP")
+
+            local NEXT_LABEL="NEXT WAKE-UP"
+
+            if (( ROUND >= TOTAL_ROUNDS )); then
+              NEXT_LABEL="AUTOMATIC SHUTDOWN"
+            fi
+
+            local COLOR
+            COLOR=$(get_dynamic_color "$NOW")
+
+            echo ""
+            echo -e "${GREEN}${BOLD}"
+            echo "╔════════════════════════════════════════════════════════════════════╗"
+            echo "║                   🏆 ROUND COMPLETION SUMMARY                     ║"
+            echo "╚════════════════════════════════════════════════════════════════════╝"
+            echo -e "${RESET}"
+
+            printf "${PURPLE}%-34s${RESET} %s / %s\n" \
+              "🔄 COMPLETED ROUND:" "$ROUND" "$TOTAL_ROUNDS"
+
+            printf "${GREEN}%-34s${RESET} %s / %s\n" \
+              "🟢 ONLINE BACKENDS:" "$ONLINE" "$TOTAL_SERVICES"
+
+            printf "${RED}%-34s${RESET} %s / %s\n" \
+              "🔴 FAILED BACKENDS:" "$DOWN" "$TOTAL_SERVICES"
+
+            printf "${CYAN}%-34s${RESET} %s\n" \
+              "⏱️ TOTAL ELAPSED:" "$(format_time "$ELAPSED")"
+
+            printf "${YELLOW}%-34s${RESET} %s\n" \
+              "⌛ TOTAL REMAINING:" "$(format_time "$REMAINING")"
+
+            printf "${GREEN}%-34s${RESET} %s\n" \
+              "✅ CUMULATIVE SUCCESSFUL REQUESTS:" "$SUCCESS"
+
+            printf "${RED}%-34s${RESET} %s\n" \
+              "❌ CUMULATIVE FAILED REQUESTS:" "$FAILED"
+
+            printf "${CYAN}%-34s${RESET} %s\n" \
+              "📡 TOTAL REQUESTS STARTED:" "$REQUESTS_STARTED"
+
+            echo ""
+            echo -e "${COLOR}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
+
+            printf "${CYAN}🔔 %s AT: ${RESET}%s\n" \
+              "$NEXT_LABEL" "$NEXT_TIME"
+
+            printf "${YELLOW}⏳ %s IN: ${RESET}%s\n" \
+              "$NEXT_LABEL" "$(format_time "$NEXT_LEFT")"
+
+            echo -e "${COLOR}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
+
+            if (( ROUND < TOTAL_ROUNDS )); then
+              echo -e "${GREEN}${BOLD}🚀 NEXT ROUND: $((ROUND + 1)) / $TOTAL_ROUNDS${RESET}"
+            else
+              echo -e "${RED}${BOLD}🛑 FINAL ROUND COMPLETED. SESSION WILL SHUT DOWN AUTOMATICALLY.${RESET}"
+            fi
+          }
+
+          # ----------------------------------------------------------
+          # ⏳ LIVE COUNTDOWN AND DASHBOARD REFRESH
+          #
+          # This function NEVER sends HTTP requests.
+          # ----------------------------------------------------------
+
+          run_live_countdown() {
+            local TARGET="$1"
+
+            while true; do
+              local NOW
+              NOW=$(date +%s)
+
+              local SESSION_LEFT=$((DEADLINE - NOW))
+              local TARGET_LEFT=$((TARGET - NOW))
+
+              (( SESSION_LEFT < 0 )) && SESSION_LEFT=0
+              (( TARGET_LEFT < 0 )) && TARGET_LEFT=0
+
+              if (( SESSION_LEFT <= 0 || TARGET_LEFT <= 0 )); then
+                return 0
+              fi
+
+              echo ""
+              echo -e "$(get_dynamic_color "$NOW")━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
+
+              printf "${WHITE}⏱️ TOTAL ELAPSED: ${RESET}%s\n" \
+                "$(format_time "$((NOW - START))")"
+
+              printf "${YELLOW}⌛ TOTAL REMAINING: ${RESET}%s\n" \
+                "$(format_time "$SESSION_LEFT")"
+
+              printf "${CYAN}🔄 CURRENT ROUND: ${RESET}%s / %s\n" \
+                "$ROUND" "$TOTAL_ROUNDS"
+
+              printf "${CYAN}⏳ NEXT EVENT IN: ${RESET}%s\n" \
+                "$(format_time "$TARGET_LEFT")"
+
+              printf "${GREEN}🕒 CURRENT IST: ${RESET}%s\n" \
+                "$(current_ist)"
+
+              # Refresh dashboard without issuing another HTTP request.
+              print_master_dashboard
+
+              NOW=$(date +%s)
+
+              SESSION_LEFT=$((DEADLINE - NOW))
+              TARGET_LEFT=$((TARGET - NOW))
+
+              if (( SESSION_LEFT <= 0 || TARGET_LEFT <= 0 )); then
+                return 0
+              fi
+
+              local WAIT_TIME=$REFRESH_INTERVAL
+
+              (( SESSION_LEFT < WAIT_TIME )) && WAIT_TIME=$SESSION_LEFT
+              (( TARGET_LEFT < WAIT_TIME )) && WAIT_TIME=$TARGET_LEFT
+
+              sleep "$WAIT_TIME"
+            done
           }
 
           # ==========================================================
-          # 🚀 SESSION START
+          # 🚀 SESSION INITIALIZATION
           # ==========================================================
 
           echo ""
           echo -e "${GREEN}${BOLD}"
-          echo "╔══════════════════════════════════════════════════════════╗"
-          echo "║       🚀 ANGULAR E-COMMERCE LIVE BACKEND CONTROLLER     ║"
-          echo "║                  SESSION INITIALIZED                    ║"
-          echo "╚══════════════════════════════════════════════════════════╝"
+          echo "╔════════════════════════════════════════════════════════════════════╗"
+          echo "║          🚀 ANGULAR E-COMMERCE LIVE BACKEND CONTROLLER            ║"
+          echo "║                     SESSION INITIALIZED                           ║"
+          echo "╚════════════════════════════════════════════════════════════════════╝"
           echo -e "${RESET}"
 
-          echo "👤 ACTIVATED BY: ${{ github.actor }}"
-          echo "🆔 RUN ID: ${{ github.run_id }}"
+          echo "👤 ACTIVATED BY: $ACTIVATED_BY"
+          echo "🆔 RUN ID: $RUN_ID"
           echo "⏱️ SESSION DURATION: $DURATION_MINUTES MINUTES"
+          echo "📡 TOTAL BACKENDS: $TOTAL_SERVICES"
           echo "🔄 WAKE-UP INTERVAL: EVERY 5 MINUTES"
-          echo "📡 TOTAL BACKENDS: 6"
+          echo "📊 DASHBOARD REFRESH: EVERY 30 SECONDS"
+          echo "🔢 EXPECTED ROUNDS: $TOTAL_ROUNDS"
           echo "🌍 TIMEZONE: ASIA/KOLKATA"
           echo "🛑 AUTOMATIC SHUTDOWN: ENABLED"
           echo "❎ MANUAL CANCELLATION: ENABLED"
+          echo "🚀 PARALLEL HTTP REQUESTS: ENABLED"
 
           echo ""
           echo "🟢 STARTED AT IST:"
           current_ist
 
           echo ""
-          echo -e "${GREEN}🌈 LIVE MONITORING SESSION STARTED!${RESET}"
+          echo -e "${GREEN}${BOLD}🌈 LIVE SEVEN-BACKEND MONITORING SESSION STARTED!${RESET}"
 
+          # First round runs immediately.
           NEXT_WAKEUP=$START
 
           # ==========================================================
           # 🔄 MAIN KEEP-ALIVE CONTROL LOOP
           # ==========================================================
 
-          while true; do
+          while (( ROUND < TOTAL_ROUNDS )); do
 
             NOW=$(date +%s)
-            REMAINING=$((DEADLINE - NOW))
 
-            if (( REMAINING <= 0 )); then
+            if (( NOW >= DEADLINE )); then
+              break
+            fi
+
+            # Wait until the exact scheduled five-minute boundary.
+            # The schedule is anchored to START, not request completion.
+            if (( NOW < NEXT_WAKEUP )); then
+              run_live_countdown "$NEXT_WAKEUP"
+            fi
+
+            NOW=$(date +%s)
+
+            if (( NOW >= DEADLINE )); then
               break
             fi
 
             ROUND=$((ROUND + 1))
 
+            ROUND_STARTED=$(date +%s)
+
             echo ""
             echo -e "${CYAN}${BOLD}"
-            echo "╔══════════════════════════════════════════════════════════╗"
-            printf "║              🚀 BACKEND WAKE-UP ROUND %-3s               ║\n" "$ROUND"
-            echo "╚══════════════════════════════════════════════════════════╝"
+            echo "╔════════════════════════════════════════════════════════════════════╗"
+            printf "║                    🚀 WAKE-UP ROUND %-3s / %-3s                     ║\n" \
+              "$ROUND" "$TOTAL_ROUNDS"
+            echo "╚════════════════════════════════════════════════════════════════════╝"
             echo -e "${RESET}"
 
             echo "🕒 ROUND STARTED: $(current_ist)"
-            echo "📡 STARTING ALL SIX BACKENDS SIMULTANEOUSLY..."
+            echo "📡 STARTING ALL SEVEN BACKENDS IN PARALLEL..."
 
-            # --------------------------------------------------------
-            # 🚀 LAUNCH SIX PARALLEL BACKEND REQUESTS
-            # --------------------------------------------------------
+            # Remove any old result files before starting this round.
+            rm -f "$RESULT_DIR"/*.result "$RESULT_DIR"/*.err
 
             PIDS=()
+            REQUEST_LAUNCHED=()
+
+            # --------------------------------------------------------
+            # 🚀 LAUNCH SEVEN PARALLEL HTTP GET REQUESTS
+            # --------------------------------------------------------
 
             for i in "${!URLS[@]}"; do
 
@@ -443,20 +652,28 @@ jobs:
 
               if (( REMAINING <= 0 )); then
                 STATUS[$i]="NOT STARTED"
+                HTTP_CODES[$i]="---"
                 continue
               fi
 
-              CURL_TIMEOUT=240
+              CURL_TIMEOUT=$MAX_CURL_TIMEOUT
 
               if (( REMAINING < CURL_TIMEOUT )); then
                 CURL_TIMEOUT=$REMAINING
               fi
 
+              STATUS[$i]="CHECKING"
+              HTTP_CODES[$i]="PENDING"
+
+              REQUEST_LAUNCHED[$i]=1
+              REQUESTS_STARTED=$((REQUESTS_STARTED + 1))
+
               echo -e "${CYAN}🚀 STARTING ${SERVICES[$i]}...${RESET}"
 
               (
+                HTTP_CODE="000"
+
                 if HTTP_CODE=$(curl \
-                  --fail \
                   --silent \
                   --show-error \
                   --location \
@@ -466,33 +683,41 @@ jobs:
                   "${URLS[$i]}" \
                   2>"$RESULT_DIR/$i.err"); then
 
+                  CURL_EXIT=0
+                else
+                  CURL_EXIT=$?
+                fi
+
+                HTTP_CODE=${HTTP_CODE:-000}
+
+                if (( CURL_EXIT == 0 )) &&
+                   [[ "$HTTP_CODE" =~ ^2[0-9][0-9]$ || "$HTTP_CODE" =~ ^3[0-9][0-9]$ ]]; then
+
                   printf 'ONLINE|%s\n' "$HTTP_CODE" > "$RESULT_DIR/$i.result"
 
                 else
 
-                  printf 'FAILED|%s\n' "${HTTP_CODE:-000}" > "$RESULT_DIR/$i.result"
+                  printf 'FAILED|%s\n' "$HTTP_CODE" > "$RESULT_DIR/$i.result"
 
                 fi
 
               ) &
 
               PIDS[$i]=$!
-
             done
 
             # --------------------------------------------------------
-            # ⏳ COLLECT ALL SIX RESPONSES
+            # ⏳ COLLECT ALL SEVEN RESPONSES
             # --------------------------------------------------------
 
-            for i in "${!PIDS[@]}"; do
+            for i in "${!URLS[@]}"; do
 
               if [[ -z "${PIDS[$i]:-}" ]]; then
                 continue
               fi
 
-              if wait "${PIDS[$i]}"; then
-                :
-              fi
+              # Each process is waited for exactly once.
+              wait "${PIDS[$i]}" || true
 
               if [[ -f "$RESULT_DIR/$i.result" ]]; then
 
@@ -500,19 +725,19 @@ jobs:
                   < "$RESULT_DIR/$i.result"
 
                 STATUS[$i]="$RESULT_STATUS"
-                HTTP_CODES[$i]="$RESULT_CODE"
+                HTTP_CODES[$i]="${RESULT_CODE:-000}"
 
                 if [[ "$RESULT_STATUS" == "ONLINE" ]]; then
 
                   SUCCESS=$((SUCCESS + 1))
 
-                  echo -e "${GREEN}✅ ${SERVICES[$i]}: ONLINE | HTTP $RESULT_CODE${RESET}"
+                  echo -e "${GREEN}✅ ${SERVICES[$i]}: ONLINE | HTTP ${HTTP_CODES[$i]}${RESET}"
 
                 else
 
                   FAILED=$((FAILED + 1))
 
-                  echo -e "${RED}❌ ${SERVICES[$i]}: FAILED | HTTP $RESULT_CODE${RESET}"
+                  echo -e "${RED}❌ ${SERVICES[$i]}: FAILED | HTTP ${HTTP_CODES[$i]}${RESET}"
 
                   if [[ -s "$RESULT_DIR/$i.err" ]]; then
                     sed 's/^/   ⚠️ /' "$RESULT_DIR/$i.err"
@@ -524,9 +749,10 @@ jobs:
 
                 STATUS[$i]="FAILED"
                 HTTP_CODES[$i]="000"
+
                 FAILED=$((FAILED + 1))
 
-                echo -e "${RED}❌ ${SERVICES[$i]}: NO RESPONSE${RESET}"
+                echo -e "${RED}❌ ${SERVICES[$i]}: NO RESPONSE | HTTP 000${RESET}"
 
               fi
 
@@ -535,91 +761,56 @@ jobs:
             done
 
             # --------------------------------------------------------
-            # ⏱️ SCHEDULE NEXT FIVE-MINUTE WAKE-UP
+            # ⏱️ CALCULATE NEXT SCHEDULED ROUND
             # --------------------------------------------------------
 
             ROUND_FINISHED=$(date +%s)
 
-            NEXT_WAKEUP=$((ROUND_FINISHED + INTERVAL))
+            # Fixed schedule: START + N * 300 seconds.
+            # No cumulative drift from request duration.
+            NEXT_WAKEUP=$((START + ROUND * INTERVAL))
 
             if (( NEXT_WAKEUP > DEADLINE )); then
               NEXT_WAKEUP=$DEADLINE
             fi
 
             echo ""
-            echo -e "${GREEN}${BOLD}✅ ROUND $ROUND COMPLETED${RESET}"
+            echo -e "${GREEN}${BOLD}✅ ROUND $ROUND / $TOTAL_ROUNDS COMPLETED${RESET}"
+
+            echo "🕒 ROUND COMPLETED AT: $(current_ist)"
+            echo "⏱️ ROUND EXECUTION TIME: $(format_time "$((ROUND_FINISHED - ROUND_STARTED))")"
 
             # --------------------------------------------------------
-            # 📊 DISPLAY ALL SIX INDIVIDUAL TABLES
+            # 📊 DISPLAY INDIVIDUAL BACKEND TABLES
             # --------------------------------------------------------
 
             print_service_tables
 
             # --------------------------------------------------------
-            # 🏆 DISPLAY MASTER DASHBOARD
+            # 🏆 DISPLAY ROUND SUMMARY
+            # --------------------------------------------------------
+
+            print_round_summary
+
+            # --------------------------------------------------------
+            # 📊 DISPLAY MASTER DASHBOARD
             # --------------------------------------------------------
 
             print_master_dashboard
 
-            # ========================================================
-            # ⏳ LIVE COUNTDOWN ENGINE
-            #
-            # Refreshes dashboard every 30 seconds.
-            # Does NOT send additional backend requests.
-            # ========================================================
+            # --------------------------------------------------------
+            # ⏳ WAIT FOR NEXT ROUND OR SESSION SHUTDOWN
+            # --------------------------------------------------------
+
+            if (( ROUND >= TOTAL_ROUNDS )); then
+              break
+            fi
 
             echo ""
-            echo -e "${CYAN}${BOLD}⏳ LIVE SESSION COUNTDOWN ACTIVATED${RESET}"
+            echo -e "${CYAN}${BOLD}⏳ LIVE 30-SECOND DASHBOARD REFRESH ACTIVATED${RESET}"
+            echo -e "${DIM}ℹ️ Dashboard refreshes do not send backend requests.${RESET}"
 
-            while true; do
-
-              NOW=$(date +%s)
-
-              SESSION_LEFT=$((DEADLINE - NOW))
-              NEXT_LEFT=$((NEXT_WAKEUP - NOW))
-
-              if (( SESSION_LEFT <= 0 )); then
-                break 2
-              fi
-
-              if (( NEXT_LEFT <= 0 )); then
-                break
-              fi
-
-              # Wait only until the next dashboard refresh,
-              # next wake-up or session deadline.
-
-              WAIT_TIME=30
-
-              if (( SESSION_LEFT < WAIT_TIME )); then
-                WAIT_TIME=$SESSION_LEFT
-              fi
-
-              if (( NEXT_LEFT < WAIT_TIME )); then
-                WAIT_TIME=$NEXT_LEFT
-              fi
-
-              echo ""
-              echo -e "$(get_dynamic_color "$NOW")━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
-
-              printf "${WHITE}⏱️ SESSION REMAINING: ${RESET}${BOLD}%s${RESET}\n" \
-                "$(format_time "$SESSION_LEFT")"
-
-              printf "${CYAN}🔄 NEXT WAKE-UP IN: ${RESET}%s\n" \
-                "$(format_time "$NEXT_LEFT")"
-
-              printf "${CYAN}📅 NEXT WAKE-UP AT: ${RESET}%s\n" \
-                "$(TZ=Asia/Kolkata date -d "@$NEXT_WAKEUP" '+%I:%M:%S %p IST')"
-
-              printf "${GREEN}🕒 CURRENT TIME: ${RESET}%s\n" \
-                "$(current_ist)"
-
-              # Update the full master dashboard every 30 seconds.
-              print_master_dashboard
-
-              sleep "$WAIT_TIME"
-
-            done
+            run_live_countdown "$NEXT_WAKEUP"
 
           done
 
@@ -627,30 +818,42 @@ jobs:
           # 🛑 AUTOMATIC SESSION SHUTDOWN
           # ==========================================================
 
+          FINISH=$(date +%s)
+
+          FINAL_ELAPSED=$((FINISH - START))
+          FINAL_REMAINING=$((DEADLINE - FINISH))
+
+          (( FINAL_ELAPSED < 0 )) && FINAL_ELAPSED=0
+          (( FINAL_ELAPSED > DURATION )) && FINAL_ELAPSED=$DURATION
+          (( FINAL_REMAINING < 0 )) && FINAL_REMAINING=0
+
           echo ""
           echo -e "${RED}${BOLD}"
-          echo "╔══════════════════════════════════════════════════════════╗"
-          echo "║              🛑 AUTOMATIC SESSION SHUTDOWN              ║"
-          echo "╚══════════════════════════════════════════════════════════╝"
+          echo "╔════════════════════════════════════════════════════════════════════╗"
+          echo "║                 🛑 AUTOMATIC SESSION SHUTDOWN                     ║"
+          echo "╚════════════════════════════════════════════════════════════════════╝"
           echo -e "${RESET}"
 
           echo "🔴 SESSION STATUS: STOPPED"
           echo "⏱️ SHUTDOWN REASON: CONFIGURED TIME LIMIT REACHED"
+          echo "🛑 NO FURTHER BACKEND REQUESTS WILL BE SENT"
 
           echo ""
-          echo -e "${RED}📊 FINAL BACKEND STATUS REPORT${RESET}"
+          echo -e "${RED}${BOLD}📊 FINAL BACKEND STATUS REPORT${RESET}"
 
           print_service_tables
-
           print_master_dashboard
 
           echo ""
-          echo -e "${RED}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
+          echo -e "${RED}${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${RESET}"
 
-          echo "📊 TOTAL WAKE-UP ROUNDS: $ROUND"
+          echo "📊 COMPLETED WAKE-UP ROUNDS: $ROUND / $TOTAL_ROUNDS"
           echo "📡 TOTAL BACKENDS: $TOTAL_SERVICES"
+          echo "🚀 TOTAL REQUESTS STARTED: $REQUESTS_STARTED"
           echo "✅ SUCCESSFUL REQUESTS: $SUCCESS"
           echo "❌ FAILED REQUESTS: $FAILED"
+          echo "⏱️ TOTAL ELAPSED TIME: $(format_time "$FINAL_ELAPSED")"
+          echo "⌛ TOTAL REMAINING TIME: $(format_time "$FINAL_REMAINING")"
 
           echo ""
           echo "🕒 FINISHED AT IST:"
@@ -658,8 +861,10 @@ jobs:
 
           echo ""
           echo -e "${GREEN}${BOLD}"
-          echo "✅ ALL KEEP-ALIVE OPERATIONS HAVE ENDED."
-          echo "🛑 NO MORE AUTOMATIC REQUESTS WILL BE SENT."
-          echo "🌈 SESSION COMPLETED SUCCESSFULLY."
-          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "╔════════════════════════════════════════════════════════════════════╗"
+          echo "║             ✅ ALL KEEP-ALIVE OPERATIONS COMPLETED               ║"
+          echo "║                🛑 AUTOMATIC SHUTDOWN COMPLETE                    ║"
+          echo "║                  🌈 SESSION TERMINATED                            ║"
+          echo "╚════════════════════════════════════════════════════════════════════╝"
           echo -e "${RESET}"
+```
