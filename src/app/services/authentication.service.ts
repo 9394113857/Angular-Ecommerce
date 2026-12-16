@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { timeout } from 'rxjs/operators';
 import { Login, SignUp } from 'src/data.type';
+import { ASSISTANT_GUEST_TOKEN_STORAGE_KEY } from '../assistant/services/guest-chat-token';
 
 export type AuthRole = 'default' | 'user' | 'seller' | 'admin';
 
@@ -78,6 +79,8 @@ export class AuthenticationService {
       throw new Error('Authentication response did not contain an access token.');
     }
 
+    // A guest conversation must never be carried into an authenticated account.
+    localStorage.removeItem(ASSISTANT_GUEST_TOKEN_STORAGE_KEY);
     localStorage.setItem('token', response.access_token);
 
     if (response.refresh_token) {
@@ -114,6 +117,8 @@ export class AuthenticationService {
   }
 
   clearAuthSession(): void {
+    // The next guest session receives a fresh opaque identity after logout.
+    localStorage.removeItem(ASSISTANT_GUEST_TOKEN_STORAGE_KEY);
     this.authStorageKeys.forEach((key) => localStorage.removeItem(key));
     this.authState$.next('default');
   }
