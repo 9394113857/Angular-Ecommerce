@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClient, HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpClient } from '@angular/common/http';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 import { AssistantService } from './assistant.service';
 import { ASSISTANT_GUEST_TOKEN_STORAGE_KEY } from './guest-chat-token';
