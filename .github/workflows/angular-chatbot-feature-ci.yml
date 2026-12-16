@@ -60,6 +60,8 @@ jobs:
           set +e
           npx ng test --watch=false --browsers=ChromeHeadless --configuration=chatbot \
             --include=src/app/assistant/chat-widget/chat-widget.component.spec.ts \
+            --include=src/app/assistant/services/assistant.service.spec.ts \
+            --include=src/app/services/authentication.service.spec.ts \
             --include=src/app/feedback/feedback-prompt.component.spec.ts \
             --include=src/app/feedback/feedback.service.spec.ts \
             2>&1 | tee "$RUNNER_TEMP/chatbot-test.log"
