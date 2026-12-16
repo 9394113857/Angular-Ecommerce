@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
+import { ASSISTANT_GUEST_TOKEN_STORAGE_KEY } from './guest-chat-token';
 
 export interface ChatProductVariant {
   variant_id: number | string;
@@ -23,6 +25,7 @@ export interface ChatResponse {
   model_version?: string;
   products?: ChatProductCard[];
   related_products?: ChatProductCard[];
+  guest_token?: string;
 }
 
 export interface WelcomeAction {
@@ -54,12 +57,28 @@ export class AssistantService {
 
   constructor(private http: HttpClient) {}
 
-  private getAuthHeaders(): HttpHeaders {
+  private getStoredAuthToken(): string | null {
     const token = localStorage.getItem('token')?.trim();
-    if (token && token !== 'null' && token !== 'undefined') {
-      return new HttpHeaders({ Authorization: `Bearer ${token}` });
+    return token && token !== 'null' && token !== 'undefined' ? token : null;
+  }
+
+  private getAuthHeaders(): HttpHeaders {
+    const token = this.getStoredAuthToken();
+    return token ? new HttpHeaders({ Authorization: `Bearer ${token}` }) : new HttpHeaders();
+  }
+
+  private getOrCreateGuestToken(): string {
+    const existing = localStorage.getItem(ASSISTANT_GUEST_TOKEN_STORAGE_KEY);
+    if (existing && /^[A-Za-z0-9_-]{32,128}$/.test(existing)) {
+      return existing;
     }
-    return new HttpHeaders();
+
+    // Use browser cryptographic randomness; never fall back to Math.random().
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    const token = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(ASSISTANT_GUEST_TOKEN_STORAGE_KEY, token);
+    return token;
   }
 
   getWelcome(): Observable<ChatWelcomeResponse> {
@@ -72,10 +91,30 @@ export class AssistantService {
   sendMessage(message: string): Observable<ChatResponse> {
     // Identity is derived by Assistant-Service from the verified JWT.
     // Never send a hard-coded or browser-derived user ID.
+    const authToken = this.getStoredAuthToken();
+    const guestToken = authToken ? null : this.getOrCreateGuestToken();
+    const body: { message: string; guest_token?: string } = { message };
+    if (guestToken) {
+      body.guest_token = guestToken;
+    }
+
     return this.http.post<ChatResponse>(
       `${this.BASE_URL}/chat`,
-      { message },
-      { headers: this.getAuthHeaders() }
+      body,
+      { headers: authToken ? new HttpHeaders({ Authorization: `Bearer ${authToken}` }) : new HttpHeaders() }
+    ).pipe(
+      tap(response => {
+        // Ignore late guest responses after an identity change or token rotation.
+        if (
+          guestToken &&
+          !this.getStoredAuthToken() &&
+          localStorage.getItem(ASSISTANT_GUEST_TOKEN_STORAGE_KEY) === guestToken &&
+          response?.guest_token &&
+          /^[A-Za-z0-9_-]{32,128}$/.test(response.guest_token)
+        ) {
+          localStorage.setItem(ASSISTANT_GUEST_TOKEN_STORAGE_KEY, response.guest_token);
+        }
+      })
     );
   }
 }
