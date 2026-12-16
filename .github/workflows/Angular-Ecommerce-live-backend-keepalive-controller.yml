@@ -1,4 +1,3 @@
-```yaml
 name: 🔁 Angular Ecommerce ||| Live Backend Keep Alive Controller
 
 on:
@@ -867,4 +866,3 @@ jobs:
           echo "║                  🌈 SESSION TERMINATED                            ║"
           echo "╚════════════════════════════════════════════════════════════════════╝"
           echo -e "${RESET}"
-```
