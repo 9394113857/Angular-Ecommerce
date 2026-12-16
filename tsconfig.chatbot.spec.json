@@ -3,6 +3,8 @@
   "include": [
     "src/test.ts",
     "src/app/assistant/chat-widget/chat-widget.component.spec.ts",
+    "src/app/assistant/services/assistant.service.spec.ts",
+    "src/app/services/authentication.service.spec.ts",
     "src/app/feedback/**/*.spec.ts",
     "src/app/services/system-readiness.service.spec.ts",
     "src/app/app.component.spec.ts",
