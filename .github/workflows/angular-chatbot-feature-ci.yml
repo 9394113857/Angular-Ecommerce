@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - "src/app/assistant/**"
+      - "src/app/services/authentication.service.ts"
+      - "src/app/services/authentication.service.spec.ts"
       - "src/test.ts"
       - "angular.json"
       - "tsconfig.spec.json"
