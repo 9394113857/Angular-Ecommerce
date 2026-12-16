@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpClient, HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 import { AssistantService } from './assistant.service';
 import { ASSISTANT_GUEST_TOKEN_STORAGE_KEY } from './guest-chat-token';
@@ -63,6 +63,55 @@ describe('AssistantService', () => {
     const second = httpMock.expectOne(chatUrl);
     expect(second.request.body.guest_token).toBe(token);
     second.flush({ response: 'Welcome back', guest_token: token });
+  });
+
+  it('reuses the persisted guest token after a page refresh creates a new service instance', () => {
+    service.sendMessage('Before refresh').subscribe();
+    const beforeRefresh = httpMock.expectOne(chatUrl);
+    const token = beforeRefresh.request.body.guest_token as string;
+    beforeRefresh.flush({ response: 'Hello', guest_token: token });
+
+    // A fresh service instance models a reload while browser localStorage survives.
+    const reloadedService = new AssistantService(TestBed.inject(HttpClient));
+    reloadedService.sendMessage('After refresh').subscribe();
+    const afterRefresh = httpMock.expectOne(chatUrl);
+
+    expect(afterRefresh.request.body.guest_token).toBe(token);
+    afterRefresh.flush({ response: 'Welcome back', guest_token: token });
+  });
+
+  it('shares the same guest identity across tabs in the same browser profile', () => {
+    const secondTabService = new AssistantService(TestBed.inject(HttpClient));
+
+    service.sendMessage('Tab one').subscribe();
+    const firstTabRequest = httpMock.expectOne(chatUrl);
+    const firstTabToken = firstTabRequest.request.body.guest_token as string;
+    firstTabRequest.flush({ response: 'Hello', guest_token: firstTabToken });
+
+    secondTabService.sendMessage('Tab two').subscribe();
+    const secondTabRequest = httpMock.expectOne(chatUrl);
+
+    expect(secondTabRequest.request.body.guest_token).toBe(firstTabToken);
+    secondTabRequest.flush({ response: 'Welcome back', guest_token: firstTabToken });
+  });
+
+  it('does not let an old guest response overwrite a newly created guest identity after logout', () => {
+    service.sendMessage('Old guest request').subscribe();
+    const oldRequest = httpMock.expectOne(chatUrl);
+    const oldToken = oldRequest.request.body.guest_token as string;
+
+    // Logout clears the old identity; the next guest session creates a new one.
+    localStorage.removeItem(ASSISTANT_GUEST_TOKEN_STORAGE_KEY);
+    service.sendMessage('New guest request').subscribe();
+    const newRequest = httpMock.expectOne(chatUrl);
+    const newToken = newRequest.request.body.guest_token as string;
+
+    expect(newToken).not.toBe(oldToken);
+    oldRequest.flush({ response: 'Late old response', guest_token: oldToken });
+    expect(localStorage.getItem(ASSISTANT_GUEST_TOKEN_STORAGE_KEY)).toBe(newToken);
+
+    newRequest.flush({ response: 'New guest response', guest_token: newToken });
+    expect(localStorage.getItem(ASSISTANT_GUEST_TOKEN_STORAGE_KEY)).toBe(newToken);
   });
 
   it('captures a valid guest token returned by Assistant-Service', () => {
