@@ -60,6 +60,7 @@ interface Message {
   styleUrls: ['./chat-widget.component.css']
 })
 export class ChatWidgetComponent {
+  private conversationId = this.createConversationId();
   isOpen = false;
   inputMessage = '';
   messages: Message[] = [];
@@ -145,6 +146,7 @@ export class ChatWidgetComponent {
       this.chatDiscountInput = '';
       this.chatDiscountType = 'percentage';
       this.messages = [];
+      this.conversationId = this.createConversationId();
       this.loading = false;
       this.showLoginForm = false;
       this.loginPassword = '';
@@ -167,6 +169,13 @@ export class ChatWidgetComponent {
     } else {
       this.showChatDiscountCalculator = false;
     }
+  }
+
+  private createConversationId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return `chat-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
   }
 
   private guestWelcomeGroups(): WelcomeGroup[] {
@@ -255,6 +264,9 @@ export class ChatWidgetComponent {
     this.authService.loginUser({ email, password }).subscribe({
       next: (response) => {
         this.authService.storeAuthSession(response);
+        if (response?.role !== 'seller' && response?.role !== 'admin') {
+          this.feedbackPrompt.requestPrompt('chatbot', 'login_success', this.conversationId);
+        }
         this.loginEmail = '';
         this.loginPassword = '';
         this.showLoginForm = false;
@@ -284,6 +296,7 @@ export class ChatWidgetComponent {
       return;
     }
 
+    if (!this.conversationId) this.conversationId = this.createConversationId();
     this.messages.push({ role: 'user', text: displayText || message, timestamp: new Date() });
     this.inputMessage = '';
     this.loading = true;
@@ -299,13 +312,13 @@ export class ChatWidgetComponent {
 
         const responseText = assistantMessage.text.toLowerCase();
         if (/cancelled successfully/.test(responseText)) {
-          this.feedbackPrompt.requestPrompt('chatbot', 'order_cancelled');
+          this.feedbackPrompt.requestPrompt('chatbot', 'order_cancelled', this.conversationId);
         }
         const trackingRequest = /\b(track|tracking|where is my order|parcel|package|shipment)\b/i.test(message);
         const trackingSucceeded = /shipped|dispatched|out for delivery|delivered|in transit|tracking details|current location|expected delivery|order status|being processed/i.test(responseText);
         const trackingFailed = /not found|couldn['’]t|could not|unable|no orders|no order|not available|no tracking|reliable reference/i.test(responseText);
         if (trackingRequest && trackingSucceeded && !trackingFailed && !assistantMessage.showLoginButton) {
-          this.feedbackPrompt.requestPrompt('chatbot', 'order_tracking_completed');
+          this.feedbackPrompt.requestPrompt('chatbot', 'order_tracking_completed', this.conversationId);
         }
 
         if (assistantMessage.showCartControls) {
@@ -475,7 +488,7 @@ export class ChatWidgetComponent {
       next: () => {
         product.addingToCart = false;
         product.addedToCart = true;
-        this.feedbackPrompt.requestPrompt('chatbot', 'product_added_to_cart');
+        this.feedbackPrompt.requestPrompt('chatbot', 'product_added_to_cart', this.conversationId);
         this.cartService.getCart().subscribe({
           next: (items) => this.cartService.cartChanged.emit((items || []).length),
           error: () => {
@@ -543,7 +556,7 @@ export class ChatWidgetComponent {
     this.cartService.updateCartItem(itemId, nextQuantity).subscribe({
       next: () => {
         message.cartBusyItemId = null;
-        this.feedbackPrompt.requestPrompt('chatbot', 'cart_quantity_updated');
+        this.feedbackPrompt.requestPrompt('chatbot', 'cart_quantity_updated', this.conversationId);
         this.loadChatCart(message);
       },
       error: (error) => {
@@ -569,7 +582,7 @@ export class ChatWidgetComponent {
     this.cartService.removeCartItem(itemId).subscribe({
       next: () => {
         message.cartBusyItemId = null;
-        this.feedbackPrompt.requestPrompt('chatbot', 'cart_item_removed');
+        this.feedbackPrompt.requestPrompt('chatbot', 'cart_item_removed', this.conversationId);
         this.loadChatCart(message);
       },
       error: (error) => {
