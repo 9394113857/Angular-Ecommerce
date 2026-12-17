@@ -3,12 +3,25 @@ import { HttpClient } from '@angular/common/http';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 
 import { AssistantService } from './assistant.service';
+import { environment } from '../../../environments/environment';
+import { environment as developmentEnvironment } from '../../../environments/environment.development';
 import { ASSISTANT_GUEST_TOKEN_STORAGE_KEY } from './guest-chat-token';
 
 describe('AssistantService', () => {
   let service: AssistantService;
   let httpMock: HttpTestingController;
-  const chatUrl = 'https://assistant-service-g24j.onrender.com/api/v1/assistant/chat';
+  const chatUrl = `${environment.assistantApiBaseUrl}/chat`;
+
+  it('keeps production pointed at the existing Assistant-Service API', () => {
+    expect(environment.production).toBeTrue();
+    expect(environment.assistantApiBaseUrl).toBe('https://assistant-service-g24j.onrender.com/api/v1/assistant');
+  });
+
+  it('provides a separate local Assistant-Service URL for development', () => {
+    expect(developmentEnvironment.production).toBeFalse();
+    expect(developmentEnvironment.assistantApiBaseUrl).toBe('http://127.0.0.1:5000/api/v1/assistant');
+    expect(developmentEnvironment.assistantApiBaseUrl).not.toBe(environment.assistantApiBaseUrl);
+  });
 
   beforeEach(() => {
     localStorage.clear();
@@ -31,7 +44,7 @@ describe('AssistantService', () => {
     service.getWelcome().subscribe();
 
     const request = httpMock.expectOne(
-      'https://assistant-service-g24j.onrender.com/api/v1/assistant/welcome'
+      `${environment.assistantApiBaseUrl}/welcome`
     );
 
     expect(request.request.headers.get('Authorization')).toBe('Bearer test-session-token');
