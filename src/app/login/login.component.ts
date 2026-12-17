@@ -6,6 +6,7 @@ import { CartServiceService } from '../services/cart-service.service';
 import { EventTrackingService } from '../services/event-tracking.service';
 import { Product } from 'src/data.type';
 import { Title } from '@angular/platform-browser';
+import { FeedbackPromptService } from '../feedback/feedback-prompt.service';
 
 @Component({
   selector: 'app-login',
@@ -24,7 +25,8 @@ export class LoginComponent implements OnInit {
     private route: ActivatedRoute,
     private cartService: CartServiceService,
     private titleService: Title,
-    private eventTracking: EventTrackingService
+    private eventTracking: EventTrackingService,
+    private feedbackPrompt: FeedbackPromptService
   ) {}
 
   ngOnInit(): void {
@@ -47,6 +49,9 @@ export class LoginComponent implements OnInit {
     this.authService.loginUser(form.value).subscribe({
       next: (res) => {
         this.authService.storeAuthSession(res);
+        if (res?.role !== 'seller' && res?.role !== 'admin') {
+          this.feedbackPrompt.requestPrompt('website', 'login_success');
+        }
         this.eventTracking.trackEvent({
           event_type: 'login_success',
           metadata: { role: res.role }
