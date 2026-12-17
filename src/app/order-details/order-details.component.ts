@@ -28,10 +28,18 @@ export class OrderDetailsComponent implements OnInit {
     this.orderService.getOrderDetails(orderId).subscribe({
       next: data => {
         this.order = data; this.isLoading = false;
+        if (this.isTrackableOrderStatus(data?.status)) {
+          this.feedbackPrompt.requestPrompt('website', 'order_tracking_completed');
+        }
         this.eventTracking.trackEvent({ event_type: 'order_details_view', object_id: orderId, event_metadata: { source: 'order_details_page' } });
       },
       error: () => { this.isLoading = false; this.router.navigate(['/orders']); }
     });
+  }
+
+  private isTrackableOrderStatus(status: unknown): boolean {
+    const normalized = String(status || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+    return ['shipped', 'dispatched', 'out_for_delivery', 'delivered', 'in_transit', 'processing'].includes(normalized);
   }
 
   startCancel(): void { if (this.order?.status === 'placed') this.cancelStage = 1; }
