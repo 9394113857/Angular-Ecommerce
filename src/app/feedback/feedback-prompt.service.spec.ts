@@ -12,26 +12,49 @@ describe('FeedbackPromptService', () => {
       .filter(key => key.startsWith('feedback_submitted_user_'))
       .forEach(key => localStorage.removeItem(key));
     feedbackService = jasmine.createSpyObj<FeedbackService>(
-      'FeedbackService', ['getMyFeedbackStatus']
+      'FeedbackService', ['getMyFeedbackStatus', 'getSessionId']
     );
+    feedbackService.getSessionId.and.returnValue('guest-session-1');
     feedbackService.getMyFeedbackStatus.and.callFake((flowStage: string) => of({
       success: true,
       data: { user_id: 42, flow_stage: flowStage, has_submitted: false }
     }));
   });
 
-  it('never requests automatic feedback for guests', () => {
+  it('allows guests to receive prompts for multiple completed flows without an account status check', () => {
     const service = new FeedbackPromptService(feedbackService);
     const requests: any[] = [];
     service.prompt$.subscribe(request => requests.push(request));
 
-    service.requestPrompt('website', 'product_added_to_cart');
+    service.requestPrompt('website', 'product_details_viewed');
+    service.requestPrompt('chatbot', 'order_tracking_completed');
 
-    expect(requests.length).toBe(0);
+    expect(requests.map(request => request.flowStage)).toEqual(['product_details_viewed']);
+    expect(feedbackService.getMyFeedbackStatus).not.toHaveBeenCalled();
+
+    service.dismissPrompt('product_details_viewed');
+
+    expect(requests.map(request => request.flowStage)).toEqual([
+      'product_details_viewed',
+      'order_tracking_completed'
+    ]);
+  });
+
+  it('allows a guest to submit feedback repeatedly for the same flow on later completions', () => {
+    const service = new FeedbackPromptService(feedbackService);
+    const requests: any[] = [];
+    service.prompt$.subscribe(request => requests.push(request));
+
+    service.requestPrompt('website', 'cart_item_removed');
+    service.markSubmitted('cart_item_removed');
+    service.requestPrompt('chatbot', 'cart_item_removed');
+
+    expect(requests.map(request => request.sourceChannel)).toEqual(['website', 'chatbot']);
+    expect(requests.length).toBe(2);
     expect(feedbackService.getMyFeedbackStatus).not.toHaveBeenCalled();
   });
 
-  it('checks and prompts for the exact completed user flow', () => {
+  it('checks and prompts for the exact completed authenticated user flow', () => {
     localStorage.setItem('userLoggedIn', JSON.stringify({ id: 42 }));
     const service = new FeedbackPromptService(feedbackService);
     const requests: any[] = [];
@@ -46,7 +69,7 @@ describe('FeedbackPromptService', () => {
     }]);
   });
 
-  it('allows different flows but suppresses a submitted flow for the same user', () => {
+  it('allows different authenticated flows but suppresses a submitted flow for the same user', () => {
     localStorage.setItem('userLoggedIn', JSON.stringify({ id: 42 }));
     const service = new FeedbackPromptService(feedbackService);
     const requests: any[] = [];
@@ -83,7 +106,7 @@ describe('FeedbackPromptService', () => {
     expect(feedbackService.getMyFeedbackStatus).toHaveBeenCalledWith('order_cancelled');
   });
 
-  it('allows the same flow to be prompted again after Skip on its next completion', () => {
+  it('allows the same authenticated flow to be prompted again after Skip on its next completion', () => {
     localStorage.setItem('userLoggedIn', JSON.stringify({ id: 42 }));
     const service = new FeedbackPromptService(feedbackService);
     const requests: any[] = [];
