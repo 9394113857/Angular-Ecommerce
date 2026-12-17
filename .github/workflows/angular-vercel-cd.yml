@@ -79,6 +79,7 @@ jobs:
       # =====================================================
       - name: 📧 Success Email
         if: success()
+        continue-on-error: true
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: smtp.gmail.com
@@ -101,6 +102,7 @@ jobs:
       # =====================================================
       - name: ❌ Failure Email
         if: failure()
+        continue-on-error: true
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: smtp.gmail.com
