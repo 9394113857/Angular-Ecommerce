@@ -47,6 +47,19 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    if (this.cornerWidget && this.feedbackPrompt.hasAuthenticatedUser() && this.flowStage.trim()) {
+      // Keep the homepage entry point out of the way when this signed-in
+      // customer has already submitted for its flow. A status outage must
+      // never block shopping, so the small entry point remains available.
+      this.feedbackService.getMyFeedbackStatus(this.flowStage.trim()).subscribe({
+        next: response => {
+          if (response?.data?.has_submitted) {
+            this.showTrigger = false;
+          }
+        }
+      });
+    }
+
     if (!this.autoTrigger) return;
     this.promptSubscription = this.feedbackPrompt.prompt$.subscribe(request => {
       this.sourceChannel = request.sourceChannel;
@@ -125,6 +138,7 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
         this.isOpen = false;
         this.rating = null;
         this.comments = '';
+        if (this.cornerWidget) this.showTrigger = false;
         this.feedbackPrompt.markSubmitted(payload.flow_stage);
       },
       error: error => {
@@ -133,6 +147,7 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
           this.feedbackPrompt.markSubmitted(payload.flow_stage);
           this.submitted = true;
           this.isOpen = false;
+          if (this.cornerWidget) this.showTrigger = false;
           return;
         }
         this.errorMessage = 'Feedback could not be sent right now. You can keep going and try again later.';

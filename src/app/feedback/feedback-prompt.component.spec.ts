@@ -56,9 +56,30 @@ describe('FeedbackPromptComponent', () => {
 
     const trigger = fixture.nativeElement.querySelector('.feedback-trigger') as HTMLButtonElement;
     expect(trigger).toBeTruthy();
+    expect(trigger.textContent).toContain('Feedback');
+    expect(trigger.textContent).not.toContain('Optional');
     trigger.click();
     fixture.detectChanges();
     expect(component.isOpen).toBeTrue();
+  });
+
+  it('hides the homepage widget when the signed-in user already submitted that flow', () => {
+    feedbackService.getMyFeedbackStatus.and.returnValue(of({
+      success: true,
+      data: { user_id: 42, flow_stage: 'homepage_optional_feedback', has_submitted: true }
+    }));
+
+    const homepageFixture = TestBed.createComponent(FeedbackPromptComponent);
+    const homepageComponent = homepageFixture.componentInstance;
+    homepageComponent.autoTrigger = false;
+    homepageComponent.cornerWidget = true;
+    homepageComponent.flowStage = 'homepage_optional_feedback';
+    homepageFixture.detectChanges();
+
+    expect(feedbackService.getMyFeedbackStatus).toHaveBeenCalledWith('homepage_optional_feedback');
+    expect(homepageComponent.showTrigger).toBeFalse();
+    expect(homepageFixture.nativeElement.querySelector('.feedback-trigger')).toBeNull();
+    homepageFixture.destroy();
   });
 
   it('submits optional website feedback with the current flow stage', () => {
