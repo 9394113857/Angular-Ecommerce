@@ -28,6 +28,7 @@ export class OrderDetailsComponent implements OnInit {
     this.orderService.getOrderDetails(orderId).subscribe({
       next: data => {
         this.order = data; this.isLoading = false;
+        this.feedbackPrompt.requestPrompt('website', 'order_details_viewed');
         this.eventTracking.trackEvent({ event_type: 'order_details_view', object_id: orderId, event_metadata: { source: 'order_details_page' } });
       },
       error: () => { this.isLoading = false; this.router.navigate(['/orders']); }

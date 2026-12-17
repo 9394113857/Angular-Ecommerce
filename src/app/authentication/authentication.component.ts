@@ -4,6 +4,7 @@ import { NgForm } from '@angular/forms';
 import { AuthenticationService } from '../services/authentication.service';
 import { EventTrackingService } from '../services/event-tracking.service';
 import { SignUp } from 'src/data.type';
+import { FeedbackPromptService } from '../feedback/feedback-prompt.service';
 
 @Component({
   selector: 'app-authentication',
@@ -24,7 +25,8 @@ export class AuthenticationComponent implements OnInit {
   constructor(
     private authService: AuthenticationService,
     private router: Router,
-    private eventTracking: EventTrackingService
+    private eventTracking: EventTrackingService,
+    private feedbackPrompt: FeedbackPromptService
   ) {}
 
   ngOnInit(): void {
@@ -48,13 +50,15 @@ export class AuthenticationComponent implements OnInit {
 
     this.isLoading = true;
 
-    this.eventTracking.trackEvent({
-      event_type: 'signup_success',
-      metadata: { role: payload.role_type }
-    });
-
     this.authService.userSignup(payload).subscribe({
       next: () => {
+        this.eventTracking.trackEvent({
+          event_type: 'signup_success',
+          metadata: { role: payload.role_type }
+        });
+        if (!/seller|admin/i.test(String(payload.role_type || ''))) {
+          this.feedbackPrompt.requestPrompt('website', 'signup_success');
+        }
         alert('Registration successful');
         this.router.navigate(['/login']);
       },
@@ -81,6 +85,9 @@ export class AuthenticationComponent implements OnInit {
     this.authService.loginUser(form.value).subscribe({
       next: (res: any) => {
         this.authService.storeAuthSession(res);
+        if (res?.role !== 'seller' && res?.role !== 'admin') {
+          this.feedbackPrompt.requestPrompt('website', 'login_success');
+        }
 
         if (res.role === 'seller') {
           this.router.navigate(['seller-home']);

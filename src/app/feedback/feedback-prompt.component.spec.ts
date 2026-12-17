@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { FeedbackPromptComponent } from './feedback-prompt.component';
+import { FeedbackPromptService } from './feedback-prompt.service';
 import { FeedbackService } from './feedback.service';
 
 describe('FeedbackPromptComponent', () => {
@@ -12,6 +13,10 @@ describe('FeedbackPromptComponent', () => {
   let feedbackService: jasmine.SpyObj<FeedbackService>;
 
   beforeEach(() => {
+    Object.keys(localStorage)
+      .filter(key => key.startsWith('feedback_submitted_user_'))
+      .forEach(key => localStorage.removeItem(key));
+    localStorage.removeItem('sellerLoggedIn');
     localStorage.setItem('userLoggedIn', JSON.stringify({ id: 42 }));
     feedbackService = jasmine.createSpyObj<FeedbackService>(
       'FeedbackService', ['submitFeedback', 'getSessionId', 'getMyFeedbackStatus']
@@ -75,6 +80,37 @@ describe('FeedbackPromptComponent', () => {
     }));
     expect(component.submitted).toBeTrue();
     expect(component.isOpen).toBeFalse();
+  });
+
+  it('submits optional guest feedback without requiring an authenticated account', () => {
+    localStorage.removeItem('userLoggedIn');
+    localStorage.removeItem('sellerLoggedIn');
+    component.sourceChannel = 'chatbot';
+    component.flowStage = 'order_tracking_completed';
+    component.selectRating(5);
+    component.submitFeedback();
+
+    expect(feedbackService.submitFeedback).toHaveBeenCalledWith(jasmine.objectContaining({
+      session_id: 'test-session',
+      source_channel: 'chatbot',
+      flow_stage: 'order_tracking_completed',
+      feedback_type: 'experience',
+      sentiment: 'positive'
+    }));
+    expect(component.submitted).toBeTrue();
+  });
+
+  it('includes the chatbot conversation ID when submitting chatbot feedback', () => {
+    const promptService = TestBed.inject(FeedbackPromptService);
+    promptService.requestPrompt('chatbot', 'chat_conversation', 'conversation-123');
+    component.selectRating(5);
+    component.submitFeedback();
+
+    expect(feedbackService.submitFeedback).toHaveBeenCalledWith(jasmine.objectContaining({
+      source_channel: 'chatbot',
+      flow_stage: 'chat_conversation',
+      conversation_id: 'conversation-123'
+    }));
   });
 
   it('labels chatbot feedback with the chatbot source channel', () => {

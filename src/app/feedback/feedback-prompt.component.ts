@@ -12,6 +12,7 @@ import { FeedbackPromptService } from './feedback-prompt.service';
 export class FeedbackPromptComponent implements OnInit, OnDestroy {
   @Input() sourceChannel: FeedbackChannel = 'website';
   @Input() flowStage = '';
+  private conversationId?: string;
   @Input() compact = false;
   @Input() autoTrigger = true;
   @Input() showTrigger = true;
@@ -50,6 +51,7 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
     this.promptSubscription = this.feedbackPrompt.prompt$.subscribe(request => {
       this.sourceChannel = request.sourceChannel;
       this.flowStage = request.flowStage;
+      this.conversationId = request.conversationId;
       this.submitted = false;
       this.errorMessage = '';
       this.isOpen = true;
@@ -69,6 +71,7 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
   openPrompt(): void {
     this.submitted = false;
     this.errorMessage = '';
+    this.conversationId = undefined;
     this.isOpen = true;
   }
 
@@ -86,10 +89,6 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
 
   submitFeedback(): void {
     if (!this.canSubmit) return;
-    if (this.autoTrigger && !this.feedbackPrompt.hasAuthenticatedUser()) {
-      this.skipFeedback();
-      return;
-    }
 
     const comments = this.comments.trim();
     const payload: any = {
@@ -104,6 +103,10 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
         prompt_version: 1
       }
     };
+
+    if (this.sourceChannel === 'chatbot' && this.conversationId) {
+      payload.conversation_id = this.conversationId;
+    }
 
     if (this.rating !== null) {
       payload.rating = this.rating;
