@@ -1,9 +1,9 @@
 :host{position:fixed;top:108px;right:22px;z-index:1000;font-family:Arial,sans-serif}
 :host(.feedback-compact){position:relative;top:auto;right:auto;z-index:auto;display:block}
 .feedback-root{position:relative}
-.feedback-trigger{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #d8def0;border-radius:24px;background:#fff;color:#34405a;box-shadow:0 5px 20px #18233a1c;font-size:12px;font-weight:700;cursor:pointer}
-.feedback-trigger span{font-size:16px;color:#5143c9}
-.feedback-trigger small{padding:2px 5px;border-radius:8px;background:#f1efff;color:#5143c9;font-size:9px}
+.feedback-trigger{display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #d8def0;border-radius:22px;background:#fff;color:#526078;box-shadow:0 3px 12px #18233a14;font-size:11px;font-weight:600;cursor:pointer;transition:box-shadow .15s ease,transform .15s ease}
+.feedback-trigger:hover{box-shadow:0 5px 16px #18233a20;transform:translateY(-1px)}
+.feedback-trigger span{font-size:14px;color:#5143c9}
 .feedback-panel{position:absolute;right:0;top:48px;left:auto;bottom:auto;width:min(340px,calc(100vw - 44px));max-height:min(70vh,560px);overflow-y:auto;padding:16px;border:1px solid #e0e5ef;border-radius:15px;background:#fff;box-shadow:0 14px 45px #18233a2b;color:#263247}
 .feedback-heading{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .feedback-heading strong{font-size:14px}
@@ -28,6 +28,7 @@
 @media(max-width:768px){:host:not(.feedback-compact){top:148px;right:12px}}
 @media(max-width:520px){:host:not(.feedback-compact){top:148px;right:12px}.feedback-panel{width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 180px)}}
 
-:host(.feedback-homepage-corner){position:fixed;top:auto;right:18px;bottom:18px;z-index:1000}
+/* Keep the optional feedback control above the assistant launcher, not on top of it. */
+:host(.feedback-homepage-corner){position:fixed;top:auto;right:26px;bottom:104px;z-index:999}
 :host(.feedback-homepage-corner) .feedback-panel{top:auto;bottom:48px;right:0}
-@media(max-width:520px){:host(.feedback-homepage-corner){top:auto;right:12px;bottom:14px}:host(.feedback-homepage-corner) .feedback-panel{bottom:48px}}
+@media(max-width:520px){:host(.feedback-homepage-corner){top:auto;right:16px;bottom:92px}:host(.feedback-homepage-corner) .feedback-panel{bottom:48px}}
