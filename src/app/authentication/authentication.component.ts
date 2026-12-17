@@ -85,6 +85,9 @@ export class AuthenticationComponent implements OnInit {
     this.authService.loginUser(form.value).subscribe({
       next: (res: any) => {
         this.authService.storeAuthSession(res);
+        if (res?.role !== 'seller' && res?.role !== 'admin') {
+          this.feedbackPrompt.requestPrompt('website', 'login_success');
+        }
 
         if (res.role === 'seller') {
           this.router.navigate(['seller-home']);
