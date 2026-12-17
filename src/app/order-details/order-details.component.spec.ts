@@ -32,17 +32,17 @@ describe('OrderDetailsComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('requests optional website tracking feedback when a trackable order status loads', () => {
+  it('requests optional website feedback after order details load successfully', () => {
     fixture.detectChanges();
 
-    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('website', 'order_tracking_completed');
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('website', 'order_details_viewed');
   });
 
-  it('does not request tracking feedback for an order that has only been placed', () => {
+  it('requests order-details feedback for a placed order as well', () => {
     orderService.getOrderDetails.and.returnValue(of({ order_id: 123, status: 'placed' }));
 
     fixture.detectChanges();
 
-    expect(feedbackPrompt.requestPrompt).not.toHaveBeenCalled();
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('website', 'order_details_viewed');
   });
 });
