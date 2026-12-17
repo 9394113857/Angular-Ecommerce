@@ -24,13 +24,27 @@ export class FeedbackPromptService {
 
   requestPrompt(sourceChannel: FeedbackChannel, flowStage: string): void {
     const normalizedFlow = (flowStage || '').trim();
-    const userId = this.getCurrentUserId();
-    // Automatic feedback is never requested for guests.
-    if (!userId || !normalizedFlow) return;
+    if (!normalizedFlow) return;
 
     const request = { sourceChannel, flowStage: normalizedFlow };
-    const key = this.flowKey(userId, normalizedFlow);
+    const userId = this.getCurrentUserId();
 
+    // Guest submissions are intentionally not eligibility-limited. Use the
+    // browser session only to serialize prompts, while allowing every flow
+    // completion (including a repeated flow) to create another feedback row.
+    if (!userId) {
+      const key = this.guestFlowKey(normalizedFlow);
+      if (this.activePromptKey === key) return;
+      if (this.activePromptKey) {
+        this.pendingRequests.set(key, request);
+        return;
+      }
+      this.activePromptKey = key;
+      this.promptSubject.next(request);
+      return;
+    }
+
+    const key = this.flowKey(userId, normalizedFlow);
     if (this.activePromptKey === key || this.isLocallySubmitted(userId, normalizedFlow)) return;
 
     if (this.activePromptKey && this.activePromptKey !== key) {
@@ -49,15 +63,30 @@ export class FeedbackPromptService {
   dismissPrompt(flowStage?: string): void {
     if (!this.activePromptKey) return;
     const userId = this.getCurrentUserId();
-    if (flowStage && userId && this.activePromptKey !== this.flowKey(userId, flowStage)) return;
+    if (flowStage) {
+      const expectedKey = userId
+        ? this.flowKey(userId, flowStage)
+        : this.guestFlowKey(flowStage);
+      if (this.activePromptKey !== expectedKey) return;
+    }
     this.activePromptKey = null;
     this.flushPendingRequests();
   }
 
   markSubmitted(flowStage: string): void {
-    const userId = this.getCurrentUserId();
     const normalizedFlow = (flowStage || '').trim();
-    if (!userId || !normalizedFlow) return;
+    if (!normalizedFlow) return;
+
+    const userId = this.getCurrentUserId();
+    if (!userId) {
+      // Guest feedback can be submitted repeatedly, including for the same
+      // flow. Clear only the active prompt; do not persist an eligibility flag.
+      const key = this.guestFlowKey(normalizedFlow);
+      this.pendingRequests.delete(key);
+      if (this.activePromptKey === key) this.activePromptKey = null;
+      this.flushPendingRequests();
+      return;
+    }
 
     const key = this.flowKey(userId, normalizedFlow);
     try {
@@ -131,13 +160,20 @@ export class FeedbackPromptService {
 
   private flushPendingRequests(): void {
     const userId = this.getCurrentUserId();
-    if (!userId || this.activePromptKey) return;
+    const prefix = userId ? `${userId}::` : `guest::${this.feedbackService.getSessionId()}::`;
+    if (this.activePromptKey) return;
 
     for (const [key, request] of this.pendingRequests.entries()) {
-      if (!key.startsWith(`${userId}::`)) continue;
-      if (this.isLocallySubmitted(userId, request.flowStage)) {
+      if (!key.startsWith(prefix)) continue;
+      if (userId && this.isLocallySubmitted(userId, request.flowStage)) {
         this.pendingRequests.delete(key);
         continue;
+      }
+      if (!userId) {
+        this.pendingRequests.delete(key);
+        this.activePromptKey = key;
+        this.promptSubject.next(request);
+        return;
       }
       if (this.checkedFlows.has(key)) {
         this.pendingRequests.delete(key);
@@ -151,6 +187,10 @@ export class FeedbackPromptService {
 
   private flowKey(userId: string, flowStage: string): string {
     return `${userId}::${flowStage}`;
+  }
+
+  private guestFlowKey(flowStage: string): string {
+    return `guest::${this.feedbackService.getSessionId()}::${flowStage}`;
   }
 
   private getCurrentUserId(): string | null {
