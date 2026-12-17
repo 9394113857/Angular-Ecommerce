@@ -54,6 +54,21 @@ describe('FeedbackPromptService', () => {
     expect(feedbackService.getMyFeedbackStatus).not.toHaveBeenCalled();
   });
 
+  it('allows a guest to see the same flow again after skipping a prompt', () => {
+    const service = new FeedbackPromptService(feedbackService);
+    const requests: any[] = [];
+    service.prompt$.subscribe(request => requests.push(request));
+
+    service.requestPrompt('website', 'product_details_viewed');
+    service.dismissPrompt('product_details_viewed');
+    service.requestPrompt('website', 'product_details_viewed');
+
+    expect(requests.map(request => request.flowStage)).toEqual([
+      'product_details_viewed',
+      'product_details_viewed'
+    ]);
+  });
+
   it('checks and prompts for the exact completed authenticated user flow', () => {
     localStorage.setItem('userLoggedIn', JSON.stringify({ id: 42 }));
     const service = new FeedbackPromptService(feedbackService);
