@@ -77,6 +77,24 @@ describe('FeedbackPromptComponent', () => {
     expect(component.isOpen).toBeFalse();
   });
 
+  it('submits optional guest feedback without requiring an authenticated account', () => {
+    localStorage.removeItem('userLoggedIn');
+    localStorage.removeItem('sellerLoggedIn');
+    component.sourceChannel = 'chatbot';
+    component.flowStage = 'order_tracking_completed';
+    component.selectRating(5);
+    component.submitFeedback();
+
+    expect(feedbackService.submitFeedback).toHaveBeenCalledWith(jasmine.objectContaining({
+      session_id: 'test-session',
+      source_channel: 'chatbot',
+      flow_stage: 'order_tracking_completed',
+      feedback_type: 'experience',
+      sentiment: 'positive'
+    }));
+    expect(component.submitted).toBeTrue();
+  });
+
   it('labels chatbot feedback with the chatbot source channel', () => {
     component.sourceChannel = 'chatbot';
     component.flowStage = 'chat_conversation';
