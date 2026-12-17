@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
+import { environment } from '../../../environments/environment';
 import { ASSISTANT_GUEST_TOKEN_STORAGE_KEY } from './guest-chat-token';
 
 export interface ChatProductVariant {
@@ -53,7 +54,7 @@ export interface ChatWelcomeResponse {
   providedIn: 'root'
 })
 export class AssistantService {
-  private BASE_URL = 'https://assistant-service-g24j.onrender.com/api/v1/assistant';
+  private readonly BASE_URL = environment.assistantApiBaseUrl;
 
   constructor(private http: HttpClient) {}
 
