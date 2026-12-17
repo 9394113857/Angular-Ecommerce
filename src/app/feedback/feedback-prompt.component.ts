@@ -86,10 +86,6 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
 
   submitFeedback(): void {
     if (!this.canSubmit) return;
-    if (this.autoTrigger && !this.feedbackPrompt.hasAuthenticatedUser()) {
-      this.skipFeedback();
-      return;
-    }
 
     const comments = this.comments.trim();
     const payload: any = {
