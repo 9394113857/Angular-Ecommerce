@@ -263,9 +263,10 @@ export class ChatWidgetComponent {
 
     this.authService.loginUser({ email, password }).subscribe({
       next: (response) => {
+        const loginConversationId = this.conversationId;
         this.authService.storeAuthSession(response);
         if (response?.role !== 'seller' && response?.role !== 'admin') {
-          this.feedbackPrompt.requestPrompt('chatbot', 'login_success', this.conversationId);
+          this.feedbackPrompt.requestPrompt('chatbot', 'login_success', loginConversationId);
         }
         this.loginEmail = '';
         this.loginPassword = '';
