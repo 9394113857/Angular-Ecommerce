@@ -13,8 +13,9 @@ describe('AuthenticationComponent', () => {
   let feedbackPrompt: jasmine.SpyObj<FeedbackPromptService>;
 
   beforeEach(() => {
-    authService = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', ['notAllowedAuth', 'userSignup']);
+    authService = jasmine.createSpyObj<AuthenticationService>('AuthenticationService', ['notAllowedAuth', 'userSignup', 'loginUser', 'storeAuthSession']);
     authService.userSignup.and.returnValue(of({ success: true }));
+    authService.loginUser.and.returnValue(of({ access_token: 'token', userId: 42, role: 'user' }));
     feedbackPrompt = jasmine.createSpyObj<FeedbackPromptService>('FeedbackPromptService', ['requestPrompt']);
 
     TestBed.configureTestingModule({
@@ -37,6 +38,13 @@ describe('AuthenticationComponent', () => {
 
     expect(authService.userSignup).toHaveBeenCalled();
     expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('website', 'signup_success');
+  });
+
+  it('requests optional website feedback after successful login from the combined auth page', () => {
+    component.loginFormhandle({ invalid: false, value: { email: 'shopper@example.com', password: 'secret' } } as any);
+
+    expect(authService.storeAuthSession).toHaveBeenCalled();
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('website', 'login_success');
   });
 
   it('does not request customer feedback for seller signup', () => {
