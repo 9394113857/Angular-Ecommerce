@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
 import { FeedbackPromptComponent } from './feedback-prompt.component';
+import { FeedbackPromptService } from './feedback-prompt.service';
 import { FeedbackService } from './feedback.service';
 
 describe('FeedbackPromptComponent', () => {
@@ -93,6 +94,19 @@ describe('FeedbackPromptComponent', () => {
       sentiment: 'positive'
     }));
     expect(component.submitted).toBeTrue();
+  });
+
+  it('includes the chatbot conversation ID when submitting chatbot feedback', () => {
+    const promptService = TestBed.inject(FeedbackPromptService);
+    promptService.requestPrompt('chatbot', 'chat_conversation', 'conversation-123');
+    component.selectRating(5);
+    component.submitFeedback();
+
+    expect(feedbackService.submitFeedback).toHaveBeenCalledWith(jasmine.objectContaining({
+      source_channel: 'chatbot',
+      flow_stage: 'chat_conversation',
+      conversation_id: 'conversation-123'
+    }));
   });
 
   it('labels chatbot feedback with the chatbot source channel', () => {
