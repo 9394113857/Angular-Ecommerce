@@ -13,6 +13,10 @@ describe('FeedbackPromptComponent', () => {
   let feedbackService: jasmine.SpyObj<FeedbackService>;
 
   beforeEach(() => {
+    Object.keys(localStorage)
+      .filter(key => key.startsWith('feedback_submitted_user_'))
+      .forEach(key => localStorage.removeItem(key));
+    localStorage.removeItem('sellerLoggedIn');
     localStorage.setItem('userLoggedIn', JSON.stringify({ id: 42 }));
     feedbackService = jasmine.createSpyObj<FeedbackService>(
       'FeedbackService', ['submitFeedback', 'getSessionId', 'getMyFeedbackStatus']
