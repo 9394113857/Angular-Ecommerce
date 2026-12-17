@@ -5,6 +5,7 @@ import { FeedbackChannel, FeedbackService } from './feedback.service';
 export interface FeedbackPromptRequest {
   sourceChannel: FeedbackChannel;
   flowStage: string;
+  conversationId?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -22,11 +23,11 @@ export class FeedbackPromptService {
     // Status is checked lazily for the exact flow that just completed.
   }
 
-  requestPrompt(sourceChannel: FeedbackChannel, flowStage: string): void {
+  requestPrompt(sourceChannel: FeedbackChannel, flowStage: string, conversationId?: string): void {
     const normalizedFlow = (flowStage || '').trim();
     if (!normalizedFlow) return;
 
-    const request = { sourceChannel, flowStage: normalizedFlow };
+    const request: FeedbackPromptRequest = { sourceChannel, flowStage: normalizedFlow, conversationId };
     const userId = this.getCurrentUserId();
 
     // Guest submissions are intentionally not eligibility-limited. Use the
