@@ -94,6 +94,7 @@ describe('ChatWidgetComponent', () => {
       password: 'test-password'
     });
     expect(authService.storeAuthSession).toHaveBeenCalled();
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'login_success', jasmine.any(String));
     expect(component.showLoginForm).toBeFalse();
     expect(component.loginPassword).toBe('');
   });
@@ -271,7 +272,7 @@ describe('ChatWidgetComponent', () => {
     expect(cartService.getCart).toHaveBeenCalled();
     expect(cartChangedSpy).toHaveBeenCalledWith(2);
     expect(product.addedToCart).toBeTrue();
-    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'product_added_to_cart');
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'product_added_to_cart', jasmine.any(String));
   });
 
   it('asks guests to log in instead of calling the cart API', () => {
@@ -409,7 +410,7 @@ describe('ChatWidgetComponent', () => {
     expect(cartService.updateCartItem).toHaveBeenCalledWith(55, 2);
     expect(message.cartItems[0].quantity).toBe(2);
     expect(message.cartBusyItemId).toBeNull();
-    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'cart_quantity_updated');
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'cart_quantity_updated', jasmine.any(String));
   });
 
   it('confirms and removes a cart item from the chatbot controls', () => {
@@ -431,7 +432,7 @@ describe('ChatWidgetComponent', () => {
     expect(cartService.removeCartItem).toHaveBeenCalledWith(55);
     expect(message.cartItems).toEqual([]);
     expect(message.cartBusyItemId).toBeNull();
-    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'cart_item_removed');
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'cart_item_removed', jasmine.any(String));
   });
 
   it('sends a message without a browser-supplied user ID', () => {
@@ -449,7 +450,7 @@ describe('ChatWidgetComponent', () => {
 
     component.sendMessage('CONFIRM CANCEL ORDER #123');
 
-    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'order_cancelled');
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'order_cancelled', jasmine.any(String));
   });
 
   it('requests order-tracking feedback only after a successful tracking response', () => {
@@ -459,7 +460,7 @@ describe('ChatWidgetComponent', () => {
 
     component.sendMessage('Track my order');
 
-    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'order_tracking_completed');
+    expect(feedbackPrompt.requestPrompt).toHaveBeenCalledWith('chatbot', 'order_tracking_completed', jasmine.any(String));
   });
 
   it('does not request order-tracking feedback when the order cannot be found', () => {
