@@ -75,44 +75,4 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
       # =====================================================
-      # SUCCESS EMAIL (ONLY CC)
       # =====================================================
-      - name: 📧 Success Email
-        if: success()
-        continue-on-error: true
-        uses: dawidd6/action-send-mail@v3
-        with:
-          server_address: smtp.gmail.com
-          server_port: 587
-          secure: false
-          username: ${{ secrets.MAIL_USERNAME }}
-          password: ${{ secrets.MAIL_PASSWORD }}
-          subject: "✅ Angular Vercel Deployment Success"
-          to: ${{ secrets.MAIL_CC }}
-          from: ${{ secrets.MAIL_USERNAME }}
-          html_body: |
-            <h2>🚀 Deployment Successful</h2>
-            <p><b>Live URL:</b> <a href="${{ env.LIVE_URL }}">${{ env.LIVE_URL }}</a></p>
-            <p><b>Commit:</b> ${{ github.sha }}</p>
-            <p><b>Time (UTC):</b> ${{ env.BUILD_TIME_UTC }}</p>
-            <p><b>Time (IST):</b> ${{ env.BUILD_TIME_IST }}</p>
-
-      # =====================================================
-      # FAILURE EMAIL (ONLY CC)
-      # =====================================================
-      - name: ❌ Failure Email
-        if: failure()
-        continue-on-error: true
-        uses: dawidd6/action-send-mail@v3
-        with:
-          server_address: smtp.gmail.com
-          server_port: 587
-          secure: false
-          username: ${{ secrets.MAIL_USERNAME }}
-          password: ${{ secrets.MAIL_PASSWORD }}
-          subject: "❌ Angular Vercel Deployment Failed"
-          to: ${{ secrets.MAIL_CC }}
-          from: ${{ secrets.MAIL_USERNAME }}
-          html_body: |
-            <h2 style="color:red;">❌ Deployment Failed</h2>
-            <p>Check GitHub Actions logs</p>
