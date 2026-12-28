@@ -441,7 +441,7 @@ describe('ChatWidgetComponent', () => {
     component.inputMessage = 'Hello';
     component.sendMessage();
 
-    expect(assistantService.sendMessage).toHaveBeenCalledWith('Hello');
+    expect(assistantService.sendMessage).toHaveBeenCalledWith('Hello', jasmine.any(String));
   });
   it('requests order-cancellation feedback only after the assistant confirms success', () => {
     assistantService.sendMessage.and.returnValue(of({
