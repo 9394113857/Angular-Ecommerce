@@ -61,7 +61,8 @@ interface Message {
 })
 export class ChatWidgetComponent {
   private readonly guestConversationStorageKey = 'assistant_guest_conversation_id';
-  private conversationId = this.createInitialConversationId();
+  private readonly authenticatedConversationStoragePrefix = 'assistant_authenticated_conversation_id';
+  private conversationId = '';
   isOpen = false;
   inputMessage = '';
   messages: Message[] = [];
@@ -135,6 +136,12 @@ export class ChatWidgetComponent {
     private authService: AuthenticationService,
     private feedbackPrompt: FeedbackPromptService
   ) {
+    // Initialize identity from the already-restored auth state before subscribing.
+    // The subscription emits synchronously; starting as a guest here would replace
+    // the authenticated conversation ID on every page refresh.
+    this.isAuthenticated = this.authService.authState$.value !== 'default';
+    this.conversationId = this.createInitialConversationId();
+
     this.authService.authState$.subscribe((state) => {
       const authenticated = state !== 'default';
       if (this.isAuthenticated === authenticated) {
@@ -149,8 +156,9 @@ export class ChatWidgetComponent {
       this.messages = [];
       if (authenticated) {
         this.clearStoredGuestConversationId();
-        this.conversationId = this.createConversationId();
+        this.conversationId = this.getOrCreateAuthenticatedConversationId();
       } else {
+        this.clearStoredAuthenticatedConversationId();
         this.conversationId = this.createConversationId();
         this.persistGuestConversationId(this.conversationId);
       }
@@ -179,6 +187,8 @@ export class ChatWidgetComponent {
   }
 
   private createInitialConversationId(): string {
+    if (this.isAuthenticated) return this.getOrCreateAuthenticatedConversationId();
+
     if (typeof sessionStorage !== 'undefined') {
       try {
         const storedId = sessionStorage.getItem(this.guestConversationStorageKey);
@@ -193,6 +203,61 @@ export class ChatWidgetComponent {
     const conversationId = this.createConversationId();
     this.persistGuestConversationId(conversationId);
     return conversationId;
+  }
+
+  private getAuthenticatedConversationStorageKey(): string {
+    const role = this.authService.authState$.value;
+    let identity = 'unknown';
+    try {
+      if (role === 'user') {
+        const storedUser = localStorage.getItem('userLoggedIn');
+        const parsedUser = storedUser ? JSON.parse(storedUser) : null;
+        identity = parsedUser?.id != null ? String(parsedUser.id) : 'user';
+      } else if (role === 'seller') {
+        identity = localStorage.getItem('sellerLoggedIn') || 'seller';
+      } else if (role === 'admin') {
+        identity = localStorage.getItem('adminLoggedIn') || 'admin';
+      }
+    } catch {
+      identity = role;
+    }
+    return `${this.authenticatedConversationStoragePrefix}:${role}:${identity}`;
+  }
+
+  private getOrCreateAuthenticatedConversationId(): string {
+    const storageKey = this.getAuthenticatedConversationStorageKey();
+    if (typeof sessionStorage !== 'undefined') {
+      try {
+        const storedId = sessionStorage.getItem(storageKey);
+        if (storedId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(storedId)) {
+          return storedId;
+        }
+      } catch {
+        // Fall back to an in-memory ID if session storage is unavailable.
+      }
+    }
+    const conversationId = this.createConversationId();
+    if (typeof sessionStorage !== 'undefined') {
+      try {
+        sessionStorage.setItem(storageKey, conversationId);
+      } catch {
+        // The chat remains usable without browser storage.
+      }
+    }
+    return conversationId;
+  }
+
+  private clearStoredAuthenticatedConversationId(): void {
+    if (typeof sessionStorage === 'undefined') return;
+    try {
+      const prefix = `${this.authenticatedConversationStoragePrefix}:`;
+      for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
+        const key = sessionStorage.key(index);
+        if (key?.startsWith(prefix)) sessionStorage.removeItem(key);
+      }
+    } catch {
+      // Ignore storage cleanup failures; the backend still scopes by verified user ID.
+    }
   }
 
   private persistGuestConversationId(conversationId: string): void {
@@ -360,7 +425,12 @@ export class ChatWidgetComponent {
       next: (response) => {
         if (response.conversation_id) {
           this.conversationId = response.conversation_id;
-          this.persistGuestConversationId(this.conversationId);
+          if (this.isAuthenticated) {
+            const storageKey = this.getAuthenticatedConversationStorageKey();
+            try { sessionStorage.setItem(storageKey, this.conversationId); } catch { /* storage unavailable */ }
+          } else {
+            this.persistGuestConversationId(this.conversationId);
+          }
         }
         const assistantMessage = this.createAssistantMessage(
           response.response,
