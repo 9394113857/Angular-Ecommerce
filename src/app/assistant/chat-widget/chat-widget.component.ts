@@ -302,8 +302,11 @@ export class ChatWidgetComponent {
     this.inputMessage = '';
     this.loading = true;
 
-    this.assistantService.sendMessage(message).subscribe({
+    this.assistantService.sendMessage(message, this.conversationId).subscribe({
       next: (response) => {
+        if (response.conversation_id) {
+          this.conversationId = response.conversation_id;
+        }
         const assistantMessage = this.createAssistantMessage(
           response.response,
           response.products,
