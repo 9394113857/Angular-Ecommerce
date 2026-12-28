@@ -115,6 +115,29 @@ describe('ChatWidgetComponent', () => {
     expect(component.isAuthenticated).toBeFalse();
   });
 
+  it('restores the authenticated conversation ID after the widget is recreated', () => {
+    localStorage.setItem('userLoggedIn', JSON.stringify({ id: 123 }));
+    authService.authState$.next('user');
+
+    const storageKey = 'assistant_authenticated_conversation_id:user:123';
+    const firstConversationId = sessionStorage.getItem(storageKey);
+    expect(firstConversationId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(ChatWidgetComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'From our conversation, your name is Rahul.'
+    }));
+    component.inputMessage = 'What is my name?';
+    component.sendMessage();
+
+    expect(firstConversationId).toBeTruthy();
+    expect(assistantService.sendMessage).toHaveBeenCalledWith('What is my name?', firstConversationId as string);
+  });
+
   it('creates the chat widget', () => {
     expect(component).toBeTruthy();
   });
