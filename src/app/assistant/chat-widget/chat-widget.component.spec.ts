@@ -134,7 +134,8 @@ describe('ChatWidgetComponent', () => {
     component.inputMessage = 'What is my name?';
     component.sendMessage();
 
-    expect(assistantService.sendMessage).toHaveBeenCalledWith('What is my name?', firstConversationId);
+    expect(firstConversationId).toBeTruthy();
+    expect(assistantService.sendMessage).toHaveBeenCalledWith('What is my name?', firstConversationId as string);
   });
 
   it('creates the chat widget', () => {
