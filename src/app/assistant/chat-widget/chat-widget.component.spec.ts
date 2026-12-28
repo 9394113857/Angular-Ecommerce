@@ -544,4 +544,36 @@ describe('ChatWidgetComponent', () => {
     expect(nextGuestId).toBeTruthy();
     expect(nextGuestId).not.toBe(originalGuestId);
   });
+
+  it('generates a backend-compatible UUID when crypto.randomUUID is unavailable', () => {
+    sessionStorage.removeItem('assistant_guest_conversation_id');
+    const originalCrypto = window.crypto;
+    Object.defineProperty(window, 'crypto', {
+      configurable: true,
+      value: {
+        getRandomValues: (bytes: Uint8Array) => {
+          bytes.fill(7);
+          return bytes;
+        }
+      }
+    });
+
+    try {
+      const fallbackFixture = TestBed.createComponent(ChatWidgetComponent);
+      const fallbackComponent = fallbackFixture.componentInstance;
+      assistantService.sendMessage.and.returnValue(of({ response: 'Hello' }));
+      fallbackComponent.sendMessage('Hello');
+
+      const sentConversationId = assistantService.sendMessage.calls.mostRecent().args[1];
+      expect(sentConversationId).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      );
+      fallbackFixture.destroy();
+    } finally {
+      Object.defineProperty(window, 'crypto', {
+        configurable: true,
+        value: originalCrypto
+      });
+    }
+  });
 });
