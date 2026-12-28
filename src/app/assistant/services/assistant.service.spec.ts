@@ -43,16 +43,20 @@ describe('AssistantService', () => {
     });
   });
 
-  it('sends the shared login token with chat requests', () => {
-    service.sendMessage('Show my orders').subscribe();
+  it('sends the conversation UUID and shared login token with chat requests', () => {
+    const conversationId = '123e4567-e89b-42d3-a456-426614174000';
+    service.sendMessage('Show my orders', conversationId).subscribe();
 
     const request = httpMock.expectOne(
       'https://assistant-service-g24j.onrender.com/api/v1/assistant/chat'
     );
 
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ message: 'Show my orders' });
+    expect(request.request.body).toEqual({
+      message: 'Show my orders',
+      conversation_id: conversationId
+    });
     expect(request.request.headers.get('Authorization')).toBe('Bearer test-session-token');
-    request.flush({ response: 'Here are your orders.' });
+    request.flush({ response: 'Here are your orders.', conversation_id: conversationId });
   });
 });
