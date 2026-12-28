@@ -511,4 +511,37 @@ describe('ChatWidgetComponent', () => {
     expect(component.showChatDiscountCalculator).toBeFalse();
   });
 
+
+  it('restores the guest conversation UUID from tab session storage after a component reload', () => {
+    const persistedConversationId = '1764336f-c82c-4c89-ad59-0a19b910935b';
+    sessionStorage.setItem('assistant_guest_conversation_id', persistedConversationId);
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Welcome back to your conversation.',
+      conversation_id: persistedConversationId
+    }));
+
+    const reloadedFixture = TestBed.createComponent(ChatWidgetComponent);
+    const reloadedComponent = reloadedFixture.componentInstance;
+    reloadedComponent.sendMessage('Continue our previous conversation');
+
+    expect(assistantService.sendMessage).toHaveBeenCalledWith(
+      'Continue our previous conversation',
+      persistedConversationId
+    );
+    expect(sessionStorage.getItem('assistant_guest_conversation_id')).toBe(persistedConversationId);
+    reloadedFixture.destroy();
+  });
+
+  it('clears the guest conversation identity on login and creates a fresh guest identity on logout', () => {
+    const originalGuestId = sessionStorage.getItem('assistant_guest_conversation_id');
+    expect(originalGuestId).toBeTruthy();
+
+    authService.authState$.next('user');
+    expect(sessionStorage.getItem('assistant_guest_conversation_id')).toBeNull();
+
+    authService.authState$.next('default');
+    const nextGuestId = sessionStorage.getItem('assistant_guest_conversation_id');
+    expect(nextGuestId).toBeTruthy();
+    expect(nextGuestId).not.toBe(originalGuestId);
+  });
 });
