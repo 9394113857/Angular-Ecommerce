@@ -703,6 +703,29 @@ describe('ChatWidgetComponent', () => {
     expect(assistantMessage.products?.[0].name).toBe('Gaming Laptop Pro');
   });
 
+  it('removes textual product rows while preserving the profile and budget introduction', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'You are shopping for a gaming laptop, and your budget is ₹65,000.\\nHere are matching products:\\n- Gaming Laptop Pro | Price: ₹75,000',
+      products: [{
+        product_id: 314,
+        name: 'Gaming Laptop Pro',
+        price: 75000,
+        category: 'Gaming Laptops',
+        variants: [{ variant_id: 901, color: 'Silver', stock: 5 }]
+      }]
+    }));
+
+    component.sendMessage('What am I shopping for, and what is my budget?');
+
+    const assistantMessage = component.messages[1];
+    expect(assistantMessage.text).toBe(
+      'You are shopping for a gaming laptop, and your budget is ₹65,000.\\nHere are matching products:'
+    );
+    expect(assistantMessage.text).not.toContain('Gaming Laptop Pro');
+    expect(assistantMessage.text).not.toContain('₹75,000');
+    expect(assistantMessage.products?.[0].name).toBe('Gaming Laptop Pro');
+  });
+
   it('uses the standard product heading when structured products have no response text', () => {
     assistantService.sendMessage.and.returnValue(of({
       response: '',
