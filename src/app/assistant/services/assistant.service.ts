@@ -66,10 +66,12 @@ export class AssistantService {
     );
   }
 
-  getConversationMessages(conversationId: string, guestToken?: string): Observable<ConversationMessagesResponse> {
+  getConversationMessages(conversationId: string, guestToken?: string, cursor?: string | null): Observable<ConversationMessagesResponse> {
+    let params = new HttpParams().set('limit', '100');
+    if (cursor) params = params.set('cursor', cursor);
     return this.http.get<ConversationMessagesResponse>(
       this.BASE_URL + '/conversations/' + encodeURIComponent(conversationId) + '/messages',
-      { headers: this.getAuthHeaders(guestToken) }
+      { headers: this.getAuthHeaders(guestToken), params }
     );
   }
 
