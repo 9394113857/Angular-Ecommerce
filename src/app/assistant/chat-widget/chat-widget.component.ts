@@ -96,6 +96,10 @@ export class ChatWidgetComponent {
   messageLoadingMore = false;
   private readonly guestConversationTokenStorageKey = 'assistant_guest_conversation_token';
 
+  get canUseConversationHistory(): boolean {
+    return !this.isAuthenticated || this.authService.authState$.value === 'user';
+  }
+
   get chatEstimatedDiscount(): number {
     const entered = Math.max(0, Number(this.chatDiscountInput) || 0);
     const requested = this.chatDiscountType === 'percentage' ? this.chatCartSubtotal * Math.min(entered, 100) / 100 : entered;
