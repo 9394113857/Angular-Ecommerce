@@ -41,7 +41,7 @@ describe('CartComponent', () => {
     cartService.removeCartItem.and.returnValue(of({ message: 'Cart item removed' }));
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     productService = jasmine.createSpyObj<ProductService>('ProductService', ['getSingleProduct']);
-    productService.getSingleProduct.and.returnValue(of({ id: 7, name: 'Test product', price: 125, variants: [] }));
+    productService.getSingleProduct.and.returnValue(of({ id: 7, name: 'Test product', price: 125, variants: [{ variant_id: 9, color: 'Black', stock: 10 }] }));
 
     TestBed.configureTestingModule({
       declarations: [CartComponent],
@@ -68,10 +68,11 @@ describe('CartComponent', () => {
   });
 
   it('updates quantity and totals only after the API confirms', () => {
+    cartService.getCart.and.returnValue(of([{ ...item, quantity: 3 }]));
     component.changeQuantity(item, 1);
 
     expect(cartService.updateCartItem).toHaveBeenCalledWith(12, 3);
-    expect(item.quantity).toBe(3);
+    expect(component.cartItems[0].quantity).toBe(3);
     expect(component.subtotal).toBe(375);
     expect(component.total).toBe(375);
   });
@@ -79,6 +80,7 @@ describe('CartComponent', () => {
   it('removes an item only after confirmation and API success', () => {
     spyOn(window, 'confirm').and.returnValue(true);
 
+    cartService.getCart.and.returnValue(of([]));
     component.removeItem(item);
 
     expect(cartService.removeCartItem).toHaveBeenCalledWith(12);
