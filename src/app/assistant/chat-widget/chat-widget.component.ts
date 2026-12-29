@@ -165,6 +165,8 @@ export class ChatWidgetComponent {
       this.chatDiscountInput = '';
       this.chatDiscountType = 'percentage';
       this.messages = [];
+      this.messageCursor = null;
+      this.messageHasMore = false;
       if (authenticated) {
         this.clearStoredGuestConversationId();
         this.conversationId = this.getOrCreateAuthenticatedConversationId();
@@ -575,6 +577,8 @@ export class ChatWidgetComponent {
         this.conversationId = this.createConversationId();
         this.persistGuestConversationId(this.conversationId);
         this.messages = [];
+        this.messageCursor = null;
+        this.messageHasMore = false;
         this.historyPrompt = false;
         this.historyLoading = false;
         this.loadConversationHistory();
@@ -707,6 +711,8 @@ export class ChatWidgetComponent {
       this.persistGuestConversationId(this.conversationId);
     }
     this.messages = [];
+    this.messageCursor = null;
+    this.messageHasMore = false;
     this.historyOpen = false;
     this.historyPrompt = false;
     this.inputMessage = '';
