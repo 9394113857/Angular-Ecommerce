@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { EventEmitter } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { of, Subject, throwError } from 'rxjs';
@@ -42,6 +42,7 @@ describe('CheckoutComponent', () => {
       declarations: [CheckoutComponent],
       providers: [
         { provide: CartServiceService, useValue: cartService },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: () => null } } } },
         { provide: Router, useValue: router },
         { provide: Title, useValue: jasmine.createSpyObj('Title', ['setTitle']) },
         { provide: EventTrackingService, useValue: jasmine.createSpyObj('EventTrackingService', ['trackEvent']) },
