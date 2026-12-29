@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { AssistantService, WelcomeGroup, ChatProductCard, ChatProductVariant } from '../services/assistant.service';
+import { AssistantService, WelcomeGroup, ChatProductCard, ChatProductVariant, ConversationSummary } from '../services/assistant.service';
 import { CartServiceService } from '../../services/cart-service.service';
 import { AuthenticationService } from '../../services/authentication.service';
 import { FeedbackPromptService } from '../../feedback/feedback-prompt.service';
@@ -63,6 +63,8 @@ export class ChatWidgetComponent {
   private readonly guestConversationStorageKey = 'assistant_guest_conversation_id';
   private readonly authenticatedConversationStoragePrefix = 'assistant_authenticated_conversation_id';
   private conversationId = '';
+  private currentConversationIdentityScope = '';
+  private conversationIdentityGeneration = 0;
   isOpen = false;
   inputMessage = '';
   messages: Message[] = [];
@@ -84,6 +86,21 @@ export class ChatWidgetComponent {
   chatDiscountLoading = false;
   chatDiscountError = '';
   showChatDiscountCalculator = false;
+  historyOpen = false;
+  historyLoading = false;
+  historyError = '';
+  historyPrompt = false;
+  historyItems: ConversationSummary[] = [];
+  historyCursor: string | null = null;
+  historyHasMore = false;
+  messageCursor: string | null = null;
+  messageHasMore = false;
+  messageLoadingMore = false;
+  private readonly guestConversationTokenStorageKey = 'assistant_guest_conversation_token';
+
+  get canUseConversationHistory(): boolean {
+    return !this.isAuthenticated || this.authService.authState$.value === 'user';
+  }
 
   get chatEstimatedDiscount(): number {
     const entered = Math.max(0, Number(this.chatDiscountInput) || 0);
@@ -141,19 +158,39 @@ export class ChatWidgetComponent {
     // the authenticated conversation ID on every page refresh.
     this.isAuthenticated = this.authService.authState$.value !== 'default';
     this.conversationId = this.createInitialConversationId();
+    this.currentConversationIdentityScope = this.isAuthenticated
+      ? this.getAuthenticatedConversationStorageKey()
+      : 'guest';
 
     this.authService.authState$.subscribe((state) => {
       const authenticated = state !== 'default';
-      if (this.isAuthenticated === authenticated) {
+      const nextIdentityScope = authenticated
+        ? this.getAuthenticatedConversationStorageKey()
+        : 'guest';
+      if (this.isAuthenticated === authenticated &&
+          this.currentConversationIdentityScope === nextIdentityScope) {
         return;
       }
 
       // A conversation belongs to the previous identity. Clear it when the
       // account changes so private order/cart details are not left on screen.
+      this.conversationIdentityGeneration += 1;
       this.isAuthenticated = authenticated;
+      this.currentConversationIdentityScope = nextIdentityScope;
       this.chatDiscountInput = '';
       this.chatDiscountType = 'percentage';
       this.messages = [];
+      this.historyOpen = false;
+      this.historyItems = [];
+      this.historyCursor = null;
+      this.historyHasMore = false;
+      this.historyPrompt = false;
+      this.historyError = '';
+      this.historyLoading = false;
+      this.welcomeLoading = false;
+      this.messageLoadingMore = false;
+      this.messageCursor = null;
+      this.messageHasMore = false;
       if (authenticated) {
         this.clearStoredGuestConversationId();
         this.conversationId = this.getOrCreateAuthenticatedConversationId();
@@ -310,9 +347,11 @@ export class ChatWidgetComponent {
   }
 
   private loadWelcome(): void {
+    const requestGeneration = this.conversationIdentityGeneration;
     this.welcomeLoading = true;
     this.assistantService.getWelcome().subscribe({
       next: (welcome) => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
         this.isAuthenticated = welcome.authenticated;
         if (welcome.session_expired) {
           this.authService.clearAuthSession();
@@ -338,6 +377,7 @@ export class ChatWidgetComponent {
         this.welcomeLoading = false;
       },
       error: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
         this.isAuthenticated = false;
         this.welcomeMessage =
           'Hello! 👋 Welcome to our store. I can help you discover products, explore categories, and find options that fit your budget.';
@@ -421,8 +461,14 @@ export class ChatWidgetComponent {
     this.inputMessage = '';
     this.loading = true;
 
-    this.assistantService.sendMessage(message, this.conversationId).subscribe({
+    const requestGeneration = this.conversationIdentityGeneration;
+    const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
+    const chatRequest = guestToken
+      ? this.assistantService.sendMessage(message, this.conversationId, guestToken)
+      : this.assistantService.sendMessage(message, this.conversationId);
+    chatRequest.subscribe({
       next: (response) => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
         if (response.conversation_id) {
           this.conversationId = response.conversation_id;
           if (this.isAuthenticated) {
@@ -458,6 +504,7 @@ export class ChatWidgetComponent {
         }
       },
       error: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
         this.messages.push({
           role: 'assistant',
           text: 'I’m having trouble connecting right now. Please try again in a moment.',
@@ -515,6 +562,231 @@ export class ChatWidgetComponent {
       }
     }
     return lines.join("\n");
+  }
+
+
+  private getStoredGuestConversationToken(): string | undefined {
+    if (typeof sessionStorage === 'undefined' || this.isAuthenticated) return undefined;
+    try {
+      return sessionStorage.getItem(this.guestConversationTokenStorageKey) || undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  openConversationHistory(): void {
+    this.historyOpen = true;
+    this.historyError = '';
+    if (!this.isAuthenticated && !this.getStoredGuestConversationToken()) {
+      this.historyItems = [];
+      this.historyPrompt = this.messages.length > 0;
+      if (!this.historyPrompt) {
+        this.enableGuestHistory();
+      }
+      return;
+    }
+    this.historyPrompt = false;
+    this.loadConversationHistory();
+  }
+
+  enableGuestHistory(): void {
+    if (this.isAuthenticated || this.historyLoading) return;
+    const requestGeneration = this.conversationIdentityGeneration;
+    this.historyLoading = true;
+    this.historyError = '';
+    this.assistantService.createGuestConversationOwner().subscribe({
+      next: (response) => {
+        if (requestGeneration !== this.conversationIdentityGeneration || this.isAuthenticated) return;
+        try {
+          sessionStorage.setItem(this.guestConversationTokenStorageKey, response.guest_token);
+        } catch {
+          this.historyError = 'Your browser could not securely retain the guest history credential. Please allow session storage and retry.';
+          this.historyLoading = false;
+          return;
+        }
+        // A legacy guest conversation cannot be claimed using its UUID alone.
+        // Start a fresh, credential-owned conversation and leave the old row untouched.
+        this.conversationId = this.createConversationId();
+        this.persistGuestConversationId(this.conversationId);
+        this.messages = [];
+        this.messageCursor = null;
+        this.messageHasMore = false;
+        this.historyPrompt = false;
+        this.historyLoading = false;
+        this.loadConversationHistory();
+      },
+      error: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.historyError = 'Guest history could not be enabled. Please try again.';
+        this.historyLoading = false;
+      }
+    });
+  }
+
+  private loadConversationHistory(cursor?: string): void {
+    const requestGeneration = this.conversationIdentityGeneration;
+    this.historyLoading = true;
+    this.historyError = '';
+    const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
+    this.assistantService.getConversations(guestToken, 20, cursor).subscribe({
+      next: (response) => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.historyItems = cursor
+          ? [...this.historyItems, ...(response.conversations || [])]
+          : (response.conversations || []);
+        this.historyCursor = response.next_cursor;
+        this.historyHasMore = response.has_more;
+        this.historyLoading = false;
+      },
+      error: (error) => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.historyLoading = false;
+        if (error?.status === 401 && !this.isAuthenticated && typeof sessionStorage !== 'undefined') {
+          try { sessionStorage.removeItem(this.guestConversationTokenStorageKey); } catch { /* storage unavailable */ }
+          this.historyPrompt = true;
+        }
+        this.historyError = 'Conversation history could not be loaded. Please try again.';
+      }
+    });
+  }
+
+  loadMoreConversationHistory(): void {
+    if (!this.historyLoading && this.historyHasMore && this.historyCursor) {
+      this.loadConversationHistory(this.historyCursor);
+    }
+  }
+
+  openSavedConversation(item: ConversationSummary): void {
+    const requestGeneration = this.conversationIdentityGeneration;
+    this.historyLoading = true;
+    const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
+    this.assistantService.getConversationMessages(item.conversation_id, guestToken).subscribe({
+      next: (response) => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.conversationId = response.conversation_id;
+        if (this.isAuthenticated) {
+          try { sessionStorage.setItem(this.getAuthenticatedConversationStorageKey(), this.conversationId); } catch { /* storage unavailable */ }
+        } else {
+          this.persistGuestConversationId(this.conversationId);
+        }
+        this.messages = response.messages.map((message) => ({
+          role: message.role,
+          text: message.message,
+          timestamp: message.created_at ? new Date(message.created_at) : new Date()
+        }));
+        this.messageCursor = response.next_cursor;
+        this.messageHasMore = response.has_more;
+        this.historyOpen = false;
+        this.historyLoading = false;
+      },
+      error: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.historyError = 'That conversation could not be opened.';
+        this.historyLoading = false;
+      }
+    });
+  }
+
+  loadOlderConversationMessages(): void {
+    if (!this.messageHasMore || !this.messageCursor || this.messageLoadingMore) return;
+    const requestGeneration = this.conversationIdentityGeneration;
+    this.messageLoadingMore = true;
+    const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
+    this.assistantService.getConversationMessages(this.conversationId, guestToken, this.messageCursor).subscribe({
+      next: (response) => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        const olderMessages = response.messages.map((message) => ({
+          role: message.role,
+          text: message.message,
+          timestamp: message.created_at ? new Date(message.created_at) : new Date()
+        }));
+        this.messages = [...olderMessages, ...this.messages];
+        this.messageCursor = response.next_cursor;
+        this.messageHasMore = response.has_more;
+        this.messageLoadingMore = false;
+      },
+      error: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.messageLoadingMore = false;
+        this.historyError = 'Older messages could not be loaded.';
+      }
+    });
+  }
+
+  renameSavedConversation(item: ConversationSummary): void {
+    const requestGeneration = this.conversationIdentityGeneration;
+    const title = window.prompt('Rename conversation', item.title);
+    if (!title || !title.trim() || title.trim() === item.title) return;
+    const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
+    this.assistantService.renameConversation(item.conversation_id, title.trim(), guestToken).subscribe({
+      next: (response) => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return; item.title = response.title; },
+      error: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.historyError = 'Conversation could not be renamed.';
+      }
+    });
+  }
+
+  archiveSavedConversation(item: ConversationSummary): void {
+    const requestGeneration = this.conversationIdentityGeneration;
+    const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
+    this.assistantService.archiveConversation(item.conversation_id, guestToken).subscribe({
+      next: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        item.archived = true;
+      },
+      error: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.historyError = 'Conversation could not be archived.';
+      }
+    });
+  }
+
+  restoreSavedConversation(item: ConversationSummary): void {
+    const requestGeneration = this.conversationIdentityGeneration;
+    const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
+    this.assistantService.restoreConversation(item.conversation_id, guestToken).subscribe({
+      next: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        item.archived = false;
+      },
+      error: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.historyError = 'Conversation could not be restored.';
+      }
+    });
+  }
+
+  deleteSavedConversation(item: ConversationSummary): void {
+    if (!window.confirm('Delete this conversation from your history?')) return;
+    const requestGeneration = this.conversationIdentityGeneration;
+    const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
+    this.assistantService.deleteConversation(item.conversation_id, guestToken).subscribe({
+      next: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.historyItems = this.historyItems.filter(row => row.conversation_id !== item.conversation_id);
+      },
+      error: () => {
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.historyError = 'Conversation could not be deleted.';
+      }
+    });
+  }
+
+  startNewConversation(): void {
+    this.conversationId = this.createConversationId();
+    if (this.isAuthenticated) {
+      try { sessionStorage.setItem(this.getAuthenticatedConversationStorageKey(), this.conversationId); } catch { /* storage unavailable */ }
+    } else {
+      this.persistGuestConversationId(this.conversationId);
+    }
+    this.messages = [];
+    this.messageCursor = null;
+    this.messageHasMore = false;
+    this.historyOpen = false;
+    this.historyPrompt = false;
+    this.inputMessage = '';
   }
 
   private async writeToClipboard(value: string): Promise<boolean> {

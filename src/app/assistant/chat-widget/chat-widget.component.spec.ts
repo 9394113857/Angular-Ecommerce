@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EventEmitter } from '@angular/core';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
 import { AssistantService, ChatWelcomeResponse } from '../services/assistant.service';
 import { CartServiceService } from '../../services/cart-service.service';
@@ -38,9 +38,33 @@ describe('ChatWidgetComponent', () => {
   beforeEach(() => {
     assistantService = jasmine.createSpyObj<AssistantService>(
       'AssistantService',
-      ['sendMessage', 'getWelcome']
+      ['sendMessage', 'getWelcome', 'createGuestConversationOwner', 'getConversations', 'getConversationMessages', 'renameConversation', 'archiveConversation', 'restoreConversation', 'deleteConversation']
     );
     assistantService.getWelcome.and.returnValue(of(guestWelcome));
+    assistantService.createGuestConversationOwner.and.returnValue(of({
+      guest_token: 'test-guest-history-token',
+      expires_at: '2027-01-28T00:00:00'
+    }));
+    assistantService.getConversations.and.returnValue(of({
+      conversations: [], next_cursor: null, has_more: false
+    }));
+    assistantService.getConversationMessages.and.returnValue(of({
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000',
+      title: 'Saved chat', messages: [], next_cursor: null, has_more: false
+    }));
+    assistantService.renameConversation.and.returnValue(of({
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000', title: 'Renamed'
+    }));
+    assistantService.archiveConversation.and.returnValue(of({
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000', archived: true
+    }));
+    assistantService.restoreConversation.and.returnValue(of({
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000', archived: false
+    }));
+    assistantService.deleteConversation.and.returnValue(of({
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000', deleted: true
+    }));
+    sessionStorage.removeItem('assistant_guest_conversation_token');
     cartService = jasmine.createSpyObj<CartServiceService>(
       'CartServiceService', ['addToCart', 'getCart', 'updateCartItem', 'removeCartItem'],
       { cartChanged: new EventEmitter<number>() }
@@ -115,6 +139,45 @@ describe('ChatWidgetComponent', () => {
     expect(component.isAuthenticated).toBeFalse();
   });
 
+  it('ignores an in-flight chat response after the customer identity changes', () => {
+    const pendingResponse = new Subject<any>();
+    assistantService.sendMessage.and.returnValue(pendingResponse);
+    localStorage.setItem('userLoggedIn', JSON.stringify({ id: 123 }));
+    authService.authState$.next('user');
+
+    component.sendMessage('Show my private orders');
+    expect(component.messages.length).toBe(1);
+
+    localStorage.setItem('userLoggedIn', JSON.stringify({ id: 456 }));
+    authService.authState$.next('user');
+    pendingResponse.next({ response: 'Private order details', conversation_id: 'old-user-conversation' });
+
+    expect(component.messages).toEqual([]);
+    expect(sessionStorage.getItem('assistant_authenticated_conversation_id:user:456')).not.toBe('old-user-conversation');
+  });
+
+  it('clears visible history when the authenticated customer identity changes', () => {
+    localStorage.setItem('userLoggedIn', JSON.stringify({ id: 123 }));
+    authService.authState$.next('user');
+    component.messages = [{ role: 'user', text: 'Private account chat', timestamp: new Date() }];
+    component.historyOpen = true;
+    component.historyItems = [{
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000',
+      title: 'Private history', created_at: null, updated_at: null,
+      archived: false, message_count: 1
+    }];
+
+    localStorage.setItem('userLoggedIn', JSON.stringify({ id: 456 }));
+    authService.authState$.next('user');
+
+    expect(component.messages).toEqual([]);
+    expect(component.historyOpen).toBeFalse();
+    expect(component.historyItems).toEqual([]);
+    expect(sessionStorage.getItem('assistant_authenticated_conversation_id:user:456')).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    );
+  });
+
   it('restores the authenticated conversation ID after the widget is recreated', () => {
     localStorage.setItem('userLoggedIn', JSON.stringify({ id: 123 }));
     authService.authState$.next('user');
@@ -136,6 +199,25 @@ describe('ChatWidgetComponent', () => {
 
     expect(firstConversationId).toBeTruthy();
     expect(assistantService.sendMessage).toHaveBeenCalledWith('What is my name?', firstConversationId as string);
+  });
+
+  it('enables guest history with a separate credential and starts a fresh owned conversation', () => {
+    component.openConversationHistory();
+
+    expect(assistantService.createGuestConversationOwner).toHaveBeenCalled();
+    expect(sessionStorage.getItem('assistant_guest_conversation_token')).toBe('test-guest-history-token');
+    expect(assistantService.getConversations).toHaveBeenCalledWith('test-guest-history-token', 20, undefined);
+    expect(component.historyOpen).toBeTrue();
+    expect(component.historyPrompt).toBeFalse();
+  });
+
+  it('does not claim an existing legacy guest conversation using its UUID alone', () => {
+    component.messages = [{ role: 'user', text: 'Old chat', timestamp: new Date() }];
+    component.openConversationHistory();
+
+    expect(component.historyPrompt).toBeTrue();
+    expect(assistantService.createGuestConversationOwner).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('assistant_guest_conversation_token')).toBeNull();
   });
 
   it('creates the chat widget', () => {

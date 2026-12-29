@@ -30,6 +30,14 @@
       <button
         class="copy-chat-button"
         type="button"
+        *ngIf="canUseConversationHistory"
+        (click)="openConversationHistory()"
+        aria-label="Open conversation history">
+        History
+      </button>
+      <button
+        class="copy-chat-button"
+        type="button"
         (click)="copyConversation()"
         [disabled]="messages.length === 0"
         aria-label="Copy entire conversation as Markdown">
@@ -100,7 +108,40 @@
 
 
   <div class="chat-body">
-    <div class="welcome-panel" *ngIf="messages.length === 0">
+    <section class="conversation-history-panel" *ngIf="historyOpen" aria-label="Conversation history">
+      <div class="conversation-history-heading">
+        <div><strong>Conversation history</strong><small>Your saved shopping conversations</small></div>
+        <button type="button" (click)="startNewConversation()">New chat</button>
+      </div>
+      <p class="history-error" *ngIf="historyError">{{ historyError }}</p>
+      <div class="guest-history-prompt" *ngIf="historyPrompt && !isAuthenticated">
+        <p>Your current guest chat stays untouched. Start a new secure conversation to save future chats; legacy guest chats will remain outside history.</p>
+        <button type="button" (click)="enableGuestHistory()" [disabled]="historyLoading">
+          {{ historyLoading ? 'Enabling…' : 'Start a new chat with secure history' }}
+        </button>
+      </div>
+      <p class="history-empty" *ngIf="!historyLoading && !historyPrompt && historyItems.length === 0">
+        No saved conversations yet. Start chatting and your new conversations will appear here.
+      </p>
+      <article class="conversation-history-item" *ngFor="let item of historyItems">
+        <button class="conversation-history-open" type="button" (click)="openSavedConversation(item)">
+          <strong>{{ item.title }}</strong>
+          <small>{{ item.message_count }} messages · {{ item.archived ? 'Archived' : 'Active' }}</small>
+        </button>
+        <div class="conversation-history-actions">
+          <button type="button" (click)="renameSavedConversation(item)">Rename</button>
+          <button type="button" *ngIf="!item.archived" (click)="archiveSavedConversation(item)">Archive</button>
+          <button type="button" *ngIf="item.archived" (click)="restoreSavedConversation(item)">Restore</button>
+          <button type="button" (click)="deleteSavedConversation(item)">Delete</button>
+        </div>
+      </article>
+      <button class="history-more" type="button" *ngIf="historyHasMore"
+        [disabled]="historyLoading" (click)="loadMoreConversationHistory()">
+        {{ historyLoading ? 'Loading…' : 'Load more' }}
+      </button>
+      <p class="history-loading" *ngIf="historyLoading">Loading conversations…</p>
+    </section>
+    <div class="welcome-panel" *ngIf="messages.length === 0 && !historyOpen">
       <div class="welcome-icon" aria-hidden="true">✦</div>
       <p class="welcome-eyebrow">YOUR PERSONAL SHOPPING ASSISTANT</p>
       <h3>What can I help you with?</h3>
@@ -134,6 +175,10 @@
       </section>
     </div>
 
+    <button class="history-more" type="button" *ngIf="messageHasMore"
+      [disabled]="messageLoadingMore" (click)="loadOlderConversationMessages()">
+      {{ messageLoadingMore ? 'Loading older messages…' : 'Load older messages' }}
+    </button>
     <div
       class="message-row"
       *ngFor="let msg of messages; let i = index"

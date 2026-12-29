@@ -5,3 +5,5 @@
 .chat-utility-button{width:100%;padding:8px;color:var(--assistant-accent);border:1px solid var(--assistant-line);border-radius:10px;background:#f7f6ff;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .chat-utility-button:focus-visible{outline:2px solid #6254e7;outline-offset:2px}
 
+
+
