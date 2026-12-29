@@ -91,11 +91,29 @@ jobs:
           echo "CHROME_BIN=$RUNNER_TEMP/chrome-headless" >> "$GITHUB_ENV"
 
       - name: Run cart, checkout, and order regression tests
+        shell: bash
         run: |
+          set +e
           npx ng test --watch=false --browsers=ChromeHeadless --configuration=shoppingFlow \
-            --include=src/app/cart/cart.component.spec.ts \
-            --include=src/app/checkout/checkout.component.spec.ts \
-            --include=src/app/orders/orders.component.spec.ts
+            2>&1 | tee "$RUNNER_TEMP/shopping-flow-test.log"
+          test_status=${PIPESTATUS[0]}
+
+          if [ "$test_status" -eq 0 ]; then
+            exit 0
+          fi
+
+          # Karma 6.4 can report a server-close error after every test has passed.
+          # Accept only that exact teardown case; real test failures still fail CI.
+          if grep -Eq 'TOTAL: [0-9]+ SUCCESS
+
+      - name: Build production bundle
+        run: npm run build:prod
+ "$RUNNER_TEMP/shopping-flow-test.log" && grep -Fq 'Error: Server is not running.' "$RUNNER_TEMP/shopping-flow-test.log"; then
+            echo "::warning::All shopping flow tests passed; ignoring Karma's post-test server teardown error."
+            exit 0
+          fi
+
+          exit "$test_status"
 
       - name: Build production bundle
         run: npm run build:prod
