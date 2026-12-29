@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EventEmitter } from '@angular/core';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 
 import { AssistantService, ChatWelcomeResponse } from '../services/assistant.service';
 import { CartServiceService } from '../../services/cart-service.service';
@@ -137,6 +137,23 @@ describe('ChatWidgetComponent', () => {
     authService.authState$.next('default');
 
     expect(component.isAuthenticated).toBeFalse();
+  });
+
+  it('ignores an in-flight chat response after the customer identity changes', () => {
+    const pendingResponse = new Subject<any>();
+    assistantService.sendMessage.and.returnValue(pendingResponse);
+    localStorage.setItem('userLoggedIn', JSON.stringify({ id: 123 }));
+    authService.authState$.next('user');
+
+    component.sendMessage('Show my private orders');
+    expect(component.messages.length).toBe(1);
+
+    localStorage.setItem('userLoggedIn', JSON.stringify({ id: 456 }));
+    authService.authState$.next('user');
+    pendingResponse.next({ response: 'Private order details', conversation_id: 'old-user-conversation' });
+
+    expect(component.messages).toEqual([]);
+    expect(component.conversationId).not.toBe('old-user-conversation');
   });
 
   it('clears visible history when the authenticated customer identity changes', () => {
