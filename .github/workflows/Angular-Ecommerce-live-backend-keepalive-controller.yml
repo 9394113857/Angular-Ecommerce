@@ -97,17 +97,14 @@ jobs:
             "FEEDBACK"
           )
 
-          # Match the live endpoints configured by Angular's SystemReadinessService.
-          # Cart's unauthenticated probe intentionally returns 401/422 when reachable.
-          # Feedback readiness may return 503 while degraded; validate its JSON body below.
           URLS=(
-            "https://backend-auth-service-ks6f.onrender.com/"
-            "https://backend-product-service-ncl2.onrender.com/api/angularProduct/get"
-            "https://backend-cart-order-service-q6qh.onrender.com/api/cart/"
-            "https://backend-ml-events-service-ba9v.onrender.com/"
-            "https://backend-ml-recommendation-service-huu6.onrender.com/api/recommendations/0"
+            "https://backend-auth-service-ks6f.onrender.com"
+            "https://backend-product-service-ncl2.onrender.com"
+            "https://backend-cart-order-service-q6qh.onrender.com"
+            "https://backend-ml-events-service-ba9v.onrender.com"
+            "https://backend-ml-recommendation-service-huu6.onrender.com"
             "https://assistant-service-g24j.onrender.com/"
-            "https://backend-feedback-service-gnfv.onrender.com/health"
+            "https://backend-feedback-service-gnfv.onrender.com/"
           )
 
           STATUS=(
@@ -680,7 +677,7 @@ jobs:
                   --show-error \
                   --location \
                   --max-time "$CURL_TIMEOUT" \
-                  --output "$RESULT_DIR/$i.body" \
+                  --output /dev/null \
                   --write-out '%{http_code}' \
                   "${URLS[$i]}" \
                   2>"$RESULT_DIR/$i.err"); then
@@ -691,43 +688,16 @@ jobs:
                 fi
 
                 HTTP_CODE=${HTTP_CODE:-000}
-                ONLINE=0
 
-                if (( CURL_EXIT == 0 )); then
-                  # Normal public health/API responses.
-                  if [[ "$HTTP_CODE" =~ ^2[0-9][0-9]$ || "$HTTP_CODE" =~ ^3[0-9][0-9]$ ]]; then
-                    ONLINE=1
-                  # Angular intentionally probes the protected cart endpoint without a token.
-                  elif [[ "$i" == "2" && ( "$HTTP_CODE" == "401" || "$HTTP_CODE" == "422" ) ]]; then
-                    ONLINE=1
-                    echo "ℹ️ Cart endpoint returned expected unauthenticated HTTP $HTTP_CODE."
-                  # Angular treats feedback as reachable when DB is connected, even if readiness is degraded.
-                  elif [[ "$i" == "6" && "$HTTP_CODE" == "503" ]] &&
-                       python3 - "$RESULT_DIR/$i.body" <<'PY'
-import json
-import sys
-try:
-    with open(sys.argv[1], encoding="utf-8") as body_file:
-        payload = json.load(body_file)
-    checks = payload.get("checks") or {}
-    raise SystemExit(0 if (
-        payload.get("service") == "backend-feedback-service"
-        and payload.get("status") == "degraded"
-        and (checks.get("database") or {}).get("status") == "connected"
-    ) else 1)
-except (OSError, ValueError, AttributeError):
-    raise SystemExit(1)
-PY
-                  then
-                    ONLINE=1
-                    echo "⚠️ Feedback endpoint is reachable but reports degraded readiness (HTTP 503); database is connected."
-                  fi
-                fi
+                if (( CURL_EXIT == 0 )) &&
+                   [[ "$HTTP_CODE" =~ ^2[0-9][0-9]$ || "$HTTP_CODE" =~ ^3[0-9][0-9]$ ]]; then
 
-                if (( ONLINE == 1 )); then
                   printf 'ONLINE|%s\n' "$HTTP_CODE" > "$RESULT_DIR/$i.result"
+
                 else
+
                   printf 'FAILED|%s\n' "$HTTP_CODE" > "$RESULT_DIR/$i.result"
+
                 fi
 
               ) &
