@@ -719,7 +719,7 @@ describe('ChatWidgetComponent', () => {
 
     const assistantMessage = component.messages[1];
     expect(assistantMessage.text).toBe(
-      'You are shopping for a gaming laptop, and your budget is ₹65,000.\\nHere are matching products:'
+      'You are shopping for a gaming laptop, and your budget is ₹65,000.\nHere are matching products:'
     );
     expect(assistantMessage.text).not.toContain('Gaming Laptop Pro');
     expect(assistantMessage.text).not.toContain('₹75,000');
