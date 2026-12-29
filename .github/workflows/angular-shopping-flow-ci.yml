@@ -19,6 +19,8 @@ on:
       - "src/app/interceptors/**"
       - "src/app/header/**"
       - "src/data.type.ts"
+      - "angular.json"
+      - "tsconfig.shopping-flow.spec.json"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/angular-shopping-flow-ci.yml"
@@ -86,7 +88,7 @@ jobs:
 
       - name: Run cart, checkout, and order regression tests
         run: |
-          npx ng test --watch=false --browsers=ChromeHeadless \
+          npx ng test --watch=false --browsers=ChromeHeadless --configuration=shoppingFlow \
             --include=src/app/cart/cart.component.spec.ts \
             --include=src/app/checkout/checkout.component.spec.ts \
             --include=src/app/orders/orders.component.spec.ts
