@@ -63,6 +63,7 @@ export class ChatWidgetComponent {
   private readonly guestConversationStorageKey = 'assistant_guest_conversation_id';
   private readonly authenticatedConversationStoragePrefix = 'assistant_authenticated_conversation_id';
   private conversationId = '';
+  private currentConversationIdentityScope = '';
   isOpen = false;
   inputMessage = '';
   messages: Message[] = [];
@@ -156,19 +157,33 @@ export class ChatWidgetComponent {
     // the authenticated conversation ID on every page refresh.
     this.isAuthenticated = this.authService.authState$.value !== 'default';
     this.conversationId = this.createInitialConversationId();
+    this.currentConversationIdentityScope = this.isAuthenticated
+      ? this.getAuthenticatedConversationStorageKey()
+      : 'guest';
 
     this.authService.authState$.subscribe((state) => {
       const authenticated = state !== 'default';
-      if (this.isAuthenticated === authenticated) {
+      const nextIdentityScope = authenticated
+        ? this.getAuthenticatedConversationStorageKey()
+        : 'guest';
+      if (this.isAuthenticated === authenticated &&
+          this.currentConversationIdentityScope === nextIdentityScope) {
         return;
       }
 
       // A conversation belongs to the previous identity. Clear it when the
       // account changes so private order/cart details are not left on screen.
       this.isAuthenticated = authenticated;
+      this.currentConversationIdentityScope = nextIdentityScope;
       this.chatDiscountInput = '';
       this.chatDiscountType = 'percentage';
       this.messages = [];
+      this.historyOpen = false;
+      this.historyItems = [];
+      this.historyCursor = null;
+      this.historyHasMore = false;
+      this.historyPrompt = false;
+      this.historyError = '';
       this.messageCursor = null;
       this.messageHasMore = false;
       if (authenticated) {
