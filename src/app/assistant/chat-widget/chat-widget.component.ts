@@ -1132,7 +1132,7 @@ export class ChatWidgetComponent {
     if (products.length > 0) {
       return {
         role: 'assistant',
-        text: 'Here are the products I found for you.',
+        text: mainResponse || 'Here are the products I found for you.',
         timestamp: new Date(),
         products,
         relatedProducts,
