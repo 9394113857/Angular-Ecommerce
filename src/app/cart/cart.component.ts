@@ -209,8 +209,10 @@ export class CartComponent implements OnInit, OnDestroy {
       },
       error: error => {
         this.updatingItemId = null;
-        this.cartError = error?.error?.error || 'Quantity could not be updated. Please try again.';
+        const message = error?.error?.error || 'Quantity could not be updated. Please try again.';
+        // Reload persisted cart state without erasing the mutation failure shown to the shopper.
         this.loadCart();
+        this.cartError = message;
       }
     });
   }
