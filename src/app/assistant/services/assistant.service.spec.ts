@@ -43,6 +43,38 @@ describe('AssistantService', () => {
     });
   });
 
+  it('sends the guest ownership credential separately from the conversation UUID', () => {
+    service.sendMessage('Hello', '123e4567-e89b-42d3-a456-426614174000', 'opaque-guest-token').subscribe();
+
+    const request = httpMock.expectOne(
+      'https://assistant-service-g24j.onrender.com/api/v1/assistant/chat'
+    );
+    expect(request.request.headers.get('X-Guest-Conversation-Token')).toBe('opaque-guest-token');
+    expect(request.request.body.conversation_id).toBe('123e4567-e89b-42d3-a456-426614174000');
+    request.flush({ response: 'Hello' });
+  });
+
+  it('loads authenticated conversation history with the access token', () => {
+    service.getConversations().subscribe();
+
+    const request = httpMock.expectOne((req) =>
+      req.url === 'https://assistant-service-g24j.onrender.com/api/v1/assistant/conversations' &&
+      req.params.get('limit') === '20'
+    );
+    expect(request.request.headers.get('Authorization')).toBe('Bearer test-session-token');
+    request.flush({ conversations: [], next_cursor: null, has_more: false });
+  });
+
+  it('requests a one-time guest conversation credential', () => {
+    service.createGuestConversationOwner().subscribe();
+
+    const request = httpMock.expectOne(
+      'https://assistant-service-g24j.onrender.com/api/v1/assistant/guest-owner'
+    );
+    expect(request.request.method).toBe('POST');
+    request.flush({ guest_token: 'opaque-guest-token', expires_at: '2027-01-28T00:00:00' });
+  });
+
   it('sends the conversation UUID and shared login token with chat requests', () => {
     const conversationId = '123e4567-e89b-42d3-a456-426614174000';
     service.sendMessage('Show my orders', conversationId).subscribe();
