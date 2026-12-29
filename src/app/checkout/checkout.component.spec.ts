@@ -8,6 +8,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { CheckoutComponent } from './checkout.component';
 import { CartServiceService } from '../services/cart-service.service';
 import { EventTrackingService } from '../services/event-tracking.service';
+import { FeedbackPromptService } from '../feedback/feedback-prompt.service';
 import { CartItem } from 'src/data.type';
 
 describe('CheckoutComponent', () => {
@@ -43,7 +44,8 @@ describe('CheckoutComponent', () => {
         { provide: CartServiceService, useValue: cartService },
         { provide: Router, useValue: router },
         { provide: Title, useValue: jasmine.createSpyObj('Title', ['setTitle']) },
-        { provide: EventTrackingService, useValue: jasmine.createSpyObj('EventTrackingService', ['trackEvent']) }
+        { provide: EventTrackingService, useValue: jasmine.createSpyObj('EventTrackingService', ['trackEvent']) },
+        { provide: FeedbackPromptService, useValue: jasmine.createSpyObj('FeedbackPromptService', ['requestPrompt']) }
       ]
     });
     TestBed.overrideComponent(CheckoutComponent, { set: { template: '' } });
