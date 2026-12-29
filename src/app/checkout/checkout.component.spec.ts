@@ -3,7 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { EventEmitter } from '@angular/core';
 import { NgForm } from '@angular/forms';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { CheckoutComponent } from './checkout.component';
 import { CartServiceService } from '../services/cart-service.service';
@@ -104,5 +104,29 @@ describe('CheckoutComponent', () => {
     component.placeOrder();
 
     expect(cartService.checkout).not.toHaveBeenCalled();
+  });
+
+  it('prevents duplicate checkout submissions while the first request is pending', () => {
+    const pendingCheckout = new Subject<any>();
+    cartService.checkout.and.returnValue(pendingCheckout);
+
+    component.placeOrder();
+    expect(component.isLoading).toBeTrue();
+
+    component.placeOrder();
+
+    expect(cartService.checkout).toHaveBeenCalledTimes(1);
+    pendingCheckout.next({ order_id: 501, status: 'placed', total_price: 250 });
+    pendingCheckout.complete();
+
+    expect(router.navigate).toHaveBeenCalledWith(['/orders']);
+  });
+
+  it('does not navigate or report checkout completion when the request fails', () => {
+    component.placeOrder();
+
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(component.loadError).toBe('Checkout failed. Please review selected items and try again.');
+    expect(component.isLoading).toBeFalse();
   });
 });
