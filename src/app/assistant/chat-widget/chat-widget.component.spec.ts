@@ -806,4 +806,25 @@ describe('ChatWidgetComponent', () => {
     expect(component.messages[1].followUpSuggestions?.length).toBe(2);
   });
 
+  it('passes backend follow-up suggestions through the chat response pipeline', () => {
+    const suggestions = [
+      { label: 'Show matching products', message: 'Find gaming laptop within ₹60,000' }
+    ];
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Your budget is ₹60,000.',
+      follow_up_suggestions: suggestions
+    }));
+    const createMessageSpy = spyOn<any>(component, 'createAssistantMessage').and.callThrough();
+
+    component.sendMessage('My budget is ₹60,000.');
+
+    expect(createMessageSpy).toHaveBeenCalledWith(
+      'Your budget is ₹60,000.',
+      undefined,
+      undefined,
+      suggestions
+    );
+    expect(component.messages[1].followUpSuggestions).toEqual(suggestions);
+  });
+
 });
