@@ -191,6 +191,8 @@
           <p class="message-text" *ngIf="!msg.products?.length">{{ msg.text }}</p>
           <button class="login-action" *ngIf="msg.showLoginButton"
             type="button" (click)="openLoginForm()">Log in here to continue</button>
+          <button class="product-action-button" *ngIf="msg.retryMessage"
+            type="button" [disabled]="loading" (click)="retryFailedMessage(msg)">Retry message</button>
 
           <section class="cart-selection" *ngIf="msg.showCartControls">
             <p class="selection-heading">Your cart</p>

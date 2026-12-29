@@ -53,6 +53,8 @@ interface Message {
   cartBusyItemId?: number | null;
   cartActionError?: string;
   followUpSuggestions?: Array<{ label: string; message: string }>;
+  retryMessage?: string;
+  retryDisplayText?: string;
 }
 
 @Component({
@@ -510,7 +512,9 @@ export class ChatWidgetComponent {
         this.messages.push({
           role: 'assistant',
           text: 'I’m having trouble connecting right now. Please try again in a moment.',
-          timestamp: new Date()
+          timestamp: new Date(),
+          retryMessage: message,
+          retryDisplayText: displayText
         });
         this.loading = false;
       }
@@ -1103,6 +1107,19 @@ export class ChatWidgetComponent {
   sendFollowUpSuggestion(suggestion: { label: string; message: string }): void {
     if (!suggestion?.message?.trim()) return;
     this.sendMessage(suggestion.message, suggestion.label);
+  }
+
+  retryFailedMessage(failedMessage: Message): void {
+    if (this.loading || !failedMessage?.retryMessage?.trim()) return;
+    const failedIndex = this.messages.indexOf(failedMessage);
+    if (failedIndex < 0) return;
+
+    this.messages.splice(failedIndex, 1);
+    const precedingMessage = this.messages[failedIndex - 1];
+    if (precedingMessage?.role === 'user') {
+      this.messages.splice(failedIndex - 1, 1);
+    }
+    this.sendMessage(failedMessage.retryMessage, failedMessage.retryDisplayText);
   }
 
   private createAssistantMessage(

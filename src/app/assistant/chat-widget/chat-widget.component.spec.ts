@@ -827,4 +827,26 @@ describe('ChatWidgetComponent', () => {
     expect(component.messages[1].followUpSuggestions).toEqual(suggestions);
   });
 
+  it('offers a retry action after a transient chat request failure without duplicating the user turn', () => {
+    assistantService.sendMessage.and.returnValues(
+      throwError(() => new Error('temporary network failure')),
+      of({ response: 'Your current budget is ₹80,000.' })
+    );
+
+    component.sendMessage('What is my current maximum budget?');
+    const failedMessage = component.messages[1];
+
+    expect(failedMessage.retryMessage).toBe('What is my current maximum budget?');
+    expect(component.messages.length).toBe(2);
+
+    component.retryFailedMessage(failedMessage);
+
+    expect(assistantService.sendMessage).toHaveBeenCalledTimes(2);
+    expect(component.messages.length).toBe(2);
+    expect(component.messages[0].role).toBe('user');
+    expect(component.messages[0].text).toBe('What is my current maximum budget?');
+    expect(component.messages[1].text).toBe('Your current budget is ₹80,000.');
+    expect(component.messages[1].retryMessage).toBeUndefined();
+  });
+
 });
