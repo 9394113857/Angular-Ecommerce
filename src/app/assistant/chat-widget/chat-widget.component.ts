@@ -430,7 +430,10 @@ export class ChatWidgetComponent {
     this.loading = true;
 
     const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
-    this.assistantService.sendMessage(message, this.conversationId, guestToken).subscribe({
+    const chatRequest = guestToken
+      ? this.assistantService.sendMessage(message, this.conversationId, guestToken)
+      : this.assistantService.sendMessage(message, this.conversationId);
+    chatRequest.subscribe({
       next: (response) => {
         if (response.conversation_id) {
           this.conversationId = response.conversation_id;
