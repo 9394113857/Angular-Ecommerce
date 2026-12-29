@@ -187,6 +187,7 @@ export class ChatWidgetComponent {
       this.historyPrompt = false;
       this.historyError = '';
       this.historyLoading = false;
+      this.welcomeLoading = false;
       this.messageLoadingMore = false;
       this.messageCursor = null;
       this.messageHasMore = false;
@@ -728,10 +729,13 @@ export class ChatWidgetComponent {
   }
 
   archiveSavedConversation(item: ConversationSummary): void {
+    const requestGeneration = this.conversationIdentityGeneration;
     const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
     this.assistantService.archiveConversation(item.conversation_id, guestToken).subscribe({
       next: () => {
-        if (requestGeneration !== this.conversationIdentityGeneration) return; item.archived = true; },
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        item.archived = true;
+      },
       error: () => {
         if (requestGeneration !== this.conversationIdentityGeneration) return;
         this.historyError = 'Conversation could not be archived.';
@@ -740,10 +744,13 @@ export class ChatWidgetComponent {
   }
 
   restoreSavedConversation(item: ConversationSummary): void {
+    const requestGeneration = this.conversationIdentityGeneration;
     const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
     this.assistantService.restoreConversation(item.conversation_id, guestToken).subscribe({
       next: () => {
-        if (requestGeneration !== this.conversationIdentityGeneration) return; item.archived = false; },
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        item.archived = false;
+      },
       error: () => {
         if (requestGeneration !== this.conversationIdentityGeneration) return;
         this.historyError = 'Conversation could not be restored.';
@@ -753,10 +760,13 @@ export class ChatWidgetComponent {
 
   deleteSavedConversation(item: ConversationSummary): void {
     if (!window.confirm('Delete this conversation from your history?')) return;
+    const requestGeneration = this.conversationIdentityGeneration;
     const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
     this.assistantService.deleteConversation(item.conversation_id, guestToken).subscribe({
       next: () => {
-        if (requestGeneration !== this.conversationIdentityGeneration) return; this.historyItems = this.historyItems.filter(row => row.conversation_id !== item.conversation_id); },
+        if (requestGeneration !== this.conversationIdentityGeneration) return;
+        this.historyItems = this.historyItems.filter(row => row.conversation_id !== item.conversation_id);
+      },
       error: () => {
         if (requestGeneration !== this.conversationIdentityGeneration) return;
         this.historyError = 'Conversation could not be deleted.';
