@@ -752,6 +752,7 @@ describe('ChatWidgetComponent', () => {
     }));
 
     component.sendMessage('Hi! My name is Raghu. I am looking for a gaming laptop with a budget of ₹60,000.');
+    component.isOpen = true;
     fixture.detectChanges();
 
     expect(component.messages[1].followUpSuggestions?.length).toBe(2);
