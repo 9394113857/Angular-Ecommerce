@@ -7,6 +7,8 @@ import { of, throwError } from 'rxjs';
 import { CartComponent } from './cart.component';
 import { CartServiceService } from '../services/cart-service.service';
 import { EventTrackingService } from '../services/event-tracking.service';
+import { ProductService } from '../services/product.service';
+import { FeedbackPromptService } from '../feedback/feedback-prompt.service';
 import { CartItem } from 'src/data.type';
 
 describe('CartComponent', () => {
@@ -15,6 +17,7 @@ describe('CartComponent', () => {
   let cartService: jasmine.SpyObj<CartServiceService>;
   let cartChanged: EventEmitter<number>;
   let router: jasmine.SpyObj<Router>;
+  let productService: jasmine.SpyObj<ProductService>;
   let item: CartItem;
 
   beforeEach(() => {
@@ -37,12 +40,16 @@ describe('CartComponent', () => {
     cartService.updateCartItem.and.returnValue(of({ item: { ...item, quantity: 3 } }));
     cartService.removeCartItem.and.returnValue(of({ message: 'Cart item removed' }));
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    productService = jasmine.createSpyObj<ProductService>('ProductService', ['getSingleProduct']);
+    productService.getSingleProduct.and.returnValue(of({ id: 7, name: 'Test product', price: 125, variants: [] }));
 
     TestBed.configureTestingModule({
       declarations: [CartComponent],
       providers: [
         { provide: CartServiceService, useValue: cartService },
         { provide: Router, useValue: router },
+        { provide: ProductService, useValue: productService },
+        { provide: FeedbackPromptService, useValue: jasmine.createSpyObj('FeedbackPromptService', ['requestPrompt']) },
         { provide: Title, useValue: jasmine.createSpyObj('Title', ['setTitle']) },
         { provide: EventTrackingService, useValue: jasmine.createSpyObj('EventTrackingService', ['trackEvent']) }
       ]
