@@ -38,9 +38,33 @@ describe('ChatWidgetComponent', () => {
   beforeEach(() => {
     assistantService = jasmine.createSpyObj<AssistantService>(
       'AssistantService',
-      ['sendMessage', 'getWelcome']
+      ['sendMessage', 'getWelcome', 'createGuestConversationOwner', 'getConversations', 'getConversationMessages', 'renameConversation', 'archiveConversation', 'restoreConversation', 'deleteConversation']
     );
     assistantService.getWelcome.and.returnValue(of(guestWelcome));
+    assistantService.createGuestConversationOwner.and.returnValue(of({
+      guest_token: 'test-guest-history-token',
+      expires_at: '2027-01-28T00:00:00'
+    }));
+    assistantService.getConversations.and.returnValue(of({
+      conversations: [], next_cursor: null, has_more: false
+    }));
+    assistantService.getConversationMessages.and.returnValue(of({
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000',
+      title: 'Saved chat', messages: [], next_cursor: null, has_more: false
+    }));
+    assistantService.renameConversation.and.returnValue(of({
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000', title: 'Renamed'
+    }));
+    assistantService.archiveConversation.and.returnValue(of({
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000', archived: true
+    }));
+    assistantService.restoreConversation.and.returnValue(of({
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000', archived: false
+    }));
+    assistantService.deleteConversation.and.returnValue(of({
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000', deleted: true
+    }));
+    sessionStorage.removeItem('assistant_guest_conversation_token');
     cartService = jasmine.createSpyObj<CartServiceService>(
       'CartServiceService', ['addToCart', 'getCart', 'updateCartItem', 'removeCartItem'],
       { cartChanged: new EventEmitter<number>() }
@@ -136,6 +160,25 @@ describe('ChatWidgetComponent', () => {
 
     expect(firstConversationId).toBeTruthy();
     expect(assistantService.sendMessage).toHaveBeenCalledWith('What is my name?', firstConversationId as string);
+  });
+
+  it('enables guest history with a separate credential and starts a fresh owned conversation', () => {
+    component.openConversationHistory();
+
+    expect(assistantService.createGuestConversationOwner).toHaveBeenCalled();
+    expect(sessionStorage.getItem('assistant_guest_conversation_token')).toBe('test-guest-history-token');
+    expect(assistantService.getConversations).toHaveBeenCalledWith('test-guest-history-token', 20, undefined);
+    expect(component.historyOpen).toBeTrue();
+    expect(component.historyPrompt).toBeFalse();
+  });
+
+  it('does not claim an existing legacy guest conversation using its UUID alone', () => {
+    component.messages = [{ role: 'user', text: 'Old chat', timestamp: new Date() }];
+    component.openConversationHistory();
+
+    expect(component.historyPrompt).toBeTrue();
+    expect(assistantService.createGuestConversationOwner).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('assistant_guest_conversation_token')).toBeNull();
   });
 
   it('creates the chat widget', () => {
