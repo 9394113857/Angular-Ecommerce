@@ -681,4 +681,42 @@ describe('ChatWidgetComponent', () => {
       });
     }
   });
+
+  it('preserves the assistant profile and budget explanation alongside structured recommendations', () => {
+    const responseText = 'You are shopping for a gaming laptop, and your budget is ₹65,000. These gaming options are above your budget.';
+    assistantService.sendMessage.and.returnValue(of({
+      response: responseText,
+      products: [{
+        product_id: 314,
+        name: 'Gaming Laptop Pro',
+        price: 75000,
+        category: 'Gaming Laptops',
+        variants: [{ variant_id: 901, color: 'Silver', stock: 5 }]
+      }]
+    }));
+
+    component.sendMessage('What am I shopping for, and what is my budget?');
+
+    const assistantMessage = component.messages[1];
+    expect(assistantMessage.text).toBe(responseText);
+    expect(assistantMessage.products?.length).toBe(1);
+    expect(assistantMessage.products?.[0].name).toBe('Gaming Laptop Pro');
+  });
+
+  it('uses the standard product heading when structured products have no response text', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: '',
+      products: [{
+        product_id: 314,
+        name: 'Gaming Laptop Pro',
+        price: 75000,
+        variants: []
+      }]
+    }));
+
+    component.sendMessage('Show gaming laptops');
+
+    expect(component.messages[1].text).toBe('Here are the products I found for you.');
+    expect(component.messages[1].products?.length).toBe(1);
+  });
 });
