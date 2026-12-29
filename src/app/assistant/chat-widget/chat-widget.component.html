@@ -396,6 +396,14 @@
               </div>
             </section>
           </ng-container>
+          <section class="contextual-follow-ups" *ngIf="msg.role === 'assistant' && msg.followUpSuggestions?.length" aria-label="Suggested next steps">
+            <p class="product-category">You can also</p>
+            <div class="product-actions">
+              <button type="button" class="product-action-button"
+                *ngFor="let suggestion of msg.followUpSuggestions"
+                (click)="sendFollowUpSuggestion(suggestion)">{{ suggestion.label }}</button>
+            </div>
+          </section>
           <div class="product-actions" *ngIf="msg.role === 'assistant' && msg.quickActions?.length">
             <button type="button" *ngFor="let action of msg.quickActions"
               class="product-action-button" (click)="openQuickAction(action)">{{ action.label }} →</button>
