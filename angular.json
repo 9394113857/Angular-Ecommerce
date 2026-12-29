@@ -96,6 +96,9 @@
           "configurations": {
             "chatbot": {
               "tsConfig": "tsconfig.chatbot.spec.json"
+            },
+            "shoppingFlow": {
+              "tsConfig": "tsconfig.shopping-flow.spec.json"
             }
           }
         }

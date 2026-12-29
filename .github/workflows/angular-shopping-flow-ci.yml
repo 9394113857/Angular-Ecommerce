@@ -19,6 +19,10 @@ on:
       - "src/app/interceptors/**"
       - "src/app/header/**"
       - "src/data.type.ts"
+      - "angular.json"
+      - "tsconfig.shopping-flow.spec.json"
+      - "angular.json"
+      - "tsconfig.shopping-flow.spec.json"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/angular-shopping-flow-ci.yml"
@@ -40,6 +44,8 @@ on:
       - "src/app/interceptors/**"
       - "src/app/header/**"
       - "src/data.type.ts"
+      - "angular.json"
+      - "tsconfig.shopping-flow.spec.json"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/angular-shopping-flow-ci.yml"
@@ -65,6 +71,47 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Install Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Configure headless Chrome
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          cat > "$RUNNER_TEMP/chrome-headless" <<'EOF'
+          #!/bin/sh
+          exec "$CHROME_PATH" --no-sandbox --disable-dev-shm-usage --disable-gpu "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/chrome-headless"
+          echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
+          echo "CHROME_BIN=$RUNNER_TEMP/chrome-headless" >> "$GITHUB_ENV"
+
+      - name: Run cart, checkout, and order regression tests
+        shell: bash
+        run: |
+          set +e
+          npx ng test --watch=false --browsers=ChromeHeadless --configuration=shoppingFlow \
+            --include=src/app/cart/cart.component.spec.ts \
+            --include=src/app/checkout/checkout.component.spec.ts \
+            --include=src/app/orders/orders.component.spec.ts \
+            2>&1 | tee "$RUNNER_TEMP/shopping-flow-test.log"
+          test_status=${PIPESTATUS[0]}
+
+          if [ "$test_status" -eq 0 ]; then
+            exit 0
+          fi
+
+          # Ignore only Karma's known server-close error after all specs passed.
+          if grep -Eq 'TOTAL: [0-9]+ SUCCESS' "$RUNNER_TEMP/shopping-flow-test.log" && grep -Fq 'Error: Server is not running.' "$RUNNER_TEMP/shopping-flow-test.log"; then
+            echo "::warning::All shopping flow tests passed; ignoring Karma's post-test teardown error."
+            exit 0
+          fi
+
+          exit "$test_status"
 
       - name: Build production bundle
         run: npm run build:prod
