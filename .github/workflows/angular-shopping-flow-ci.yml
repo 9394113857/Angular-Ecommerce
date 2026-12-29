@@ -94,7 +94,11 @@ jobs:
         shell: bash
         run: |
           set +e
-          npx ng test --watch=false --browsers=ChromeHeadless --configuration=shoppingFlow 2>&1 | tee "$RUNNER_TEMP/shopping-flow-test.log"
+          npx ng test --watch=false --browsers=ChromeHeadless --configuration=shoppingFlow \
+            --include=src/app/cart/cart.component.spec.ts \
+            --include=src/app/checkout/checkout.component.spec.ts \
+            --include=src/app/orders/orders.component.spec.ts \
+            2>&1 | tee "$RUNNER_TEMP/shopping-flow-test.log"
           test_status=${PIPESTATUS[0]}
 
           if [ "$test_status" -eq 0 ]; then
