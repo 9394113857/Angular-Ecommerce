@@ -30,6 +30,7 @@
       <button
         class="copy-chat-button"
         type="button"
+        *ngIf="canUseConversationHistory"
         (click)="openConversationHistory()"
         aria-label="Open conversation history">
         History
