@@ -51,7 +51,7 @@ describe('CheckoutComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     component.checkoutForm = { invalid: false } as NgForm;
-    component.contact = 9876543210;
+    component.contact = '9876543210';
     component.address = '12 Test Street, Hyderabad';
     spyOn(window, 'alert');
   });
@@ -65,7 +65,7 @@ describe('CheckoutComponent', () => {
     component.placeOrder();
     const firstPayload = cartService.checkout.calls.argsFor(0)[0];
 
-    expect(firstPayload.contact).toBe(9876543210);
+    expect(firstPayload.contact).toBe('9876543210');
     expect(firstPayload.address).toBe('12 Test Street, Hyderabad');
     expect(firstPayload.checkout_request_id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
