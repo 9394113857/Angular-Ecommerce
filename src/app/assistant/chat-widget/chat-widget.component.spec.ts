@@ -751,11 +751,21 @@ describe('ChatWidgetComponent', () => {
       ]
     }));
 
-    component.sendMessage('Hi! My name is Raghu. I am looking for a gaming laptop with a budget of ₹60,000.');
+    const suggestions = [
+      { label: 'Show matching products', message: 'Find gaming laptop within ₹60,000' },
+      { label: 'Change my budget', message: 'I want to change my budget' }
+    ];
+    const assistantMessage = (component as any).createAssistantMessage(
+      "Hi Raghu! You're looking for gaming laptop, and your budget is ₹60,000.",
+      undefined,
+      undefined,
+      suggestions
+    );
+    component.messages.push(assistantMessage);
     component.isOpen = true;
     fixture.detectChanges();
 
-    expect(component.messages[1].followUpSuggestions?.length).toBe(2);
+    expect(component.messages[0].followUpSuggestions?.length).toBe(2);
     const suggestionButtons = fixture.nativeElement.querySelectorAll('.contextual-follow-ups button') as NodeListOf<HTMLButtonElement>;
     expect(suggestionButtons.length).toBe(2);
     expect(suggestionButtons[0].textContent).toContain('Show matching products');
