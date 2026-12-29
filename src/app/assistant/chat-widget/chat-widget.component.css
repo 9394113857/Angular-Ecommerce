@@ -5,3 +5,23 @@
 .chat-utility-button{width:100%;padding:8px;color:var(--assistant-accent);border:1px solid var(--assistant-line);border-radius:10px;background:#f7f6ff;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .chat-utility-button:focus-visible{outline:2px solid #6254e7;outline-offset:2px}
 
+
+
+.conversation-history-panel{margin:0 0 16px;padding:13px;border:1px solid #e5e7f2;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(25,34,58,.04)}
+.conversation-history-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+.conversation-history-heading>div{display:grid;gap:3px}
+.conversation-history-heading strong{color:#29334c;font-size:12px}
+.conversation-history-heading small,.conversation-history-item small{color:#8993a8;font-size:9px}
+.conversation-history-heading>button,.guest-history-prompt button,.history-more{padding:7px 10px;color:#fff;border:0;border-radius:8px;background:#6254e7;font-size:10px;font-weight:700;cursor:pointer}
+.conversation-history-item{display:grid;gap:7px;padding:9px 0;border-top:1px solid #edf0f6}
+.conversation-history-open{display:grid;gap:4px;padding:0;color:#35405a;border:0;background:transparent;text-align:left;cursor:pointer}
+.conversation-history-open strong{font-size:11px;overflow-wrap:anywhere}
+.conversation-history-actions{display:flex;flex-wrap:wrap;gap:6px}
+.conversation-history-actions button{padding:4px 7px;color:#6254e7;border:1px solid #e1defb;border-radius:7px;background:#f8f7ff;font-size:9px;cursor:pointer}
+.conversation-history-actions button:last-child{color:#b42318;border-color:#f4d5d5;background:#fff8f8}
+.guest-history-prompt{padding:10px;border:1px solid #e8e4ff;border-radius:10px;background:#f8f7ff}
+.guest-history-prompt p,.history-empty,.history-error,.history-loading{margin:0 0 8px;color:#69748b;font-size:10px;line-height:1.55}
+.history-error{color:#b42318}
+.history-more{width:100%;margin-top:9px}
+.history-more:disabled{opacity:.55;cursor:wait}
+.history-loading{text-align:center}
