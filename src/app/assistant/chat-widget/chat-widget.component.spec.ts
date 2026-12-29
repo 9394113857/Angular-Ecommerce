@@ -139,6 +139,28 @@ describe('ChatWidgetComponent', () => {
     expect(component.isAuthenticated).toBeFalse();
   });
 
+  it('clears visible history when the authenticated customer identity changes', () => {
+    localStorage.setItem('userLoggedIn', JSON.stringify({ id: 123 }));
+    authService.authState$.next('user');
+    component.messages = [{ role: 'user', text: 'Private account chat', timestamp: new Date() }];
+    component.historyOpen = true;
+    component.historyItems = [{
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000',
+      title: 'Private history', created_at: null, updated_at: null,
+      archived: false, message_count: 1
+    }];
+
+    localStorage.setItem('userLoggedIn', JSON.stringify({ id: 456 }));
+    authService.authState$.next('user');
+
+    expect(component.messages).toEqual([]);
+    expect(component.historyOpen).toBeFalse();
+    expect(component.historyItems).toEqual([]);
+    expect(sessionStorage.getItem('assistant_authenticated_conversation_id:user:456')).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    );
+  });
+
   it('restores the authenticated conversation ID after the widget is recreated', () => {
     localStorage.setItem('userLoggedIn', JSON.stringify({ id: 123 }));
     authService.authState$.next('user');
