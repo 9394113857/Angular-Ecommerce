@@ -1128,11 +1128,19 @@ export class ChatWidgetComponent {
     const relatedProducts = structuredRelatedProducts?.length
       ? structuredRelatedProducts as ProductCard[]
       : this.parseProducts(relatedResponse);
+    const displayResponse = structuredProducts?.length
+      ? mainResponse
+          .replace(/\\n/g, '\n')
+          .split(/\r?\n/)
+          .filter((line) => !/^\s*-\s*.+?\s*\|\s*Price:\s*.+$/i.test(line))
+          .join('\n')
+          .trim()
+      : mainResponse;
 
     if (products.length > 0) {
       return {
         role: 'assistant',
-        text: mainResponse || 'Here are the products I found for you.',
+        text: displayResponse || 'Here are the products I found for you.',
         timestamp: new Date(),
         products,
         relatedProducts,
