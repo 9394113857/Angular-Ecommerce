@@ -742,4 +742,89 @@ describe('ChatWidgetComponent', () => {
     expect(component.messages[1].text).toBe('Here are the products I found for you.');
     expect(component.messages[1].products?.length).toBe(1);
   });
+  it('renders contextual follow-up suggestions returned by the assistant', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: "Hi Raghu! You're looking for gaming laptop, and your budget is ₹60,000.",
+      follow_up_suggestions: [
+        { label: 'Show matching products', message: 'Find gaming laptop within ₹60,000' },
+        { label: 'Change my budget', message: 'I want to change my budget' }
+      ]
+    }));
+
+    const suggestions = [
+      { label: 'Show matching products', message: 'Find gaming laptop within ₹60,000' },
+      { label: 'Change my budget', message: 'I want to change my budget' }
+    ];
+    const assistantMessage = (component as any).createAssistantMessage(
+      "Hi Raghu! You're looking for gaming laptop, and your budget is ₹60,000.",
+      undefined,
+      undefined,
+      suggestions
+    );
+    component.messages.push(assistantMessage);
+    component.isOpen = true;
+    fixture.detectChanges();
+
+    expect(component.messages[0].followUpSuggestions?.length).toBe(2);
+    const suggestionButtons = fixture.nativeElement.querySelectorAll('.contextual-follow-ups button') as NodeListOf<HTMLButtonElement>;
+    expect(suggestionButtons.length).toBe(2);
+    expect(suggestionButtons[0].textContent).toContain('Show matching products');
+  });
+
+  it('submits a contextual follow-up using its message while displaying its friendly label', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'What is your maximum budget?',
+      follow_up_suggestions: [
+        { label: 'Under ₹60,000', message: 'My budget is ₹60,000' }
+      ]
+    }));
+
+    component.sendMessage("I'm looking for a gaming laptop.");
+    component.sendFollowUpSuggestion({
+      label: 'Under ₹60,000',
+      message: 'My budget is ₹60,000'
+    });
+
+    expect(assistantService.sendMessage).toHaveBeenCalledWith(
+      'My budget is ₹60,000',
+      jasmine.any(String)
+    );
+    expect(component.messages.some(message => message.role === 'user' && message.text === 'Under ₹60,000')).toBeTrue();
+  });
+
+  it('deduplicates repeated contextual follow-up actions', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'What is your budget?',
+      follow_up_suggestions: [
+        { label: 'Under ₹60,000', message: 'My budget is ₹60,000' },
+        { label: 'Same option', message: 'my budget is ₹60,000' },
+        { label: 'Gaming laptop', message: "I'm looking for a gaming laptop" }
+      ]
+    }));
+
+    component.sendMessage('Hello');
+    expect(component.messages[1].followUpSuggestions?.length).toBe(2);
+  });
+
+  it('passes backend follow-up suggestions through the chat response pipeline', () => {
+    const suggestions = [
+      { label: 'Show matching products', message: 'Find gaming laptop within ₹60,000' }
+    ];
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Your budget is ₹60,000.',
+      follow_up_suggestions: suggestions
+    }));
+    const createMessageSpy = spyOn<any>(component, 'createAssistantMessage').and.callThrough();
+
+    component.sendMessage('My budget is ₹60,000.');
+
+    expect(createMessageSpy).toHaveBeenCalledWith(
+      'Your budget is ₹60,000.',
+      undefined,
+      undefined,
+      suggestions
+    );
+    expect(component.messages[1].followUpSuggestions).toEqual(suggestions);
+  });
+
 });

@@ -52,6 +52,7 @@ interface Message {
   cartLoading?: boolean;
   cartBusyItemId?: number | null;
   cartActionError?: string;
+  followUpSuggestions?: Array<{ label: string; message: string }>;
 }
 
 @Component({
@@ -481,7 +482,8 @@ export class ChatWidgetComponent {
         const assistantMessage = this.createAssistantMessage(
           response.response,
           response.products,
-          response.related_products
+          response.related_products,
+          response.follow_up_suggestions
         );
         this.messages.push(assistantMessage);
 
@@ -1098,11 +1100,25 @@ export class ChatWidgetComponent {
     message.relatedExpanded = !message.relatedExpanded;
   }
 
+  sendFollowUpSuggestion(suggestion: { label: string; message: string }): void {
+    if (!suggestion?.message?.trim()) return;
+    this.sendMessage(suggestion.message, suggestion.label);
+  }
+
   private createAssistantMessage(
     response: string,
     structuredProducts?: ChatProductCard[],
-    structuredRelatedProducts?: ChatProductCard[]
+    structuredRelatedProducts?: ChatProductCard[],
+    followUpSuggestions?: Array<{ label: string; message: string }>
   ): Message {
+    const uniqueFollowUps = (followUpSuggestions || [])
+      .filter((item) => item?.label?.trim() && item?.message?.trim())
+      .filter((item, index, items) =>
+        items.findIndex((candidate) =>
+          candidate.message.trim().toLowerCase() === item.message.trim().toLowerCase()
+        ) === index
+      )
+      .slice(0, 4);
     const marker = '__RELATED_PRODUCTS__';
     const sections = (response || '').split(marker);
     let mainResponse = sections[0].trim();
@@ -1145,6 +1161,7 @@ export class ChatWidgetComponent {
         products,
         relatedProducts,
         relatedExpanded: false,
+        followUpSuggestions: uniqueFollowUps,
         quickActions: this.buildQuickActions(mainResponse)
       };
     }
@@ -1155,6 +1172,7 @@ export class ChatWidgetComponent {
       showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse),
       cancellationOrders,
       cancellationOrderId,
+      followUpSuggestions: uniqueFollowUps,
       showCartControls: this.authService.authState$.value === 'user' && /\b(cart|checkout)\b/i.test(mainResponse),
       quickActions: this.buildQuickActions(mainResponse)
     };
