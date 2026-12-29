@@ -7,6 +7,7 @@ export interface ChatProductCard { product_id: number | string; name: string; pr
 export interface ChatResponse {
   response: string; intent?: string; confidence?: number; model_version?: string;
   products?: ChatProductCard[]; related_products?: ChatProductCard[]; conversation_id?: string;
+  follow_up_suggestions?: Array<{ label: string; message: string }>;
 }
 export interface WelcomeAction { label: string; message: string; }
 export interface WelcomeGroup { title: string; actions: WelcomeAction[]; }
