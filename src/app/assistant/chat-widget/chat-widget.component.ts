@@ -91,6 +91,9 @@ export class ChatWidgetComponent {
   historyItems: ConversationSummary[] = [];
   historyCursor: string | null = null;
   historyHasMore = false;
+  messageCursor: string | null = null;
+  messageHasMore = false;
+  messageLoadingMore = false;
   private readonly guestConversationTokenStorageKey = 'assistant_guest_conversation_token';
 
   get chatEstimatedDiscount(): number {
@@ -629,6 +632,8 @@ export class ChatWidgetComponent {
           text: message.message,
           timestamp: message.created_at ? new Date(message.created_at) : new Date()
         }));
+        this.messageCursor = response.next_cursor;
+        this.messageHasMore = response.has_more;
         this.historyOpen = false;
         this.historyLoading = false;
       },
@@ -636,6 +641,26 @@ export class ChatWidgetComponent {
         this.historyError = 'That conversation could not be opened.';
         this.historyLoading = false;
       }
+    });
+  }
+
+  loadOlderConversationMessages(): void {
+    if (!this.messageHasMore || !this.messageCursor || this.messageLoadingMore) return;
+    this.messageLoadingMore = true;
+    const guestToken = !this.isAuthenticated ? this.getStoredGuestConversationToken() : undefined;
+    this.assistantService.getConversationMessages(this.conversationId, guestToken, this.messageCursor).subscribe({
+      next: (response) => {
+        const olderMessages = response.messages.map((message) => ({
+          role: message.role,
+          text: message.message,
+          timestamp: message.created_at ? new Date(message.created_at) : new Date()
+        }));
+        this.messages = [...olderMessages, ...this.messages];
+        this.messageCursor = response.next_cursor;
+        this.messageHasMore = response.has_more;
+        this.messageLoadingMore = false;
+      },
+      error: () => { this.messageLoadingMore = false; this.historyError = 'Older messages could not be loaded.'; }
     });
   }
 
