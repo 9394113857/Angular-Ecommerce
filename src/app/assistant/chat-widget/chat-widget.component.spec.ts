@@ -153,7 +153,7 @@ describe('ChatWidgetComponent', () => {
     pendingResponse.next({ response: 'Private order details', conversation_id: 'old-user-conversation' });
 
     expect(component.messages).toEqual([]);
-    expect(component.conversationId).not.toBe('old-user-conversation');
+    expect(sessionStorage.getItem('assistant_authenticated_conversation_id:user:456')).not.toBe('old-user-conversation');
   });
 
   it('clears visible history when the authenticated customer identity changes', () => {
