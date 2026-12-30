@@ -244,6 +244,24 @@
             </div>
           </section>
 
+          <section class="product-list recent-orders-list" *ngIf="msg.recentOrders?.length">
+            <article class="product-card recent-order-card" *ngFor="let order of msg.recentOrders"
+              [class.recent-order-highlight]="highlightedOrderId === order.orderId">
+              <div class="product-card-main">
+                <h4>Order #{{ order.orderId }}</h4>
+                <span class="product-price">{{ formatPrice(order.total) }}</span>
+              </div>
+              <span class="product-category">Status: {{ order.status }}</span>
+              <small class="product-category" *ngIf="order.date">{{ order.date }}</small>
+              <div class="product-actions">
+                <button type="button" class="product-action-button" (click)="viewRecentOrderDetails(order.orderId)">View Details</button>
+                <button type="button" class="product-action-button" (click)="trackRecentOrder(order.orderId)">Track</button>
+                <button type="button" class="product-action-button" (click)="checkRecentOrderPayment(order.orderId)">Payment</button>
+                <button type="button" class="product-action-button" *ngIf="order.status === 'placed'" (click)="cancelRecentOrder(order.orderId)">Cancel</button>
+              </div>
+            </article>
+          </section>
+
           <section class="product-list" *ngIf="msg.cancellationOrders?.length">
             <article class="product-card" *ngFor="let order of msg.cancellationOrders">
               <div class="product-card-main">
@@ -325,6 +343,8 @@
     (click)="viewCart()">View Cart</button>
   <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
     (click)="continueShopping()">Continue Shopping</button>
+  <button type="button" class="confirm-cart-button" *ngIf="product.addedToCart"
+    (click)="proceedToCheckoutFromProduct(product)">Proceed to Checkout</button>
 </div>
 
 <p class="no-variants" *ngIf="!hasAvailableVariants(product)">
@@ -390,6 +410,8 @@
                       (click)="viewCart()">View Cart</button>
   <button type="button" class="view-cart-button" *ngIf="product.addedToCart"
     (click)="continueShopping()">Continue Shopping</button>
+  <button type="button" class="confirm-cart-button" *ngIf="product.addedToCart"
+    (click)="proceedToCheckoutFromProduct(product)">Proceed to Checkout</button>
                   </div>
                   <p class="no-variants" *ngIf="!product.variants?.some(isVariantAvailable)">
                     No colours are currently available.
