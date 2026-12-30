@@ -54,6 +54,17 @@ describe('FeedbackPromptService', () => {
     expect(feedbackService.getMyFeedbackStatus).not.toHaveBeenCalled();
   });
 
+  it('publishes the flow dismissal so an active feedback component can close', () => {
+    const service = new FeedbackPromptService(feedbackService);
+    const dismissals: string[] = [];
+    service.dismiss$.subscribe(flowStage => dismissals.push(flowStage));
+
+    service.requestPrompt('chatbot', 'recommendation_feedback');
+    service.dismissPrompt('recommendation_feedback');
+
+    expect(dismissals).toEqual(['recommendation_feedback']);
+  });
+
   it('allows a guest to see the same flow again after skipping a prompt', () => {
     const service = new FeedbackPromptService(feedbackService);
     const requests: any[] = [];

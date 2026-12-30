@@ -79,7 +79,7 @@ describe('ChatWidgetComponent', () => {
       { authState$: new BehaviorSubject<'default' | 'user' | 'seller' | 'admin'>('default') }
     );
     feedbackPrompt = jasmine.createSpyObj<FeedbackPromptService>(
-      'FeedbackPromptService', ['requestPrompt']
+      'FeedbackPromptService', ['requestPrompt', 'dismissPrompt']
     );
     authService.loginUser.and.returnValue(of({
       access_token: 'test-access-token',
@@ -742,6 +742,45 @@ describe('ChatWidgetComponent', () => {
     expect(component.messages[1].text).toBe('Here are the products I found for you.');
     expect(component.messages[1].products?.length).toBe(1);
   });
+  it('parses markdown and em-dash product rows into cards without duplicate text', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Here are matching products:\n- **Gaming Laptop Pro** — ₹75,000 · Electronics'
+    }));
+
+    component.sendMessage('Show me gaming laptops');
+
+    const assistantMessage = component.messages[1];
+    expect(assistantMessage.products?.length).toBe(1);
+    expect(assistantMessage.products?.[0].name).toBe('Gaming Laptop Pro');
+    expect(assistantMessage.products?.[0].price).toBe('₹75,000');
+    expect(assistantMessage.products?.[0].category).toBe('Electronics');
+    expect(assistantMessage.text).toBe('Here are matching products:');
+  });
+
+  it('opens the optional feedback form when a guest asks to rate a recommendation', () => {
+    const requestSpy = feedbackPrompt.requestPrompt;
+
+    component.sendMessage('I want to give feedback about this recommendation.');
+
+    expect(requestSpy).toHaveBeenCalledWith(
+      'chatbot',
+      'recommendation_feedback',
+      (component as any).conversationId
+    );
+    expect(assistantService.sendMessage).not.toHaveBeenCalled();
+    expect(component.messages[1].text).toContain('rate this recommendation');
+  });
+
+  it('lets the shopper skip the recommendation feedback prompt from chat', () => {
+    const dismissSpy = feedbackPrompt.dismissPrompt;
+
+    component.sendMessage('No thanks, skip the feedback.');
+
+    expect(dismissSpy).toHaveBeenCalledWith('recommendation_feedback');
+    expect(assistantService.sendMessage).not.toHaveBeenCalled();
+    expect(component.messages[1].text).toContain('feedback is optional');
+  });
+
   it('renders contextual follow-up suggestions returned by the assistant', () => {
     assistantService.sendMessage.and.returnValue(of({
       response: "Hi Raghu! You're looking for gaming laptop, and your budget is ₹60,000.",

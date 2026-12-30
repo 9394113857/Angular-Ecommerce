@@ -12,6 +12,8 @@ export interface FeedbackPromptRequest {
 export class FeedbackPromptService {
   private readonly promptSubject = new Subject<FeedbackPromptRequest>();
   readonly prompt$ = this.promptSubject.asObservable();
+  private readonly dismissSubject = new Subject<string>();
+  readonly dismiss$ = this.dismissSubject.asObservable();
   private readonly checkedFlows = new Set<string>();
   private readonly checkingFlows = new Set<string>();
   private readonly pendingRequests = new Map<string, FeedbackPromptRequest>();
@@ -27,7 +29,10 @@ export class FeedbackPromptService {
     const normalizedFlow = (flowStage || '').trim();
     if (!normalizedFlow) return;
 
-    const request: FeedbackPromptRequest = { sourceChannel, flowStage: normalizedFlow, conversationId };
+    const request: FeedbackPromptRequest = { sourceChannel, flowStage: normalizedFlow };
+    if (conversationId) {
+      request.conversationId = conversationId;
+    }
     const userId = this.getCurrentUserId();
 
     // Guest submissions are intentionally not eligibility-limited. Use the
@@ -71,6 +76,7 @@ export class FeedbackPromptService {
       if (this.activePromptKey !== expectedKey) return;
     }
     this.activePromptKey = null;
+    this.dismissSubject.next(flowStage || '');
     this.flushPendingRequests();
   }
 
