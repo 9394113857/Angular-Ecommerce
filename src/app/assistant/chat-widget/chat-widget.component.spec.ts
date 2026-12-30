@@ -927,4 +927,33 @@ describe('ChatWidgetComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/checkout'], { queryParams: { cart_item_ids: '77' } });
   });
 
+  it('shows a highlighted in-chat order confirmation after checkout redirects to Orders', () => {
+    sessionStorage.setItem('assistant_recent_order_created', JSON.stringify({
+      orderId: 501,
+      createdAt: Date.now()
+    }));
+
+    (component as any).consumeCreatedOrderNotice();
+
+    expect(component.messages[0].createdOrderId).toBe(501);
+    expect(component.messages[0].text).toContain('placed successfully');
+    expect(component.highlightedOrderId).toBe(501);
+    expect(component.messages[0].quickActions?.[0]).toEqual({
+      label: 'View Recent Orders',
+      message: 'Show me my recent orders'
+    });
+    expect(sessionStorage.getItem('assistant_recent_order_created')).toBeNull();
+  });
+
+  it('opens recent orders in chat from a post-cancellation quick action', () => {
+    assistantService.sendMessage.and.returnValue(of({ response: 'Your recent orders:' }));
+    component.openQuickAction({
+      label: 'View Recent Orders',
+      message: 'Show me my recent orders'
+    });
+    expect(assistantService.sendMessage).toHaveBeenCalledWith(
+      'Show me my recent orders', jasmine.any(String)
+    );
+  });
+
 });
