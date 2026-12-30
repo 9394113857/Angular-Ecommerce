@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { AssistantService, WelcomeGroup, ChatProductCard, ChatProductVariant, ConversationSummary } from '../services/assistant.service';
 import { CartServiceService } from '../../services/cart-service.service';
 import { AuthenticationService } from '../../services/authentication.service';
@@ -63,6 +63,7 @@ interface Message {
   followUpSuggestions?: Array<{ label: string; message: string }>;
   retryMessage?: string;
   retryDisplayText?: string;
+  createdOrderId?: number;
 }
 
 @Component({
@@ -223,6 +224,34 @@ export class ChatWidgetComponent {
         this.welcomeGroups = this.guestWelcomeGroups();
       }
     });
+
+    this.router.events.subscribe(event => {
+      if (event instanceof NavigationEnd) this.consumeCreatedOrderNotice();
+    });
+    this.consumeCreatedOrderNotice();
+  }
+
+  private consumeCreatedOrderNotice(): void {
+    if (typeof sessionStorage === 'undefined') return;
+    try {
+      const raw = sessionStorage.getItem('assistant_recent_order_created');
+      if (!raw) return;
+      sessionStorage.removeItem('assistant_recent_order_created');
+      const notice = JSON.parse(raw);
+      const orderId = Number(notice?.orderId);
+      const createdAt = Number(notice?.createdAt || 0);
+      if (!Number.isInteger(orderId) || orderId <= 0 || !createdAt || Date.now() - createdAt > 60000) return;
+      this.messages.push({
+        role: 'assistant',
+        text: 'Your order has been placed successfully.',
+        timestamp: new Date(),
+        createdOrderId: orderId,
+        quickActions: [{ label: 'View Recent Orders', route: '/orders' }]
+      });
+      this.highlightRecentOrder(orderId);
+    } catch {
+      try { sessionStorage.removeItem('assistant_recent_order_created'); } catch { /* storage unavailable */ }
+    }
   }
 
   toggleChat(): void {
