@@ -1166,11 +1166,11 @@ export class ChatWidgetComponent {
     const relatedProducts = structuredRelatedProducts?.length
       ? structuredRelatedProducts as ProductCard[]
       : this.parseProducts(relatedResponse);
-    const displayResponse = structuredProducts?.length
+    const displayResponse = products.length > 0
       ? mainResponse
           .replace(/\\n/g, '\n')
           .split(/\r?\n/)
-          .filter((line) => !/^\s*-\s*.+?\s*\|\s*Price:\s*.+$/i.test(line))
+          .filter((line) => !/^\s*-\s*.+?(?:\s*\|\s*Price:\s*.+|[—–-]\s*₹[\d,]+.*)$/i.test(line))
           .join('\n')
           .trim()
       : mainResponse;
