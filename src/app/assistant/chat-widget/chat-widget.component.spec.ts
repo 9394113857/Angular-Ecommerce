@@ -757,6 +757,32 @@ describe('ChatWidgetComponent', () => {
     expect(assistantMessage.text).toBe('Here are matching products:');
   });
 
+  it('opens the optional feedback form when a guest asks to rate a recommendation', () => {
+    const feedbackPrompt = (component as any).feedbackPrompt;
+    const requestSpy = spyOn(feedbackPrompt, 'requestPrompt');
+
+    component.sendMessage('I want to give feedback about this recommendation.');
+
+    expect(requestSpy).toHaveBeenCalledWith(
+      'chatbot',
+      'recommendation_feedback',
+      component.conversationId
+    );
+    expect(assistantService.sendMessage).not.toHaveBeenCalled();
+    expect(component.messages[1].text).toContain('rate this recommendation');
+  });
+
+  it('lets the shopper skip the recommendation feedback prompt from chat', () => {
+    const feedbackPrompt = (component as any).feedbackPrompt;
+    const dismissSpy = spyOn(feedbackPrompt, 'dismissPrompt');
+
+    component.sendMessage('No thanks, skip the feedback.');
+
+    expect(dismissSpy).toHaveBeenCalledWith('recommendation_feedback');
+    expect(assistantService.sendMessage).not.toHaveBeenCalled();
+    expect(component.messages[1].text).toContain('feedback is optional');
+  });
+
   it('renders contextual follow-up suggestions returned by the assistant', () => {
     assistantService.sendMessage.and.returnValue(of({
       response: "Hi Raghu! You're looking for gaming laptop, and your budget is ₹60,000.",
