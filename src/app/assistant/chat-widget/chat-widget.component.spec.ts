@@ -798,7 +798,13 @@ describe('ChatWidgetComponent', () => {
       "Hi Raghu! You're looking for gaming laptop, and your budget is ₹60,000.",
       undefined,
       undefined,
-      suggestions
+      suggestions,
+      {
+        intent: undefined,
+        confidence: undefined,
+        modelVersion: undefined,
+        detectionSource: undefined
+      }
     );
     component.messages.push(assistantMessage);
     component.isOpen = true;
