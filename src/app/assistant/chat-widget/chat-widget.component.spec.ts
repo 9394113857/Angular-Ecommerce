@@ -766,7 +766,7 @@ describe('ChatWidgetComponent', () => {
     expect(requestSpy).toHaveBeenCalledWith(
       'chatbot',
       'recommendation_feedback',
-      component.conversationId
+      (component as any).conversationId
     );
     expect(assistantService.sendMessage).not.toHaveBeenCalled();
     expect(component.messages[1].text).toContain('rate this recommendation');
