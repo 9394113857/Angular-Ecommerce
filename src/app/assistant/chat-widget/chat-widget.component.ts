@@ -1276,12 +1276,12 @@ export class ChatWidgetComponent {
           const status = line.match(/\|\s*Status:\s*([^|]+)/i);
           const total = line.match(/\|\s*Total:\s*₹?\s*([0-9,.]+)/i);
           const date = line.match(/\|\s*Date:\s*(.*)$/i);
-          return orderId && status && total ? {
+          return orderId && status && total ? ({
             orderId: Number(orderId[1]),
             status: status[1].trim().toLowerCase(),
             total: total[1],
-            date: date?.[1]?.trim()
-          } : null;
+            ...(date?.[1] ? { date: date[1].trim() } : {})
+          } as RecentOrder) : null;
         }).filter((order): order is RecentOrder => order !== null)
       : [];
     mainResponse = mainResponse
