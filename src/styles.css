@@ -224,3 +224,39 @@ router-outlet + * {
 .history-more{width:100%;margin-top:9px}
 .history-more:disabled{opacity:.55;cursor:wait}
 .history-loading{text-align:center}
+
+/* Recent orders rendered inside the conversation. */
+.recent-order-card {
+  transition: box-shadow 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+.recent-order-highlight {
+  border: 2px solid #7667ee !important;
+  background: #f7f5ff !important;
+  box-shadow: 0 0 0 3px rgba(118, 103, 238, 0.14);
+  animation: recent-order-pulse 1.1s ease-in-out 2;
+}
+@keyframes recent-order-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(118, 103, 238, 0.10); }
+  50% { box-shadow: 0 0 0 5px rgba(118, 103, 238, 0.22); }
+}
+
+
+.order-created-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid #c9e9d8;
+  border-radius: 10px;
+  background: #f1fbf5;
+  color: #176b4b;
+  font-size: 12px;
+}
+.order-created-notice strong {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #d9f3e5;
+  animation: recent-order-pulse 1.1s ease-in-out 2;
+}
