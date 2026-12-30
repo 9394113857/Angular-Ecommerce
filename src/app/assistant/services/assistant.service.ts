@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 export interface ChatProductVariant { variant_id: number | string; color: string; stock?: number | null; }
 export interface ChatProductCard { product_id: number | string; name: string; price: string | number; category?: string; variants: ChatProductVariant[]; }
 export interface ChatResponse {
-  response: string; intent?: string; confidence?: number; model_version?: string;
+  response: string; intent?: string; confidence?: number; model_version?: string; detection_source?: string;
   products?: ChatProductCard[]; related_products?: ChatProductCard[]; conversation_id?: string;
   follow_up_suggestions?: Array<{ label: string; message: string }>;
 }
