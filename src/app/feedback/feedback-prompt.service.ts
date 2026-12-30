@@ -29,7 +29,10 @@ export class FeedbackPromptService {
     const normalizedFlow = (flowStage || '').trim();
     if (!normalizedFlow) return;
 
-    const request: FeedbackPromptRequest = { sourceChannel, flowStage: normalizedFlow, conversationId };
+    const request: FeedbackPromptRequest = { sourceChannel, flowStage: normalizedFlow };
+    if (conversationId) {
+      request.conversationId = conversationId;
+    }
     const userId = this.getCurrentUserId();
 
     // Guest submissions are intentionally not eligibility-limited. Use the
