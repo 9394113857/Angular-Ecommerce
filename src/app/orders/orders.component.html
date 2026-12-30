@@ -19,7 +19,7 @@
 <table *ngIf="!isLoading && orders.length > 0">
   <thead><tr><th>Order</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
   <tbody>
-    <tr *ngFor="let order of orders">
+    <tr *ngFor="let order of orders" [class.recent-order-highlight]="highlightedOrderId === order.order_id">
       <td>#{{ order.order_id }}</td><td>₹ {{ order.total_price }}</td>
       <td>{{ order.payment_method === 'demo_upi' ? 'Demo UPI' : 'Cash on Delivery' }}</td>
       <td><span class="badge" [ngClass]="order.status">{{ order.status }}</span></td>
