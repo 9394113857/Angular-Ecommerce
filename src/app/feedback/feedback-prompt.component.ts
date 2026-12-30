@@ -39,6 +39,7 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
   errorMessage = '';
 
   private promptSubscription?: Subscription;
+  private dismissSubscription?: Subscription;
 
   constructor(
     private feedbackService: FeedbackService,
@@ -69,10 +70,19 @@ export class FeedbackPromptComponent implements OnInit, OnDestroy {
       this.errorMessage = '';
       this.isOpen = true;
     });
+    this.dismissSubscription = this.feedbackPrompt.dismiss$.subscribe(flowStage => {
+      if (!flowStage || flowStage === this.flowStage) {
+        this.isOpen = false;
+        this.rating = null;
+        this.comments = '';
+        this.errorMessage = '';
+      }
+    });
   }
 
   ngOnDestroy(): void {
     this.promptSubscription?.unsubscribe();
+    this.dismissSubscription?.unsubscribe();
   }
 
   get canSubmit(): boolean {
