@@ -867,7 +867,13 @@ describe('ChatWidgetComponent', () => {
       'Your budget is ₹60,000.',
       undefined,
       undefined,
-      suggestions
+      suggestions,
+      {
+        intent: undefined,
+        confidence: undefined,
+        modelVersion: undefined,
+        detectionSource: undefined
+      }
     );
     expect(component.messages[1].followUpSuggestions).toEqual(suggestions);
   });
