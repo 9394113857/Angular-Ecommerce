@@ -463,7 +463,7 @@ export class ChatWidgetComponent {
     this.messages.push({ role: 'user', text: displayText || message, timestamp: new Date() });
     this.inputMessage = '';
 
-    if (/\\b(?:skip|no thanks|not now|don't|do not)\\b.*\\bfeedback\\b/i.test(message)) {
+    if (/\b(?:skip|no thanks|not now|don't|do not)\b.*\bfeedback\b/i.test(message)) {
       this.feedbackPrompt.dismissPrompt('recommendation_feedback');
       this.messages.push({
         role: 'assistant',
@@ -474,7 +474,7 @@ export class ChatWidgetComponent {
     }
 
     if (
-      /\\b(?:give|leave|share|submit|provide)\\s+feedback\\b|\\brate (?:this|the) recommendation\\b|\\breview this recommendation\\b/i.test(message)
+      /\b(?:give|leave|share|submit|provide)\s+feedback\b|\brate (?:this|the) recommendation\b|\breview this recommendation\b/i.test(message)
     ) {
       this.feedbackPrompt.requestPrompt('chatbot', 'recommendation_feedback', this.conversationId);
       this.messages.push({
