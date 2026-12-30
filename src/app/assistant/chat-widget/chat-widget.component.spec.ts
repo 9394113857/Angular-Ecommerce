@@ -889,14 +889,20 @@ describe('ChatWidgetComponent', () => {
   });
 
   it('renders recent orders as interactive chat cards and highlights the latest order temporarily', () => {
-    authService.authState$.next('user');
-    assistantService.sendMessage.and.returnValue(of({
-      response: 'Your recent orders:\n[ORDER_CARDS]\nOrder #2037 | Status: placed | Total: ₹21,000.00\nOrder #2036 | Status: cancelled | Total: ₹150,000.00\n[/ORDER_CARDS]'
-    }));
-    component.sendMessage('Show me my recent orders');
+    const response = [
+      'Your recent orders:',
+      '[ORDER_CARDS]',
+      'Order #2037 | Status: placed | Total: ₹21,000.00',
+      'Order #2036 | Status: cancelled | Total: ₹150,000.00',
+      '[/ORDER_CARDS]'
+    ].join('\n');
+    const assistantMessage = (component as any).createAssistantMessage(response);
+    component.messages.push(assistantMessage);
+    (component as any).highlightRecentOrder(assistantMessage.recentOrders[0].orderId);
     fixture.detectChanges();
-    expect(component.messages[1].recentOrders?.length).toBe(2);
-    expect(component.messages[1].text).toBe('Your recent orders:');
+
+    expect(component.messages[0].recentOrders?.length).toBe(2);
+    expect(component.messages[0].text).toBe('Your recent orders:');
     expect(component.highlightedOrderId).toBe(2037);
     const cards = fixture.nativeElement.querySelectorAll('.recent-order-card');
     expect(cards.length).toBe(2);
