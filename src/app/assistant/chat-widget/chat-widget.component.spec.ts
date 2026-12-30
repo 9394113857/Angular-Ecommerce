@@ -963,4 +963,34 @@ describe('ChatWidgetComponent', () => {
     );
   });
 
+
+  it('retains backend intent and model diagnostics on the assistant message without rendering them', () => {
+    localStorage.setItem('userLoggedIn', JSON.stringify({ id: 123 }));
+    authService.authState$.next('user');
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Here are the matching products.',
+      intent: 'cheaper_product',
+      confidence: 0.92,
+      model_version: 'rule_v4',
+      detection_source: 'rule',
+      products: [{
+        product_id: 1, name: 'Gaming Laptop Pro', price: 75000,
+        category: 'Electronics', variants: [{ variant_id: 1, color: 'Silver', stock: 5 }]
+      }],
+      related_products: [],
+      conversation_id: '123e4567-e89b-42d3-a456-426614174000'
+    }));
+
+    component.sendMessage('Show gaming laptops under ₹60,000');
+    const assistantMessage = component.messages.find(message => message.role === 'assistant');
+
+    expect(assistantMessage?.intentDiagnostics).toEqual({
+      intent: 'cheaper_product',
+      confidence: 0.92,
+      modelVersion: 'rule_v4',
+      detectionSource: 'rule'
+    });
+    expect(assistantMessage?.products?.[0].name).toBe('Gaming Laptop Pro');
+    expect(assistantMessage?.text).toBe('Here are the matching products.');
+  });
 });
