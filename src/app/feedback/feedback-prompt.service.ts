@@ -12,6 +12,8 @@ export interface FeedbackPromptRequest {
 export class FeedbackPromptService {
   private readonly promptSubject = new Subject<FeedbackPromptRequest>();
   readonly prompt$ = this.promptSubject.asObservable();
+  private readonly dismissSubject = new Subject<string>();
+  readonly dismiss$ = this.dismissSubject.asObservable();
   private readonly checkedFlows = new Set<string>();
   private readonly checkingFlows = new Set<string>();
   private readonly pendingRequests = new Map<string, FeedbackPromptRequest>();
@@ -71,6 +73,7 @@ export class FeedbackPromptService {
       if (this.activePromptKey !== expectedKey) return;
     }
     this.activePromptKey = null;
+    this.dismissSubject.next(flowStage || '');
     this.flushPendingRequests();
   }
 
