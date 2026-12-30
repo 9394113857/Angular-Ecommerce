@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { AssistantService, WelcomeGroup, ChatProductCard, ChatProductVariant, ConversationSummary } from '../services/assistant.service';
 import { CartServiceService } from '../../services/cart-service.service';
 import { AuthenticationService } from '../../services/authentication.service';
@@ -17,13 +17,21 @@ interface ProductCard extends ChatProductCard {
 
 interface QuickAction {
   label: string;
-  route: string;
+  route?: string;
+  message?: string;
 }
 
 interface CancellationOrder {
   orderId: number;
   total: string;
   items?: string;
+}
+
+interface RecentOrder {
+  orderId: number;
+  status: string;
+  total: string;
+  date?: string;
 }
 
 interface ChatCartItem {
@@ -47,6 +55,7 @@ interface Message {
   quickActions?: QuickAction[];
   cancellationOrders?: CancellationOrder[];
   cancellationOrderId?: number;
+  recentOrders?: RecentOrder[];
   showCartControls?: boolean;
   cartItems?: ChatCartItem[];
   cartLoading?: boolean;
@@ -55,6 +64,7 @@ interface Message {
   followUpSuggestions?: Array<{ label: string; message: string }>;
   retryMessage?: string;
   retryDisplayText?: string;
+  createdOrderId?: number;
 }
 
 @Component({
@@ -77,6 +87,7 @@ export class ChatWidgetComponent {
   welcomeMessage = 'Hello! 👋 Welcome to our store. I can help you discover products, explore categories, and find options that fit your budget.';
   welcomeGroups: WelcomeGroup[] = this.guestWelcomeGroups();
   copiedMessageIndex: number | null = null;
+  highlightedOrderId: number | null = null;
   chatCopied = false;
   showLoginForm = false;
   loginEmail = '';
@@ -214,6 +225,55 @@ export class ChatWidgetComponent {
         this.welcomeGroups = this.guestWelcomeGroups();
       }
     });
+
+    this.router.events.subscribe(event => {
+      if (event instanceof NavigationEnd) this.consumeCreatedOrderNotice();
+    });
+    this.consumeCreatedOrderNotice();
+  }
+
+  private consumeCreatedOrderNotice(): void {
+    let notice: { orderId?: number; createdAt?: number } | null = null;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        const raw = sessionStorage.getItem('assistant_recent_order_created');
+        if (raw) {
+          notice = JSON.parse(raw);
+          sessionStorage.removeItem('assistant_recent_order_created');
+        }
+      }
+    } catch {
+      // Restricted browser contexts may block sessionStorage; router state is the fallback.
+    }
+    if (!notice) {
+      const navigationState = this.router.getCurrentNavigation()?.extras.state || window.history.state;
+      const stateOrderId = Number(navigationState?.createdOrderId);
+      if (Number.isInteger(stateOrderId) && stateOrderId > 0) {
+        notice = {
+          orderId: stateOrderId,
+          createdAt: Number(navigationState?.createdAt || Date.now())
+        };
+      }
+    }
+    if (!notice) return;
+    const orderId = Number(notice.orderId);
+    const createdAt = Number(notice.createdAt || 0);
+    if (!Number.isInteger(orderId) || orderId <= 0 || !createdAt || Date.now() - createdAt > 60000) return;
+    try {
+      this.messages.push({
+        role: 'assistant',
+        text: 'Your order has been placed successfully.',
+        timestamp: new Date(),
+        createdOrderId: orderId,
+        quickActions: [
+          { label: 'View Recent Orders', message: 'Show me my recent orders' },
+          { label: 'Open Orders Page', route: '/orders' }
+        ]
+      });
+      this.highlightRecentOrder(orderId);
+    } catch {
+      // A malformed optional notice must not interrupt chat initialization.
+    }
   }
 
   toggleChat(): void {
@@ -511,6 +571,9 @@ export class ChatWidgetComponent {
           response.follow_up_suggestions
         );
         this.messages.push(assistantMessage);
+        if (assistantMessage.recentOrders?.length) {
+          this.highlightRecentOrder(assistantMessage.recentOrders[0].orderId);
+        }
 
         const responseText = assistantMessage.text.toLowerCase();
         if (/cancelled successfully/.test(responseText)) {
@@ -946,6 +1009,24 @@ export class ChatWidgetComponent {
     this.router.navigate(['/cart']);
   }
 
+  proceedToCheckoutFromProduct(product: ProductCard): void {
+    if (!product.addedToCart) return;
+    this.cartService.getCart().subscribe({
+      next: (items) => {
+        const ids = (items || []).map(item => Number(item.cart_item_id))
+          .filter(id => Number.isInteger(id) && id > 0);
+        if (!ids.length) {
+          product.addError = 'Your item was added, but the saved cart could not be prepared for checkout. Open View Cart and retry.';
+          return;
+        }
+        this.router.navigate(['/checkout'], { queryParams: { cart_item_ids: ids.join(',') } });
+      },
+      error: () => {
+        product.addError = 'Your item was added, but the cart could not be refreshed. Open View Cart and retry checkout.';
+      }
+    });
+  }
+
   private loadChatCart(message: Message, clearError = true): void {
     message.cartLoading = true;
     if (clearError) {
@@ -1039,15 +1120,19 @@ export class ChatWidgetComponent {
   }
 
   openQuickAction(action: QuickAction): void {
-    this.router.navigate([action.route]);
+    if (action.message?.trim()) {
+      this.sendMessage(action.message, action.label);
+      return;
+    }
+    if (action.route) this.router.navigate([action.route]);
   }
 
   private buildQuickActions(response: string): QuickAction[] {
     const text = (response || '').toLowerCase();
     const actions: QuickAction[] = [];
     if (/cancelled successfully/.test(text)) {
-      actions.push({ label: 'View All Orders', route: '/orders' });
-      actions.push({ label: 'Home', route: '/' });
+      actions.push({ label: 'View Recent Orders', message: 'Show me my recent orders' });
+      actions.push({ label: 'Open Orders Page', route: '/orders' });
       return actions;
     }
     if (/cart|checkout|added to cart/.test(text)) {
@@ -1060,6 +1145,29 @@ export class ChatWidgetComponent {
       actions.push({ label: 'Browse Products', route: '/' });
     }
     return actions;
+  }
+
+  private highlightRecentOrder(orderId: number): void {
+    this.highlightedOrderId = orderId;
+    window.setTimeout(() => {
+      if (this.highlightedOrderId === orderId) this.highlightedOrderId = null;
+    }, 8000);
+  }
+
+  viewRecentOrderDetails(orderId: number): void {
+    this.sendMessage(`Show order #${orderId} details`, `View Order #${orderId} details`);
+  }
+
+  trackRecentOrder(orderId: number): void {
+    this.sendMessage(`Track order #${orderId}`, `Track Order #${orderId}`);
+  }
+
+  checkRecentOrderPayment(orderId: number): void {
+    this.sendMessage(`What is the payment status of order #${orderId}?`, `Payment status · Order #${orderId}`);
+  }
+
+  cancelRecentOrder(orderId: number): void {
+    this.sendMessage(`Cancel order #${orderId}`, `Cancel Order #${orderId}`);
   }
 
   selectCancellationOrder(orderId: number): void {
@@ -1179,9 +1287,25 @@ export class ChatWidgetComponent {
       : [];
     const confirmationMatch = mainResponse.match(/\[CANCEL_ORDER_CONFIRM:([0-9]+)\]/);
     const cancellationOrderId = confirmationMatch ? Number(confirmationMatch[1]) : undefined;
+    const orderCardsMatch = mainResponse.match(/\[ORDER_CARDS\]([\s\S]*?)\[\/ORDER_CARDS\]/);
+    const recentOrders: RecentOrder[] = orderCardsMatch
+      ? orderCardsMatch[1].split(/\r?\n/).map(line => {
+          const orderId = line.match(/Order #([0-9]+)/i);
+          const status = line.match(/\|\s*Status:\s*([^|]+)/i);
+          const total = line.match(/\|\s*Total:\s*₹?\s*([0-9,.]+)/i);
+          const date = line.match(/\|\s*Date:\s*(.*)$/i);
+          return orderId && status && total ? ({
+            orderId: Number(orderId[1]),
+            status: status[1].trim().toLowerCase(),
+            total: total[1],
+            ...(date?.[1] ? { date: date[1].trim() } : {})
+          } as RecentOrder) : null;
+        }).filter((order): order is RecentOrder => order !== null)
+      : [];
     mainResponse = mainResponse
       .replace(/\[CANCEL_ORDER_OPTIONS\][\s\S]*?\[\/CANCEL_ORDER_OPTIONS\]/, '')
       .replace(/\[CANCEL_ORDER_CONFIRM:[0-9]+\]/, '')
+      .replace(/\[ORDER_CARDS\][\s\S]*?\[\/ORDER_CARDS\]/, '')
       .trim();
     const products = structuredProducts?.length
       ? structuredProducts as ProductCard[]
@@ -1217,6 +1341,7 @@ export class ChatWidgetComponent {
       showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse),
       cancellationOrders,
       cancellationOrderId,
+      recentOrders,
       followUpSuggestions: uniqueFollowUps,
       showCartControls: this.authService.authState$.value === 'user' && /\b(cart|checkout)\b/i.test(mainResponse),
       quickActions: this.buildQuickActions(mainResponse)

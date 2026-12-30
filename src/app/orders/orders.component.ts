@@ -22,12 +22,22 @@ export class OrdersComponent implements OnInit {
   cancelStageByOrder: { [orderId: number]: number } = {};
   cancelLoadingId: number | null = null;
   pageError = '';
+  highlightedOrderId: number | null = null;
 
   constructor(private orderService: OrderService, private router: Router, private eventTracking: EventTrackingService, private feedbackPrompt: FeedbackPromptService) {}
 
   ngOnInit(): void {
+    const createdOrderId = Number(history.state?.createdOrderId);
+    if (Number.isInteger(createdOrderId) && createdOrderId > 0) this.highlightOrder(createdOrderId);
     this.loadOrders();
     this.eventTracking.trackEvent({ event_type: 'orders_page_view' });
+  }
+
+  highlightOrder(orderId: number): void {
+    this.highlightedOrderId = orderId;
+    window.setTimeout(() => {
+      if (this.highlightedOrderId === orderId) this.highlightedOrderId = null;
+    }, 8000);
   }
 
   loadOrders(): void {

@@ -53,6 +53,7 @@ describe('CheckoutComponent', () => {
     fixture = TestBed.createComponent(CheckoutComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    sessionStorage.removeItem('assistant_recent_order_created');
     component.checkoutForm = { invalid: false } as NgForm;
     component.contact = '9876543210';
     component.address = '12 Test Street, Hyderabad';
@@ -99,7 +100,8 @@ describe('CheckoutComponent', () => {
 
     component.placeOrder();
 
-    expect(router.navigate).toHaveBeenCalledWith(['/orders']);
+    expect(router.navigate).toHaveBeenCalledWith(['/orders'], { state: { createdOrderId: 501 } });
+    expect(JSON.parse(sessionStorage.getItem('assistant_recent_order_created') || '{}').orderId).toBe(501);
   });
 
   it('does not submit when the cart is empty', () => {
@@ -122,7 +124,7 @@ describe('CheckoutComponent', () => {
     pendingCheckout.next({ order_id: 501, status: 'placed', total_price: 250 });
     pendingCheckout.complete();
 
-    expect(router.navigate).toHaveBeenCalledWith(['/orders']);
+    expect(router.navigate).toHaveBeenCalledWith(['/orders'], { state: { createdOrderId: 501 } });
   });
 
   it('does not navigate or report checkout completion when the request fails', () => {

@@ -888,4 +888,79 @@ describe('ChatWidgetComponent', () => {
     expect(component.messages[1].retryMessage).toBeUndefined();
   });
 
+  it('renders recent orders as interactive chat cards and highlights the latest order temporarily', () => {
+    const response = [
+      'Your recent orders:',
+      '[ORDER_CARDS]',
+      'Order #2037 | Status: placed | Total: ₹21,000.00',
+      'Order #2036 | Status: cancelled | Total: ₹150,000.00',
+      '[/ORDER_CARDS]'
+    ].join('\n');
+    const assistantMessage = (component as any).createAssistantMessage(response);
+    component.messages.push(assistantMessage);
+    (component as any).highlightRecentOrder(assistantMessage.recentOrders[0].orderId);
+    component.isOpen = true;
+    fixture.detectChanges();
+
+    expect(component.messages[0].recentOrders?.length).toBe(2);
+    expect(component.messages[0].text).toBe('Your recent orders:');
+    expect(component.highlightedOrderId).toBe(2037);
+    const cards = fixture.nativeElement.querySelectorAll('.recent-order-card');
+    expect(cards.length).toBe(2);
+    expect(cards[0].textContent).toContain('Order #2037');
+    expect(cards[0].textContent).toContain('Track');
+    expect(cards[0].textContent).toContain('Payment');
+    expect(cards[0].textContent).toContain('Cancel');
+    expect(cards[1].textContent).not.toContain('Cancel');
+  });
+
+  it('routes recent-order card actions back through the conversation', () => {
+    assistantService.sendMessage.and.returnValue(of({ response: 'Order #2037 | Order status: placed.' }));
+    component.trackRecentOrder(2037);
+    expect(assistantService.sendMessage).toHaveBeenCalledWith('Track order #2037', jasmine.any(String));
+    component.checkRecentOrderPayment(2037);
+    expect(assistantService.sendMessage).toHaveBeenCalledWith('What is the payment status of order #2037?', jasmine.any(String));
+    component.cancelRecentOrder(2037);
+    expect(assistantService.sendMessage).toHaveBeenCalledWith('Cancel order #2037', jasmine.any(String));
+  });
+
+  it('offers checkout directly after a product is added and uses saved cart IDs', () => {
+    authService.authState$.next('user');
+    localStorage.setItem('token', 'test-access-token');
+    cartService.getCart.and.returnValue(of([{ cart_item_id: 77 }]));
+    const navigate = spyOn((component as any).router, 'navigate').and.returnValue(Promise.resolve(true));
+    const product: any = { addedToCart: true };
+    component.proceedToCheckoutFromProduct(product);
+    expect(navigate).toHaveBeenCalledWith(['/checkout'], { queryParams: { cart_item_ids: '77' } });
+  });
+
+  it('shows a highlighted in-chat order confirmation after checkout redirects to Orders', () => {
+    sessionStorage.setItem('assistant_recent_order_created', JSON.stringify({
+      orderId: 501,
+      createdAt: Date.now()
+    }));
+
+    (component as any).consumeCreatedOrderNotice();
+
+    expect(component.messages[0].createdOrderId).toBe(501);
+    expect(component.messages[0].text).toContain('placed successfully');
+    expect(component.highlightedOrderId).toBe(501);
+    expect(component.messages[0].quickActions?.[0]).toEqual({
+      label: 'View Recent Orders',
+      message: 'Show me my recent orders'
+    });
+    expect(sessionStorage.getItem('assistant_recent_order_created')).toBeNull();
+  });
+
+  it('opens recent orders in chat from a post-cancellation quick action', () => {
+    assistantService.sendMessage.and.returnValue(of({ response: 'Your recent orders:' }));
+    component.openQuickAction({
+      label: 'View Recent Orders',
+      message: 'Show me my recent orders'
+    });
+    expect(assistantService.sendMessage).toHaveBeenCalledWith(
+      'Show me my recent orders', jasmine.any(String)
+    );
+  });
+
 });

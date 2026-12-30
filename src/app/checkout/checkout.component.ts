@@ -120,7 +120,15 @@ export class CheckoutComponent implements OnInit {
         this.checkoutRequestId = null;
         this.checkoutFingerprint = '';
         this.cartService.getCart().subscribe(items => this.cartService.cartChanged.emit(items.length));
-        this.router.navigate(['/orders']);
+        if (response?.order_id != null) {
+          try {
+            sessionStorage.setItem('assistant_recent_order_created', JSON.stringify({
+              orderId: response.order_id,
+              createdAt: Date.now()
+            }));
+          } catch { /* the Orders page still receives navigation state */ }
+        }
+        this.router.navigate(['/orders'], { state: { createdOrderId: response?.order_id } });
       },
       error: error => {
         this.loadError = error?.error?.error || 'Checkout failed. Please review selected items and try again.';

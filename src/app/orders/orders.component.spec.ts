@@ -101,4 +101,9 @@ describe('OrdersComponent', () => {
     expect(component.cancelLoadingId).toBeNull();
     expect(feedbackPrompt.requestPrompt).not.toHaveBeenCalled();
   });
+  it('highlights the newly placed order when the checkout redirects to Orders', () => {
+    component.highlightOrder(order.order_id);
+    expect(component.highlightedOrderId).toBe(order.order_id);
+  });
+
 });
