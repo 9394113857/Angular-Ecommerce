@@ -26,6 +26,13 @@ interface CancellationOrder {
   items?: string;
 }
 
+interface RecentOrder {
+  orderId: number;
+  status: string;
+  total: string;
+  date?: string;
+}
+
 interface ChatCartItem {
   cart_item_id?: number;
   product_id: number;
@@ -47,6 +54,7 @@ interface Message {
   quickActions?: QuickAction[];
   cancellationOrders?: CancellationOrder[];
   cancellationOrderId?: number;
+  recentOrders?: RecentOrder[];
   showCartControls?: boolean;
   cartItems?: ChatCartItem[];
   cartLoading?: boolean;
@@ -77,6 +85,7 @@ export class ChatWidgetComponent {
   welcomeMessage = 'Hello! 👋 Welcome to our store. I can help you discover products, explore categories, and find options that fit your budget.';
   welcomeGroups: WelcomeGroup[] = this.guestWelcomeGroups();
   copiedMessageIndex: number | null = null;
+  highlightedOrderId: number | null = null;
   chatCopied = false;
   showLoginForm = false;
   loginEmail = '';
@@ -511,6 +520,9 @@ export class ChatWidgetComponent {
           response.follow_up_suggestions
         );
         this.messages.push(assistantMessage);
+        if (assistantMessage.recentOrders?.length) {
+          this.highlightRecentOrder(assistantMessage.recentOrders[0].orderId);
+        }
 
         const responseText = assistantMessage.text.toLowerCase();
         if (/cancelled successfully/.test(responseText)) {
@@ -946,6 +958,24 @@ export class ChatWidgetComponent {
     this.router.navigate(['/cart']);
   }
 
+  proceedToCheckoutFromProduct(product: ProductCard): void {
+    if (!product.addedToCart) return;
+    this.cartService.getCart().subscribe({
+      next: (items) => {
+        const ids = (items || []).map(item => Number(item.cart_item_id))
+          .filter(id => Number.isInteger(id) && id > 0);
+        if (!ids.length) {
+          product.addError = 'Your item was added, but the saved cart could not be prepared for checkout. Open View Cart and retry.';
+          return;
+        }
+        this.router.navigate(['/checkout'], { queryParams: { cart_item_ids: ids.join(',') } });
+      },
+      error: () => {
+        product.addError = 'Your item was added, but the cart could not be refreshed. Open View Cart and retry checkout.';
+      }
+    });
+  }
+
   private loadChatCart(message: Message, clearError = true): void {
     message.cartLoading = true;
     if (clearError) {
@@ -1060,6 +1090,29 @@ export class ChatWidgetComponent {
       actions.push({ label: 'Browse Products', route: '/' });
     }
     return actions;
+  }
+
+  private highlightRecentOrder(orderId: number): void {
+    this.highlightedOrderId = orderId;
+    window.setTimeout(() => {
+      if (this.highlightedOrderId === orderId) this.highlightedOrderId = null;
+    }, 8000);
+  }
+
+  viewRecentOrderDetails(orderId: number): void {
+    this.sendMessage(`Show order #${orderId} details`, `View Order #${orderId} details`);
+  }
+
+  trackRecentOrder(orderId: number): void {
+    this.sendMessage(`Track order #${orderId}`, `Track Order #${orderId}`);
+  }
+
+  checkRecentOrderPayment(orderId: number): void {
+    this.sendMessage(`What is the payment status of order #${orderId}?`, `Payment status · Order #${orderId}`);
+  }
+
+  cancelRecentOrder(orderId: number): void {
+    this.sendMessage(`Cancel order #${orderId}`, `Cancel Order #${orderId}`);
   }
 
   selectCancellationOrder(orderId: number): void {
@@ -1179,9 +1232,15 @@ export class ChatWidgetComponent {
       : [];
     const confirmationMatch = mainResponse.match(/\[CANCEL_ORDER_CONFIRM:([0-9]+)\]/);
     const cancellationOrderId = confirmationMatch ? Number(confirmationMatch[1]) : undefined;
+    const orderCardsMatch = mainResponse.match(/\[ORDER_CARDS\]([\s\S]*?)\[\/ORDER_CARDS\]/);
+    const recentOrders: RecentOrder[] = orderCardsMatch
+      ? Array.from(orderCardsMatch[1].matchAll(/Order #([0-9]+) \| Status: ([^|]+) \| Total: ₹?([0-9,.]+)(?: \| Date: (.*))?/g))
+          .map(match => ({ orderId: Number(match[1]), status: match[2].trim().toLowerCase(), total: match[3], date: match[4]?.trim() }))
+      : [];
     mainResponse = mainResponse
       .replace(/\[CANCEL_ORDER_OPTIONS\][\s\S]*?\[\/CANCEL_ORDER_OPTIONS\]/, '')
       .replace(/\[CANCEL_ORDER_CONFIRM:[0-9]+\]/, '')
+      .replace(/\[ORDER_CARDS\][\s\S]*?\[\/ORDER_CARDS\]/, '')
       .trim();
     const products = structuredProducts?.length
       ? structuredProducts as ProductCard[]
@@ -1217,6 +1276,7 @@ export class ChatWidgetComponent {
       showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse),
       cancellationOrders,
       cancellationOrderId,
+      recentOrders,
       followUpSuggestions: uniqueFollowUps,
       showCartControls: this.authService.authState$.value === 'user' && /\b(cart|checkout)\b/i.test(mainResponse),
       quickActions: this.buildQuickActions(mainResponse)
