@@ -888,4 +888,43 @@ describe('ChatWidgetComponent', () => {
     expect(component.messages[1].retryMessage).toBeUndefined();
   });
 
+  it('renders recent orders as interactive chat cards and highlights the latest order temporarily', () => {
+    authService.authState$.next('user');
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Your recent orders:\n[ORDER_CARDS]\nOrder #2037 | Status: placed | Total: ₹21,000.00\nOrder #2036 | Status: cancelled | Total: ₹150,000.00\n[/ORDER_CARDS]'
+    }));
+    component.sendMessage('Show me my recent orders');
+    fixture.detectChanges();
+    expect(component.messages[1].recentOrders?.length).toBe(2);
+    expect(component.messages[1].text).toBe('Your recent orders:');
+    expect(component.highlightedOrderId).toBe(2037);
+    const cards = fixture.nativeElement.querySelectorAll('.recent-order-card');
+    expect(cards.length).toBe(2);
+    expect(cards[0].textContent).toContain('Order #2037');
+    expect(cards[0].textContent).toContain('Track');
+    expect(cards[0].textContent).toContain('Payment');
+    expect(cards[0].textContent).toContain('Cancel');
+    expect(cards[1].textContent).not.toContain('Cancel');
+  });
+
+  it('routes recent-order card actions back through the conversation', () => {
+    assistantService.sendMessage.and.returnValue(of({ response: 'Order #2037 | Order status: placed.' }));
+    component.trackRecentOrder(2037);
+    expect(assistantService.sendMessage).toHaveBeenCalledWith('Track order #2037', jasmine.any(String));
+    component.checkRecentOrderPayment(2037);
+    expect(assistantService.sendMessage).toHaveBeenCalledWith('What is the payment status of order #2037?', jasmine.any(String));
+    component.cancelRecentOrder(2037);
+    expect(assistantService.sendMessage).toHaveBeenCalledWith('Cancel order #2037', jasmine.any(String));
+  });
+
+  it('offers checkout directly after a product is added and uses saved cart IDs', () => {
+    authService.authState$.next('user');
+    localStorage.setItem('token', 'test-access-token');
+    cartService.getCart.and.returnValue(of([{ cart_item_id: 77 }]));
+    const navigate = spyOn((component as any).router, 'navigate').and.returnValue(Promise.resolve(true));
+    const product: any = { addedToCart: true };
+    component.proceedToCheckoutFromProduct(product);
+    expect(navigate).toHaveBeenCalledWith(['/checkout'], { queryParams: { cart_item_ids: '77' } });
+  });
+
 });
