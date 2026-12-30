@@ -47,6 +47,20 @@ describe('FeedbackPromptComponent', () => {
     expect(feedbackService.submitFeedback).not.toHaveBeenCalled();
   });
 
+  it('closes when the active feedback flow is dismissed from chat', () => {
+    const promptService = TestBed.inject(FeedbackPromptService);
+    promptService.requestPrompt('chatbot', 'recommendation_feedback');
+    fixture.detectChanges();
+    expect(component.isOpen).toBeTrue();
+
+    promptService.dismissPrompt('recommendation_feedback');
+    fixture.detectChanges();
+
+    expect(component.isOpen).toBeFalse();
+    expect(component.rating).toBeNull();
+    expect(component.comments).toBe('');
+  });
+
   it('renders a separate optional trigger when configured as the homepage widget', () => {
     component.showTrigger = true;
     component.autoTrigger = false;
