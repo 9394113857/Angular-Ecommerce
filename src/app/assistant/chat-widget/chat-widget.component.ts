@@ -233,15 +233,33 @@ export class ChatWidgetComponent {
   }
 
   private consumeCreatedOrderNotice(): void {
-    if (typeof sessionStorage === 'undefined') return;
+    let notice: { orderId?: number; createdAt?: number } | null = null;
     try {
-      const raw = sessionStorage.getItem('assistant_recent_order_created');
-      if (!raw) return;
-      sessionStorage.removeItem('assistant_recent_order_created');
-      const notice = JSON.parse(raw);
-      const orderId = Number(notice?.orderId);
-      const createdAt = Number(notice?.createdAt || 0);
-      if (!Number.isInteger(orderId) || orderId <= 0 || !createdAt || Date.now() - createdAt > 60000) return;
+      if (typeof sessionStorage !== 'undefined') {
+        const raw = sessionStorage.getItem('assistant_recent_order_created');
+        if (raw) {
+          notice = JSON.parse(raw);
+          sessionStorage.removeItem('assistant_recent_order_created');
+        }
+      }
+    } catch {
+      // Restricted browser contexts may block sessionStorage; router state is the fallback.
+    }
+    if (!notice) {
+      const navigationState = this.router.getCurrentNavigation()?.extras.state || window.history.state;
+      const stateOrderId = Number(navigationState?.createdOrderId);
+      if (Number.isInteger(stateOrderId) && stateOrderId > 0) {
+        notice = {
+          orderId: stateOrderId,
+          createdAt: Number(navigationState?.createdAt || Date.now())
+        };
+      }
+    }
+    if (!notice) return;
+    const orderId = Number(notice.orderId);
+    const createdAt = Number(notice.createdAt || 0);
+    if (!Number.isInteger(orderId) || orderId <= 0 || !createdAt || Date.now() - createdAt > 60000) return;
+    try {
       this.messages.push({
         role: 'assistant',
         text: 'Your order has been placed successfully.',
@@ -254,7 +272,7 @@ export class ChatWidgetComponent {
       });
       this.highlightRecentOrder(orderId);
     } catch {
-      try { sessionStorage.removeItem('assistant_recent_order_created'); } catch { /* storage unavailable */ }
+      // A malformed optional notice must not interrupt chat initialization.
     }
   }
 
