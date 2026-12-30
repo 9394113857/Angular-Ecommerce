@@ -1085,13 +1085,18 @@ export class ChatWidgetComponent {
     return (response || '')
       .split(/\r?\n/)
       .map((line): ProductCard | null => {
-        const match = line.match(/^\s*-\s*(.*?)\s*\|\s*Price:\s*(.*?)\s*(?:\|\s*Category:\s*(.*))?$/i);
+        const pipeMatch = line.match(/^\s*-\s*(.*?)\s*\|\s*Price:\s*(.*?)\s*(?:\|\s*Category:\s*(.*))?$/i);
+        const formattedMatch = line.match(
+          /^\s*-\s*(?:\*\*)?(.+?)(?:\*\*)?\s*[—–-]\s*(₹[\d,]+(?:\.\d+)?)\s*(?:[·|]\s*(.*))?$/i
+        );
+        const match = pipeMatch || formattedMatch;
         if (!match) {
           return null;
         }
+        const name = match[1].replace(/^\*\*|\*\*$/g, '').trim();
         return {
           product_id: '',
-          name: match[1].trim(),
+          name,
           price: match[2].trim(),
           category: match[3]?.trim() || undefined,
           variants: []
