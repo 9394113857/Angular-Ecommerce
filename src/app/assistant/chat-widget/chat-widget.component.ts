@@ -17,7 +17,8 @@ interface ProductCard extends ChatProductCard {
 
 interface QuickAction {
   label: string;
-  route: string;
+  route?: string;
+  message?: string;
 }
 
 interface CancellationOrder {
@@ -246,7 +247,10 @@ export class ChatWidgetComponent {
         text: 'Your order has been placed successfully.',
         timestamp: new Date(),
         createdOrderId: orderId,
-        quickActions: [{ label: 'View Recent Orders', route: '/orders' }]
+        quickActions: [
+          { label: 'View Recent Orders', message: 'Show me my recent orders' },
+          { label: 'Open Orders Page', route: '/orders' }
+        ]
       });
       this.highlightRecentOrder(orderId);
     } catch {
@@ -1098,15 +1102,19 @@ export class ChatWidgetComponent {
   }
 
   openQuickAction(action: QuickAction): void {
-    this.router.navigate([action.route]);
+    if (action.message?.trim()) {
+      this.sendMessage(action.message, action.label);
+      return;
+    }
+    if (action.route) this.router.navigate([action.route]);
   }
 
   private buildQuickActions(response: string): QuickAction[] {
     const text = (response || '').toLowerCase();
     const actions: QuickAction[] = [];
     if (/cancelled successfully/.test(text)) {
-      actions.push({ label: 'View All Orders', route: '/orders' });
-      actions.push({ label: 'Home', route: '/' });
+      actions.push({ label: 'View Recent Orders', message: 'Show me my recent orders' });
+      actions.push({ label: 'Open Orders Page', route: '/orders' });
       return actions;
     }
     if (/cart|checkout|added to cart/.test(text)) {
