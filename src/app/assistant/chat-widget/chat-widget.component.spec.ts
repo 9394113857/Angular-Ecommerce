@@ -744,7 +744,7 @@ describe('ChatWidgetComponent', () => {
   });
   it('parses markdown and em-dash product rows into cards without duplicate text', () => {
     assistantService.sendMessage.and.returnValue(of({
-      response: 'Here are matching products:\\n- **Gaming Laptop Pro** — ₹75,000 · Electronics'
+      response: 'Here are matching products:\n- **Gaming Laptop Pro** — ₹75,000 · Electronics'
     }));
 
     component.sendMessage('Show me gaming laptops');
