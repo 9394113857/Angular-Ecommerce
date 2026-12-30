@@ -1271,8 +1271,18 @@ export class ChatWidgetComponent {
     const cancellationOrderId = confirmationMatch ? Number(confirmationMatch[1]) : undefined;
     const orderCardsMatch = mainResponse.match(/\[ORDER_CARDS\]([\s\S]*?)\[\/ORDER_CARDS\]/);
     const recentOrders: RecentOrder[] = orderCardsMatch
-      ? Array.from(orderCardsMatch[1].matchAll(/Order #([0-9]+) \| Status: ([^|]+) \| Total: ₹?([0-9,.]+)(?: \| Date: (.*))?/g))
-          .map(match => ({ orderId: Number(match[1]), status: match[2].trim().toLowerCase(), total: match[3], date: match[4]?.trim() }))
+      ? orderCardsMatch[1].split(/\r?\n/).map(line => {
+          const orderId = line.match(/Order #([0-9]+)/i);
+          const status = line.match(/\|\s*Status:\s*([^|]+)/i);
+          const total = line.match(/\|\s*Total:\s*₹?\s*([0-9,.]+)/i);
+          const date = line.match(/\|\s*Date:\s*(.*)$/i);
+          return orderId && status && total ? {
+            orderId: Number(orderId[1]),
+            status: status[1].trim().toLowerCase(),
+            total: total[1],
+            date: date?.[1]?.trim()
+          } : null;
+        }).filter((order): order is RecentOrder => order !== null)
       : [];
     mainResponse = mainResponse
       .replace(/\[CANCEL_ORDER_OPTIONS\][\s\S]*?\[\/CANCEL_ORDER_OPTIONS\]/, '')
