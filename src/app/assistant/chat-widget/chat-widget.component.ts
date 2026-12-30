@@ -65,6 +65,8 @@ interface Message {
   retryMessage?: string;
   retryDisplayText?: string;
   createdOrderId?: number;
+  // Internal routing metadata retained for QA/debugging; never rendered in customer chat.
+  intentDiagnostics?: { intent?: string; confidence?: number; modelVersion?: string; detectionSource?: string };
 }
 
 @Component({
@@ -568,7 +570,13 @@ export class ChatWidgetComponent {
           response.response,
           response.products,
           response.related_products,
-          response.follow_up_suggestions
+          response.follow_up_suggestions,
+          {
+            intent: response.intent,
+            confidence: response.confidence,
+            modelVersion: response.model_version,
+            detectionSource: response.detection_source
+          }
         );
         this.messages.push(assistantMessage);
         if (assistantMessage.recentOrders?.length) {
@@ -1262,7 +1270,8 @@ export class ChatWidgetComponent {
     response: string,
     structuredProducts?: ChatProductCard[],
     structuredRelatedProducts?: ChatProductCard[],
-    followUpSuggestions?: Array<{ label: string; message: string }>
+    followUpSuggestions?: Array<{ label: string; message: string }>,
+    intentDiagnostics?: Message['intentDiagnostics']
   ): Message {
     const uniqueFollowUps = (followUpSuggestions || [])
       .filter((item) => item?.label?.trim() && item?.message?.trim())
@@ -1331,6 +1340,7 @@ export class ChatWidgetComponent {
         relatedProducts,
         relatedExpanded: false,
         followUpSuggestions: uniqueFollowUps,
+        intentDiagnostics,
         quickActions: this.buildQuickActions(mainResponse)
       };
     }
@@ -1343,6 +1353,7 @@ export class ChatWidgetComponent {
       cancellationOrderId,
       recentOrders,
       followUpSuggestions: uniqueFollowUps,
+      intentDiagnostics,
       showCartControls: this.authService.authState$.value === 'user' && /\b(cart|checkout)\b/i.test(mainResponse),
       quickActions: this.buildQuickActions(mainResponse)
     };
