@@ -899,6 +899,7 @@ describe('ChatWidgetComponent', () => {
     const assistantMessage = (component as any).createAssistantMessage(response);
     component.messages.push(assistantMessage);
     (component as any).highlightRecentOrder(assistantMessage.recentOrders[0].orderId);
+    component.isOpen = true;
     fixture.detectChanges();
 
     expect(component.messages[0].recentOrders?.length).toBe(2);
