@@ -79,7 +79,7 @@ describe('ChatWidgetComponent', () => {
       { authState$: new BehaviorSubject<'default' | 'user' | 'seller' | 'admin'>('default') }
     );
     feedbackPrompt = jasmine.createSpyObj<FeedbackPromptService>(
-      'FeedbackPromptService', ['requestPrompt']
+      'FeedbackPromptService', ['requestPrompt', 'dismissPrompt']
     );
     authService.loginUser.and.returnValue(of({
       access_token: 'test-access-token',
@@ -758,8 +758,7 @@ describe('ChatWidgetComponent', () => {
   });
 
   it('opens the optional feedback form when a guest asks to rate a recommendation', () => {
-    const feedbackPrompt = (component as any).feedbackPrompt;
-    const requestSpy = spyOn(feedbackPrompt, 'requestPrompt');
+    const requestSpy = feedbackPrompt.requestPrompt;
 
     component.sendMessage('I want to give feedback about this recommendation.');
 
@@ -773,8 +772,7 @@ describe('ChatWidgetComponent', () => {
   });
 
   it('lets the shopper skip the recommendation feedback prompt from chat', () => {
-    const feedbackPrompt = (component as any).feedbackPrompt;
-    const dismissSpy = spyOn(feedbackPrompt, 'dismissPrompt');
+    const dismissSpy = feedbackPrompt.dismissPrompt;
 
     component.sendMessage('No thanks, skip the feedback.');
 
