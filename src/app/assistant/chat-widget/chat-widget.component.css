@@ -23,3 +23,24 @@
   0%, 100% { box-shadow: 0 0 0 2px rgba(118, 103, 238, 0.10); }
   50% { box-shadow: 0 0 0 5px rgba(118, 103, 238, 0.22); }
 }
+
+
+.order-created-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid #c9e9d8;
+  border-radius: 10px;
+  background: #f1fbf5;
+  color: #176b4b;
+  font-size: 12px;
+}
+.order-created-notice strong {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #d9f3e5;
+  animation: recent-order-pulse 1.1s ease-in-out 2;
+}
