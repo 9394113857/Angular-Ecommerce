@@ -5,3 +5,20 @@
 
 
 .chat-clock{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;white-space:nowrap}.chat-order-toolbar,.order-pagination{display:flex;gap:6px;overflow-x:auto;align-items:center;padding:6px}.order-pagination{justify-content:center;flex-wrap:wrap}.order-cancel-choice{display:flex;align-items:center;gap:8px}
+
+/* Order-centre navigation, search and responsive layout */
+.chat-window{width:min(560px,calc(100vw - 32px));height:min(760px,calc(100vh - 126px));}
+.chat-primary-nav,.chat-order-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid #edf0f5;background:#fff;}
+.chat-primary-nav{justify-content:space-between;background:#fafaff;}
+.chat-primary-nav button,.chat-order-tools button{padding:7px 10px;color:#5143c9;border:1px solid #e2defe;border-radius:9px;background:#fff;font:inherit;font-size:11px;font-weight:700;cursor:pointer;}
+.chat-primary-nav button:hover,.chat-order-tools button:hover{background:#f2f0ff;}
+.chat-order-tools{align-items:center;}
+.chat-order-search{display:flex;flex:1 1 230px;min-width:0;gap:6px;}
+.chat-order-search input{flex:1;min-width:0;padding:8px 10px;border:1px solid #e2e6ef;border-radius:9px;font:inherit;font-size:11px;}
+.chat-order-search button:disabled{opacity:.45;cursor:not-allowed;}
+.order-filter-label{display:flex;align-items:center;gap:5px;color:#68728a;font-size:10px;font-weight:700;}
+.order-filter-label select{max-width:145px;padding:7px;border:1px solid #e2e6ef;border-radius:9px;background:#fff;color:#35405a;font:inherit;font-size:11px;}
+.chat-order-tools .chat-order-utility{padding:7px 8px;}
+.order-pagination button{padding:6px 9px;border:1px solid #e2defe;border-radius:8px;background:#fff;color:#5143c9;font-size:10px;}
+.order-pagination button:disabled{opacity:.4;cursor:not-allowed;}
+@media (max-width:520px){.chat-window{width:calc(100vw - 16px);height:min(760px,calc(100dvh - 98px));}.chat-primary-nav,.chat-order-tools{gap:5px;padding:7px 9px}.chat-primary-nav button,.chat-order-tools button{padding:6px 8px;font-size:10px}.order-filter-label{flex:1 1 100%;}.order-filter-label select{flex:1;max-width:none}}
