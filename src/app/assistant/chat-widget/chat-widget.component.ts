@@ -1264,14 +1264,23 @@ export class ChatWidgetComponent implements OnDestroy {
   }
 
   onOrderStatusChange(status: string): void {
-    this.showOrders(status || '');
+    this.orderStatusFilter = status || '';
+  }
+
+  applyOrderFilters(): void {
+    if (!this.isCustomerAccount) return;
+    if (this.orderSearchTerm.trim()) {
+      this.searchOrders();
+      return;
+    }
+    this.showOrders(this.orderStatusFilter);
   }
 
   searchOrders(): void {
     const query = this.orderSearchTerm.trim();
     if (!query || !this.isCustomerAccount) return;
-    this.orderStatusFilter = '';
-    this.sendMessage(`Search my orders for ${query}`, `Search orders: ${query}`);
+    const statusPrefix = this.orderStatusFilter ? `${this.orderStatusFilter} ` : '';
+    this.sendMessage(`Search my ${statusPrefix}orders for ${query}`, `Search orders: ${query}`);
   }
 
   clearOrderFilters(): void {
