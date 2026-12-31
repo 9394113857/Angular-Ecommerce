@@ -513,6 +513,7 @@ export class ChatWidgetComponent implements OnDestroy {
         }
         this.loginEmail = '';
         this.loginPassword = '';
+        this.showLoginPassword = false;
         this.showLoginForm = false;
         this.loginLoading = false;
       },
