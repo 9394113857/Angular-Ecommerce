@@ -1,0 +1,41 @@
+name: Prepare Angular dependency audit lockfile
+
+on:
+  push:
+    branches:
+      - chore/angular-build-and-dependency-health
+
+permissions:
+  contents: write
+
+jobs:
+  audit-and-refresh-lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Refresh lockfile with non-breaking npm audit fixes
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+      - name: Report remaining npm vulnerabilities
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, packages:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,via:v.via.map(x=>typeof x==='string'?x:x.title),range:v.range,fixAvailable:v.fixAvailable}))},null,2))"
+      - name: Commit refreshed lockfile to this review branch
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: refresh lockfile with non-breaking audit fixes"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "No lockfile changes were produced."
+          fi
