@@ -1295,7 +1295,7 @@ export class ChatWidgetComponent implements OnDestroy {
     const sourceQuery = sourceMessage?.orderQuery?.trim();
     const status = this.orderStatusFilter;
     const baseQuery = sourceQuery
-      ? sourceQuery.replace(/\\s+page\\s+\\d+\\s*$/i, '').trim()
+      ? sourceQuery.replace(/\s+page\s+\d+\s*$/i, '').trim()
       : (status ? `Show my ${status} orders` : 'Show my recent orders');
     this.sendMessage(`${baseQuery} page ${page}`, `Orders · Page ${page}`);
   }
