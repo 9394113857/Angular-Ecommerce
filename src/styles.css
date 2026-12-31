@@ -265,3 +265,24 @@ router-outlet + * {
 .chat-discount-tools{flex:0 0 auto;padding:9px 15px 0;background:#fff}
 .chat-utility-button{width:100%;padding:8px;color:var(--assistant-accent);border:1px solid var(--assistant-line);border-radius:10px;background:#f7f6ff;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .chat-utility-button:focus-visible{outline:2px solid #6254e7;outline-offset:2px}
+
+
+/* Shopping assistant order-centre toolbar */
+.chat-window .chat-order-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow:visible;padding:14px 16px;border-bottom:1px solid #e8edf4;background:#fbfcff}
+.chat-window .order-tools-heading{display:grid;gap:3px}
+.chat-window .order-tools-heading strong{color:#29334c;font-size:12px;font-weight:800}
+.chat-window .order-tools-heading span{color:#718096;font-size:10px;line-height:1.45}
+.chat-window .chat-order-search{display:grid;gap:6px;min-width:0}
+.chat-window .chat-order-search>label,.chat-window .order-filter-label>span{color:#46506a;font-size:10px;font-weight:800}
+.chat-window .order-search-control{display:flex;gap:8px;min-width:0}
+.chat-window .order-search-control input{flex:1;min-width:0;min-height:42px;padding:9px 12px;color:#172033;border:1px solid #cfd6e5;border-radius:10px;background:#fff;font:inherit;font-size:12px}
+.chat-window .order-search-control input:focus,.chat-window .order-filter-label select:focus{outline:2px solid #b9b2ff;outline-offset:1px;border-color:#6254e7}
+.chat-window .order-search-control button,.chat-window .chat-order-apply{min-height:42px;padding:9px 16px;color:#fff;border:0;border-radius:10px;background:linear-gradient(135deg,#7164eb,#5749d3);font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.chat-window .order-search-control button:disabled{opacity:.45;cursor:not-allowed}
+.chat-window .order-filter-row{display:flex;align-items:flex-end;flex-wrap:wrap;gap:9px}
+.chat-window .order-filter-label{display:grid;flex:1 1 180px;gap:6px;min-width:0}
+.chat-window .order-filter-label select{width:100%;min-height:42px;padding:8px 32px 8px 11px;color:#29334c;border:1px solid #cfd6e5;border-radius:10px;background:#fff;font:inherit;font-size:12px}
+.chat-window .chat-order-apply{min-height:42px}
+.chat-window .order-assistant-shortcuts{display:flex;flex-wrap:wrap;gap:7px}
+.chat-window .chat-order-utility{min-height:34px;padding:7px 11px;color:#5143c9;border:1px solid #dcd8ff;border-radius:9px;background:#f5f3ff;font:inherit;font-size:10px;font-weight:750;cursor:pointer}
+@media(max-width:520px){.chat-window .chat-order-tools{gap:10px;padding:12px}.chat-window .order-search-control{flex-wrap:wrap}.chat-window .order-search-control input{flex-basis:100%}.chat-window .order-search-control button{width:100%}.chat-window .order-filter-row{align-items:stretch}.chat-window .order-filter-label{flex-basis:100%}.chat-window .chat-order-apply{width:100%}}
