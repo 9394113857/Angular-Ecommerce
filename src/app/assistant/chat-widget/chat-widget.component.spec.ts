@@ -1006,6 +1006,7 @@ describe('ChatWidgetComponent', () => {
     expect(assistantMessage?.text).toBe('Here are the matching products.');
   });
   it('supports natural order filters and five-record pagination prompts', () => {
+    assistantService.sendMessage.and.returnValue(of({ response: 'Your placed orders:' }));
     component.showOrders('placed');
     expect(assistantService.sendMessage).toHaveBeenCalledWith('Show my placed orders', jasmine.any(String));
     component.showOrderPage(2);
@@ -1024,6 +1025,7 @@ describe('ChatWidgetComponent', () => {
   });
 
   it('collects multiple cancellation selections and asks for review before confirmation', () => {
+    assistantService.sendMessage.and.returnValue(of({ response: 'Review these orders before cancelling.' }));
     const message: any = { role: 'assistant', text: 'Choose placed orders' };
     component.toggleCancellationOrder(message, 2037, true);
     component.toggleCancellationOrder(message, 2038, true);
