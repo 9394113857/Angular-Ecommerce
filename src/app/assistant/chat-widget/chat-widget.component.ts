@@ -24,6 +24,7 @@ interface QuickAction {
 interface CancellationOrder {
   orderId: number;
   total: string;
+  date?: string;
   items?: string;
 }
 
@@ -1348,11 +1349,12 @@ export class ChatWidgetComponent implements OnDestroy {
     const relatedResponse = sections[1] || '';
     const optionsMatch = mainResponse.match(/\[CANCEL_ORDER_OPTIONS\]([\s\S]*?)\[\/CANCEL_ORDER_OPTIONS\]/);
     const cancellationOrders: CancellationOrder[] = optionsMatch
-      ? Array.from(optionsMatch[1].matchAll(/Order #([0-9]+) \| Total: ₹([0-9,.]+)(?: \| Items: (.*))?/g))
+      ? Array.from(optionsMatch[1].matchAll(/Order #([0-9]+) \| Total: ₹([0-9,.]+)(?: \| Date: (.*?))?(?: \| Items: (.*))?/g))
           .map((match) => ({
             orderId: Number(match[1]),
             total: match[2],
-            items: match[3]?.trim()
+            date: match[3]?.trim(),
+            items: match[4]?.trim()
           }))
       : [];
     const confirmationMatch = mainResponse.match(/\[CANCEL_ORDER_CONFIRM:([0-9,]+)\]/);
