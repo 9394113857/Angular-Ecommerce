@@ -1047,4 +1047,34 @@ describe('ChatWidgetComponent', () => {
     expect(fixture.nativeElement.querySelector('.chat-clock small')).toBeTruthy();
   });
 
+
+  it('toggles chat login password visibility without changing the password value', () => {
+    component.loginPassword = 'test-password';
+    component.isOpen = true;
+    component.openLoginForm();
+    fixture.detectChanges();
+
+    let passwordInput = fixture.nativeElement.querySelector('#chat-login-password') as HTMLInputElement;
+    expect(passwordInput.type).toBe('password');
+    const toggle = fixture.nativeElement.querySelector('.password-visibility-button') as HTMLButtonElement;
+    toggle.click();
+    fixture.detectChanges();
+
+    passwordInput = fixture.nativeElement.querySelector('#chat-login-password') as HTMLInputElement;
+    expect(passwordInput.type).toBe('text');
+    expect(passwordInput.value).toBe('test-password');
+    expect(toggle.textContent).toContain('Hide');
+  });
+
+  it('shows forgot password as unavailable without starting a recovery flow', () => {
+    component.isOpen = true;
+    component.openLoginForm();
+    fixture.detectChanges();
+
+    const forgotButton = fixture.nativeElement.querySelector('.forgot-password-button') as HTMLButtonElement;
+    expect(forgotButton).toBeTruthy();
+    expect(forgotButton.disabled).toBeTrue();
+    expect(forgotButton.textContent).toContain('Coming soon');
+  });
+
 });
