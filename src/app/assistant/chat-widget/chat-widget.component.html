@@ -331,7 +331,7 @@
             <div class="product-actions">
               <button type="button" class="confirm-cart-button"
                 (click)="confirmCancellation(msg.cancellationOrderIds!)">
-                Confirm Cancellation{{ msg.cancellationOrderIds.length > 1 ? 's' : '' }}
+                Confirm Cancellation{{ msg.cancellationOrderIds!.length > 1 ? 's' : '' }}
               </button>
               <button type="button" class="product-action-button"
                 (click)="keepOrder(msg.cancellationOrderIds![0])">
