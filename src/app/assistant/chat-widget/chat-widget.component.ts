@@ -96,7 +96,7 @@ export class ChatWidgetComponent implements OnDestroy {
   loading = false;
   welcomeLoading = false;
   isAuthenticated = false;
-  welcomeMessage = 'Hello! 👋 Welcome to our store. I can help you discover products, explore categories, and find options that fit your budget.';
+  welcomeMessage = 'Hello! 👋 Welcome to our store. I can help you discover products, explore categories, and find options that fit your budget. Choose anything below whenever you’re ready.';
   welcomeGroups: WelcomeGroup[] = this.guestWelcomeGroups();
   copiedMessageIndex: number | null = null;
   highlightedOrderId: number | null = null;
@@ -104,6 +104,7 @@ export class ChatWidgetComponent implements OnDestroy {
   showLoginForm = false;
   loginEmail = '';
   loginPassword = '';
+  showLoginPassword = false;
   loginError = '';
   loginLoading = false;
   chatDiscountType: 'percentage' | 'fixed' = 'percentage';
@@ -418,7 +419,8 @@ export class ChatWidgetComponent implements OnDestroy {
         { label: 'Browse all products', message: 'Show me all products' },
         { label: 'Explore categories', message: 'Show me product categories' },
         { label: 'Explore laptops', message: 'Show me laptops' },
-        { label: 'Find affordable products', message: 'Find affordable products' }
+        { label: 'Find affordable products', message: 'Find affordable products' },
+        { label: 'Get recommendations', message: 'Recommend products for me' }
       ]
     }];
   }
@@ -483,7 +485,12 @@ export class ChatWidgetComponent implements OnDestroy {
   closeLoginForm(): void {
     this.showLoginForm = false;
     this.loginPassword = '';
+    this.showLoginPassword = false;
     this.loginError = '';
+  }
+
+  toggleLoginPasswordVisibility(): void {
+    this.showLoginPassword = !this.showLoginPassword;
   }
 
   loginFromChat(): void {
