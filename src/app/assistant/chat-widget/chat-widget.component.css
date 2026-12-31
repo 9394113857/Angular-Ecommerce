@@ -14,3 +14,6 @@
 .order-pagination span{color:#68728a;font-size:10px;font-weight:650}
 .order-pagination button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:520px){.chat-clock{padding:3px 4px}.chat-clock strong{font-size:11px}.chat-clock small{font-size:8px}.chat-order-toolbar{padding:7px 9px}}
+
+.order-cancel-choice{display:flex;align-items:center;gap:8px;margin-top:9px;padding:8px 9px;color:#46506a;border:1px solid #e5e7ef;border-radius:8px;background:#fff;font-size:10px;font-weight:650;cursor:pointer}
+.order-cancel-choice input{width:15px;height:15px;accent-color:#5143c9}
