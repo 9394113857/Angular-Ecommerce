@@ -27,6 +27,10 @@
         <h2>Shopping Assistant</h2>
         <p><span class="online-indicator"></span> Online · Ready to help</p>
       </div>
+      <div class="chat-clock" aria-live="off">
+        <strong>{{ currentChatTime | date:'HH:mm:ss' }}</strong>
+        <small *ngIf="isAuthenticated">{{ currentChatTime | date:'EEE, dd MMM yyyy' }}</small>
+      </div>
       <button
         class="copy-chat-button"
         type="button"
@@ -106,6 +110,17 @@
     </section>
   </section>
 
+
+  <nav class="chat-order-toolbar" *ngIf="isAuthenticated" aria-label="Order filters">
+    <button type="button" (click)="showOrders()">All Orders</button>
+    <button type="button" (click)="showOrders('placed')">Placed</button>
+    <button type="button" (click)="showOrders('cancelled')">Cancelled</button>
+    <button type="button" (click)="showOrders('processing')">Processing</button>
+    <button type="button" (click)="showOrders('shipped')">Shipped</button>
+    <button type="button" (click)="showOrders('delivered')">Delivered</button>
+    <button type="button" (click)="showLatestOrder()">Latest Order</button>
+    <button type="button" class="orders-page-link" (click)="openMyOrders()">Recent Orders Page ↗</button>
+  </nav>
 
   <div class="chat-body">
     <section class="conversation-history-panel" *ngIf="historyOpen" aria-label="Conversation history">
@@ -258,6 +273,7 @@
               </div>
               <span class="product-category">Status: {{ order.status }}</span>
               <small class="product-category" *ngIf="order.date">{{ order.date }}</small>
+              <small class="product-category" *ngIf="order.items">{{ order.items }}</small>
               <div class="product-actions">
                 <button type="button" class="product-action-button" (click)="viewRecentOrderDetails(order.orderId)">View Details</button>
                 <button type="button" class="product-action-button" (click)="trackRecentOrder(order.orderId)">Track</button>
@@ -265,6 +281,13 @@
                 <button type="button" class="product-action-button" *ngIf="order.status === 'placed'" (click)="cancelRecentOrder(order.orderId)">Cancel</button>
               </div>
             </article>
+            <div class="order-pagination" *ngIf="msg.orderPage && msg.orderTotalPages && msg.orderTotalPages > 1">
+              <button type="button" [disabled]="msg.orderPage === 1" (click)="showOrderPage(1)">First</button>
+              <button type="button" [disabled]="msg.orderPage === 1" (click)="showOrderPage(msg.orderPage! - 1)">Previous</button>
+              <span>Page {{ msg.orderPage }} of {{ msg.orderTotalPages }}</span>
+              <button type="button" [disabled]="msg.orderPage === msg.orderTotalPages" (click)="showOrderPage(msg.orderPage! + 1)">Next</button>
+              <button type="button" [disabled]="msg.orderPage === msg.orderTotalPages" (click)="showOrderPage(msg.orderTotalPages!)">Last</button>
+            </div>
           </section>
 
           <section class="product-list" *ngIf="msg.cancellationOrders?.length">
