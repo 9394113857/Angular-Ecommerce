@@ -1,9 +1,9 @@
 name: Prepare Angular dependency audit lockfile
 
 on:
-  push:
+  pull_request:
     branches:
-      - chore/angular-build-and-dependency-health
+      - main
 
 permissions:
   contents: write
