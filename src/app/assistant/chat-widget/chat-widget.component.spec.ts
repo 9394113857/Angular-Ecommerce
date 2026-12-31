@@ -1005,4 +1005,46 @@ describe('ChatWidgetComponent', () => {
     expect(assistantMessage?.products?.[0].name).toBe('Gaming Laptop Pro');
     expect(assistantMessage?.text).toBe('Here are the matching products.');
   });
+  it('supports natural order filters and five-record pagination prompts', () => {
+    assistantService.sendMessage.and.returnValue(of({ response: 'Your placed orders:' }));
+    component.showOrders('placed');
+    expect(assistantService.sendMessage).toHaveBeenCalledWith('Show my placed orders', jasmine.any(String));
+    component.showOrderPage(2);
+    expect(assistantService.sendMessage).toHaveBeenCalledWith('Show my placed orders page 2', jasmine.any(String));
+  });
+
+  it('renders order cards with item summaries and pagination metadata', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Your recent orders:\n[ORDER_CARDS]\nOrder #2037 | Status: placed | Total: ₹21,000.00 | Date: 2026-12-31 10:00 | Items: Item-21 × 2\n[/ORDER_CARDS]\n[ORDER_PAGINATION:2:4]'
+    }));
+    component.sendMessage('Show my recent orders page 2');
+    const assistantMessage = component.messages.find(message => message.role === 'assistant');
+    expect(assistantMessage?.recentOrders?.[0].items).toBe('Item-21 × 2');
+    expect(assistantMessage?.orderPage).toBe(2);
+    expect(assistantMessage?.orderTotalPages).toBe(4);
+  });
+
+  it('collects multiple cancellation selections and asks for review before confirmation', () => {
+    assistantService.sendMessage.and.returnValue(of({ response: 'Review these orders before cancelling.' }));
+    const message: any = { role: 'assistant', text: 'Choose placed orders' };
+    component.toggleCancellationOrder(message, 2037, true);
+    component.toggleCancellationOrder(message, 2038, true);
+    expect(message.selectedCancellationOrderIds).toEqual([2037, 2038]);
+    component.reviewSelectedCancellations(message);
+    expect(assistantService.sendMessage).toHaveBeenCalledWith(
+      'Review cancellation for orders #2037, #2038', jasmine.any(String)
+    );
+  });
+
+  it('shows the date under the clock only for authenticated customers', () => {
+    component.isOpen = true;
+    component.isAuthenticated = false;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.chat-clock strong')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.chat-clock small')).toBeNull();
+    component.isAuthenticated = true;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.chat-clock small')).toBeTruthy();
+  });
+
 });

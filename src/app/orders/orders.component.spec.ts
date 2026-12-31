@@ -53,7 +53,7 @@ describe('OrdersComponent', () => {
   });
 
   it('loads the signed-in customer order list and pagination state', () => {
-    expect(orderService.getMyOrders).toHaveBeenCalledWith(1, 10, '', '');
+    expect(orderService.getMyOrders).toHaveBeenCalledWith(1, 5, '', '');
     expect(component.orders).toEqual([{ ...order }]);
     expect(component.isLoading).toBeFalse();
     expect(component.pageError).toBe('');

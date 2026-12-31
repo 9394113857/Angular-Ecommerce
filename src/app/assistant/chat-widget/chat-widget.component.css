@@ -2,3 +2,6 @@
 
 
 
+
+
+.chat-clock{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;white-space:nowrap}.chat-order-toolbar,.order-pagination{display:flex;gap:6px;overflow-x:auto;align-items:center;padding:6px}.order-pagination{justify-content:center;flex-wrap:wrap}.order-cancel-choice{display:flex;align-items:center;gap:8px}

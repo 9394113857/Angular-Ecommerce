@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { AssistantService, WelcomeGroup, ChatProductCard, ChatProductVariant, ConversationSummary } from '../services/assistant.service';
 import { CartServiceService } from '../../services/cart-service.service';
@@ -24,6 +24,7 @@ interface QuickAction {
 interface CancellationOrder {
   orderId: number;
   total: string;
+  date?: string;
   items?: string;
 }
 
@@ -32,6 +33,7 @@ interface RecentOrder {
   status: string;
   total: string;
   date?: string;
+  items?: string;
 }
 
 interface ChatCartItem {
@@ -55,7 +57,11 @@ interface Message {
   quickActions?: QuickAction[];
   cancellationOrders?: CancellationOrder[];
   cancellationOrderId?: number;
+  cancellationOrderIds?: number[];
+  selectedCancellationOrderIds?: number[];
   recentOrders?: RecentOrder[];
+  orderPage?: number;
+  orderTotalPages?: number;
   showCartControls?: boolean;
   cartItems?: ChatCartItem[];
   cartLoading?: boolean;
@@ -74,7 +80,11 @@ interface Message {
   templateUrl: './chat-widget.component.html',
   styleUrls: ['./chat-widget.component.css']
 })
-export class ChatWidgetComponent {
+export class ChatWidgetComponent implements OnDestroy {
+  currentChatTime = new Date();
+  private readonly clockTimer = window.setInterval(() => { this.currentChatTime = new Date(); }, 1000);
+  orderStatusFilter = '';
+
   private readonly guestConversationStorageKey = 'assistant_guest_conversation_id';
   private readonly authenticatedConversationStoragePrefix = 'assistant_authenticated_conversation_id';
   private conversationId = '';
@@ -161,6 +171,8 @@ export class ChatWidgetComponent {
   formatChatCurrency(value: number): string {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value || 0);
   }
+
+  ngOnDestroy(): void { window.clearInterval(this.clockTimer); }
 
   constructor(
     private assistantService: AssistantService,
@@ -519,6 +531,14 @@ export class ChatWidgetComponent {
     const message = (messageOverride ?? this.inputMessage).trim();
     if (!message || this.loading) {
       return;
+    }
+
+    const orderFilterMatch = message.match(/\b(placed|cancelled|canceled|processing|shipped|delivered|failed)\s+orders?\b/i);
+    if (orderFilterMatch) {
+      this.orderStatusFilter = orderFilterMatch[1].toLowerCase() === 'canceled'
+        ? 'cancelled' : orderFilterMatch[1].toLowerCase();
+    } else if (/\borders?\b/i.test(message) && !/\b(track|tracking|shipping|delivery)\b/i.test(message)) {
+      this.orderStatusFilter = '';
     }
 
     if (!this.conversationId) this.conversationId = this.createConversationId();
@@ -1182,10 +1202,28 @@ export class ChatWidgetComponent {
     this.sendMessage(`Cancel order #${orderId}`, `Selected Order #${orderId}`);
   }
 
-  confirmCancellation(orderId: number): void {
+  toggleCancellationOrder(message: Message, orderId: number, checked: boolean): void {
+    const selected = new Set(message.selectedCancellationOrderIds || []);
+    if (checked) selected.add(orderId); else selected.delete(orderId);
+    message.selectedCancellationOrderIds = Array.from(selected);
+  }
+
+  reviewSelectedCancellations(message: Message): void {
+    const ids = message.selectedCancellationOrderIds || [];
+    if (!ids.length || this.loading) return;
     this.sendMessage(
-      `CONFIRM CANCEL ORDER #${orderId}`,
-      `Confirm cancellation for Order #${orderId}`
+      `Review cancellation for orders ${ids.map(id => `#${id}`).join(', ')}`,
+      `Review ${ids.length} selected cancellation(s)`
+    );
+  }
+
+  confirmCancellation(orderIds: number | number[]): void {
+    const ids = (Array.isArray(orderIds) ? orderIds : [orderIds]).filter(id => Number.isInteger(id) && id > 0);
+    if (!ids.length) return;
+    const plural = ids.length > 1;
+    this.sendMessage(
+      plural ? `CONFIRM CANCEL ORDERS ${ids.map(id => `#${id}`).join(',')}` : `CONFIRM CANCEL ORDER #${ids[0]}`,
+      plural ? `Confirm cancellation of ${ids.length} orders` : `Confirm cancellation for Order #${ids[0]}`
     );
   }
 
@@ -1209,6 +1247,30 @@ export class ChatWidgetComponent {
 
   openMyOrders(): void {
     this.router.navigate(['/orders']);
+  }
+
+  showOrders(status = ''): void {
+    this.orderStatusFilter = status;
+    const phrase = status ? `Show my ${status} orders` : 'Show my recent orders';
+    this.sendMessage(phrase, status ? `${status[0].toUpperCase()}${status.slice(1)} Orders` : 'Recent Orders');
+  }
+
+  showLatestOrder(): void {
+    this.sendMessage('Show my latest order details', 'Latest Order');
+  }
+
+  showOrderPage(page: number): void {
+    if (!Number.isInteger(page) || page < 1) return;
+    const status = this.orderStatusFilter;
+    this.sendMessage(
+      status ? `Show my ${status} orders page ${page}` : `Show my recent orders page ${page}`,
+      `Orders · Page ${page}`
+    );
+  }
+
+  showCancellationPage(page: number): void {
+    if (!Number.isInteger(page) || page < 1) return;
+    this.sendMessage(`Cancel my order page ${page}`, `Placed Orders · Page ${page}`);
   }
 
   viewProductDetails(product: ProductCard): void {
@@ -1287,34 +1349,42 @@ export class ChatWidgetComponent {
     const relatedResponse = sections[1] || '';
     const optionsMatch = mainResponse.match(/\[CANCEL_ORDER_OPTIONS\]([\s\S]*?)\[\/CANCEL_ORDER_OPTIONS\]/);
     const cancellationOrders: CancellationOrder[] = optionsMatch
-      ? Array.from(optionsMatch[1].matchAll(/Order #([0-9]+) \| Total: ₹([0-9,.]+)(?: \| Items: (.*))?/g))
+      ? Array.from(optionsMatch[1].matchAll(/Order #([0-9]+) \| Total: ₹([0-9,.]+)(?: \| Date: (.*?))?(?: \| Items: (.*))?/g))
           .map((match) => ({
             orderId: Number(match[1]),
             total: match[2],
-            items: match[3]?.trim()
+            date: match[3]?.trim(),
+            items: match[4]?.trim()
           }))
       : [];
-    const confirmationMatch = mainResponse.match(/\[CANCEL_ORDER_CONFIRM:([0-9]+)\]/);
-    const cancellationOrderId = confirmationMatch ? Number(confirmationMatch[1]) : undefined;
+    const confirmationMatch = mainResponse.match(/\[CANCEL_ORDER_CONFIRM:([0-9,]+)\]/);
+    const cancellationOrderIds = confirmationMatch
+      ? confirmationMatch[1].split(',').map(value => Number(value)).filter(value => Number.isInteger(value) && value > 0)
+      : [];
+    const cancellationOrderId = cancellationOrderIds.length === 1 ? cancellationOrderIds[0] : undefined;
     const orderCardsMatch = mainResponse.match(/\[ORDER_CARDS\]([\s\S]*?)\[\/ORDER_CARDS\]/);
+    const paginationMatch = mainResponse.match(/\[ORDER_PAGINATION:(\d+):(\d+)\]/);
     const recentOrders: RecentOrder[] = orderCardsMatch
       ? orderCardsMatch[1].split(/\r?\n/).map(line => {
           const orderId = line.match(/Order #([0-9]+)/i);
           const status = line.match(/\|\s*Status:\s*([^|]+)/i);
           const total = line.match(/\|\s*Total:\s*₹?\s*([0-9,.]+)/i);
-          const date = line.match(/\|\s*Date:\s*(.*)$/i);
+          const date = line.match(/\|\s*Date:\s*(.*?)(?=\s*\|\s*Items:|$)/i);
+          const items = line.match(/\|\s*Items:\s*(.*)$/i);
           return orderId && status && total ? ({
             orderId: Number(orderId[1]),
             status: status[1].trim().toLowerCase(),
             total: total[1],
-            ...(date?.[1] ? { date: date[1].trim() } : {})
+            ...(date?.[1] ? { date: date[1].trim() } : {}),
+            ...(items?.[1] ? { items: items[1].trim() } : {})
           } as RecentOrder) : null;
         }).filter((order): order is RecentOrder => order !== null)
       : [];
     mainResponse = mainResponse
       .replace(/\[CANCEL_ORDER_OPTIONS\][\s\S]*?\[\/CANCEL_ORDER_OPTIONS\]/, '')
-      .replace(/\[CANCEL_ORDER_CONFIRM:[0-9]+\]/, '')
+      .replace(/\[CANCEL_ORDER_CONFIRM:[0-9,]+\]/, '')
       .replace(/\[ORDER_CARDS\][\s\S]*?\[\/ORDER_CARDS\]/, '')
+      .replace(/\[ORDER_PAGINATION:\d+:\d+\]/, '')
       .trim();
     const products = structuredProducts?.length
       ? structuredProducts as ProductCard[]
@@ -1351,7 +1421,10 @@ export class ChatWidgetComponent {
       showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse),
       cancellationOrders,
       cancellationOrderId,
+      cancellationOrderIds,
       recentOrders,
+      orderPage: paginationMatch ? Number(paginationMatch[1]) : undefined,
+      orderTotalPages: paginationMatch ? Number(paginationMatch[2]) : undefined,
       followUpSuggestions: uniqueFollowUps,
       intentDiagnostics,
       showCartControls: this.authService.authState$.value === 'user' && /\b(cart|checkout)\b/i.test(mainResponse),
