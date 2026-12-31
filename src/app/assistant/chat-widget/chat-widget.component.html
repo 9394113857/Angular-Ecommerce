@@ -297,25 +297,34 @@
                 <span class="product-price">{{ formatPrice(order.total) }}</span>
               </div>
               <span class="product-category" *ngIf="order.items">{{ order.items }}</span>
-              <div class="product-actions">
-                <button type="button" class="product-action-button add-product-button"
-                  (click)="selectCancellationOrder(order.orderId)">
-                  Select this order
-                </button>
-              </div>
+              <label class="order-cancel-choice">
+                <input type="checkbox"
+                  [checked]="(msg.selectedCancellationOrderIds || []).includes(order.orderId)"
+                  (change)="toggleCancellationOrder(msg, order.orderId, $any($event.target).checked)" />
+                Select Order #{{ order.orderId }}
+              </label>
             </article>
           </section>
 
-          <div class="cart-selection" *ngIf="msg.cancellationOrderId">
-            <p class="selection-heading">Final confirmation · Order #{{ msg.cancellationOrderId }}</p>
+          <div class="product-actions" *ngIf="msg.cancellationOrders?.length">
+            <button type="button" class="confirm-cart-button"
+              [disabled]="!(msg.selectedCancellationOrderIds?.length)"
+              (click)="reviewSelectedCancellations(msg)">
+              Review Selected Orders
+            </button>
+          </div>
+
+          <div class="cart-selection" *ngIf="msg.cancellationOrderIds?.length">
+            <p class="selection-heading">Final confirmation · Order{{ msg.cancellationOrderIds.length > 1 ? 's' : '' }} #{{ msg.cancellationOrderIds.join(', #') }}</p>
+            <p>No orders will be cancelled unless you confirm below.</p>
             <div class="product-actions">
               <button type="button" class="confirm-cart-button"
-                (click)="confirmCancellation(msg.cancellationOrderId!)">
-                Confirm Cancellation
+                (click)="confirmCancellation(msg.cancellationOrderIds!)">
+                Confirm Cancellation{{ msg.cancellationOrderIds.length > 1 ? 's' : '' }}
               </button>
               <button type="button" class="product-action-button"
-                (click)="keepOrder(msg.cancellationOrderId!)">
-                Keep Order
+                (click)="keepOrder(msg.cancellationOrderIds[0])">
+                Keep Orders
               </button>
             </div>
           </div>
