@@ -56,6 +56,8 @@ interface Message {
   quickActions?: QuickAction[];
   cancellationOrders?: CancellationOrder[];
   cancellationOrderId?: number;
+  cancellationOrderIds?: number[];
+  selectedCancellationOrderIds?: number[];
   recentOrders?: RecentOrder[];
   orderPage?: number;
   orderTotalPages?: number;
@@ -1191,10 +1193,28 @@ export class ChatWidgetComponent implements OnDestroy {
     this.sendMessage(`Cancel order #${orderId}`, `Selected Order #${orderId}`);
   }
 
-  confirmCancellation(orderId: number): void {
+  toggleCancellationOrder(message: Message, orderId: number, checked: boolean): void {
+    const selected = new Set(message.selectedCancellationOrderIds || []);
+    if (checked) selected.add(orderId); else selected.delete(orderId);
+    message.selectedCancellationOrderIds = Array.from(selected);
+  }
+
+  reviewSelectedCancellations(message: Message): void {
+    const ids = message.selectedCancellationOrderIds || [];
+    if (!ids.length || this.loading) return;
     this.sendMessage(
-      `CONFIRM CANCEL ORDER #${orderId}`,
-      `Confirm cancellation for Order #${orderId}`
+      `Review cancellation for orders ${ids.map(id => `#${id}`).join(', ')}`,
+      `Review ${ids.length} selected cancellation(s)`
+    );
+  }
+
+  confirmCancellation(orderIds: number | number[]): void {
+    const ids = (Array.isArray(orderIds) ? orderIds : [orderIds]).filter(id => Number.isInteger(id) && id > 0);
+    if (!ids.length) return;
+    const plural = ids.length > 1;
+    this.sendMessage(
+      plural ? `CONFIRM CANCEL ORDERS ${ids.map(id => `#${id}`).join(',')}` : `CONFIRM CANCEL ORDER #${ids[0]}`,
+      plural ? `Confirm cancellation of ${ids.length} orders` : `Confirm cancellation for Order #${ids[0]}`
     );
   }
 
@@ -1322,8 +1342,11 @@ export class ChatWidgetComponent implements OnDestroy {
             items: match[3]?.trim()
           }))
       : [];
-    const confirmationMatch = mainResponse.match(/\[CANCEL_ORDER_CONFIRM:([0-9]+)\]/);
-    const cancellationOrderId = confirmationMatch ? Number(confirmationMatch[1]) : undefined;
+    const confirmationMatch = mainResponse.match(/\[CANCEL_ORDER_CONFIRM:([0-9,]+)\]/);
+    const cancellationOrderIds = confirmationMatch
+      ? confirmationMatch[1].split(',').map(value => Number(value)).filter(value => Number.isInteger(value) && value > 0)
+      : [];
+    const cancellationOrderId = cancellationOrderIds.length === 1 ? cancellationOrderIds[0] : undefined;
     const orderCardsMatch = mainResponse.match(/\[ORDER_CARDS\]([\s\S]*?)\[\/ORDER_CARDS\]/);
     const paginationMatch = mainResponse.match(/\[ORDER_PAGINATION:(\d+):(\d+)\]/);
     const recentOrders: RecentOrder[] = orderCardsMatch
@@ -1344,7 +1367,7 @@ export class ChatWidgetComponent implements OnDestroy {
       : [];
     mainResponse = mainResponse
       .replace(/\[CANCEL_ORDER_OPTIONS\][\s\S]*?\[\/CANCEL_ORDER_OPTIONS\]/, '')
-      .replace(/\[CANCEL_ORDER_CONFIRM:[0-9]+\]/, '')
+      .replace(/\[CANCEL_ORDER_CONFIRM:[0-9,]+\]/, '')
       .replace(/\[ORDER_CARDS\][\s\S]*?\[\/ORDER_CARDS\]/, '')
       .replace(/\[ORDER_PAGINATION:\d+:\d+\]/, '')
       .trim();
@@ -1383,6 +1406,7 @@ export class ChatWidgetComponent implements OnDestroy {
       showLoginButton: /please log in|please login|log in again|login again/i.test(mainResponse),
       cancellationOrders,
       cancellationOrderId,
+      cancellationOrderIds,
       recentOrders,
       orderPage: paginationMatch ? Number(paginationMatch[1]) : undefined,
       orderTotalPages: paginationMatch ? Number(paginationMatch[2]) : undefined,
