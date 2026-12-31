@@ -43,7 +43,7 @@ export class OrdersComponent implements OnInit {
   loadOrders(): void {
     this.isLoading = true;
     this.pageError = '';
-    this.orderService.getMyOrders(this.currentPage, 10, this.selectedStatus, this.searchOrderId).subscribe({
+    this.orderService.getMyOrders(this.currentPage, 5, this.selectedStatus, this.searchOrderId).subscribe({
       next: response => {
         this.orders = response.orders || [];
         this.currentPage = response.pagination?.page || 1;
