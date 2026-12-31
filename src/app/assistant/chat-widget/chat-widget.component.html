@@ -309,11 +309,11 @@
           </section>
 
           <div class="order-pagination" *ngIf="msg.cancellationOrders?.length && msg.orderPage && msg.orderTotalPages && msg.orderTotalPages > 1">
-            <button type="button" [disabled]="msg.orderPage === 1" (click)="showOrderPage(1)">First</button>
-            <button type="button" [disabled]="msg.orderPage === 1" (click)="showOrderPage(msg.orderPage! - 1)">Previous</button>
+            <button type="button" [disabled]="msg.orderPage === 1" (click)="showCancellationPage(1)">First</button>
+            <button type="button" [disabled]="msg.orderPage === 1" (click)="showCancellationPage(msg.orderPage! - 1)">Previous</button>
             <span>Page {{ msg.orderPage }} of {{ msg.orderTotalPages }}</span>
-            <button type="button" [disabled]="msg.orderPage === msg.orderTotalPages" (click)="showOrderPage(msg.orderPage! + 1)">Next</button>
-            <button type="button" [disabled]="msg.orderPage === msg.orderTotalPages" (click)="showOrderPage(msg.orderTotalPages!)">Last</button>
+            <button type="button" [disabled]="msg.orderPage === msg.orderTotalPages" (click)="showCancellationPage(msg.orderPage! + 1)">Next</button>
+            <button type="button" [disabled]="msg.orderPage === msg.orderTotalPages" (click)="showCancellationPage(msg.orderTotalPages!)">Last</button>
           </div>
 
           <div class="product-actions" *ngIf="msg.cancellationOrders?.length">
