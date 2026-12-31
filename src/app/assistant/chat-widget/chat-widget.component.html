@@ -298,6 +298,7 @@
                 <h4>Order #{{ order.orderId }}</h4>
                 <span class="product-price">{{ formatPrice(order.total) }}</span>
               </div>
+              <small class="product-category" *ngIf="order.date">{{ order.date }}</small>
               <span class="product-category" *ngIf="order.items">{{ order.items }}</span>
               <label class="order-cancel-choice">
                 <input type="checkbox"
