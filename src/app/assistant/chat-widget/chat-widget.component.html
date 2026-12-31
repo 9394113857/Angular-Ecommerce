@@ -111,18 +111,38 @@
   </section>
 
 
-  <nav class="chat-order-toolbar" *ngIf="isAuthenticated" aria-label="Order filters">
-    <button type="button" (click)="showOrders()">All Orders</button>
-    <button type="button" (click)="showOrders('placed')">Placed</button>
-    <button type="button" (click)="showOrders('cancelled')">Cancelled</button>
-    <button type="button" (click)="showOrders('processing')">Processing</button>
-    <button type="button" (click)="showOrders('shipped')">Shipped</button>
-    <button type="button" (click)="showOrders('delivered')">Delivered</button>
-    <button type="button" (click)="showOrders('failed')">Failed</button>
-    <button type="button" (click)="sendSuggestion('Track my latest order')">Track Shipping</button>
-    <button type="button" (click)="showLatestOrder()">Latest Order</button>
-    <button type="button" class="orders-page-link" (click)="openMyOrders()">Recent Orders Page ↗</button>
+  <nav class="chat-order-toolbar chat-primary-nav" aria-label="Store navigation">
+    <button type="button" (click)="navigateChat('/')">Home</button>
+    <button type="button" (click)="navigateChat('/search')">Products</button>
+    <ng-container *ngIf="isCustomerAccount">
+      <button type="button" (click)="navigateChat('/cart')">Cart</button>
+      <button type="button" (click)="navigateChat('/checkout')">Checkout</button>
+      <button type="button" (click)="navigateChat('/orders')">Orders</button>
+    </ng-container>
   </nav>
+
+  <section class="chat-order-toolbar chat-order-tools" *ngIf="isCustomerAccount" aria-label="Order search and filters">
+    <form class="chat-order-search" (ngSubmit)="searchOrders()">
+      <input type="search" name="orderSearch" [(ngModel)]="orderSearchTerm"
+        placeholder="Search order number, product or colour" aria-label="Search your orders" />
+      <button type="submit" [disabled]="!orderSearchTerm.trim()">Search</button>
+    </form>
+    <label class="order-filter-label">
+      <span>Filter</span>
+      <select name="orderStatus" [ngModel]="orderStatusFilter" (ngModelChange)="onOrderStatusChange($event)">
+        <option value="">All / Recent orders</option>
+        <option value="placed">Placed</option>
+        <option value="processing">Processing</option>
+        <option value="shipped">Shipped</option>
+        <option value="delivered">Delivered</option>
+        <option value="cancelled">Cancelled</option>
+        <option value="failed">Failed</option>
+      </select>
+    </label>
+    <button type="button" class="chat-order-utility" (click)="clearOrderFilters()">Clear</button>
+    <button type="button" class="chat-order-utility" (click)="sendSuggestion('Track my latest order')">Track</button>
+    <button type="button" class="chat-order-utility" (click)="showLatestOrder()">Latest</button>
+  </section>
 
   <div class="chat-body">
     <section class="conversation-history-panel" *ngIf="historyOpen" aria-label="Conversation history">
@@ -284,11 +304,11 @@
               </div>
             </article>
             <div class="order-pagination" *ngIf="msg.orderPage && msg.orderTotalPages && msg.orderTotalPages > 1">
-              <button type="button" [disabled]="msg.orderPage === 1" (click)="showOrderPage(1)">First</button>
-              <button type="button" [disabled]="msg.orderPage === 1" (click)="showOrderPage(msg.orderPage! - 1)">Previous</button>
+              <button type="button" [disabled]="msg.orderPage === 1" (click)="showOrderPage(1, msg)">First</button>
+              <button type="button" [disabled]="msg.orderPage === 1" (click)="showOrderPage(msg.orderPage! - 1, msg)">Previous</button>
               <span>Page {{ msg.orderPage }} of {{ msg.orderTotalPages }}</span>
-              <button type="button" [disabled]="msg.orderPage === msg.orderTotalPages" (click)="showOrderPage(msg.orderPage! + 1)">Next</button>
-              <button type="button" [disabled]="msg.orderPage === msg.orderTotalPages" (click)="showOrderPage(msg.orderTotalPages!)">Last</button>
+              <button type="button" [disabled]="msg.orderPage === msg.orderTotalPages" (click)="showOrderPage(msg.orderPage! + 1, msg)">Next</button>
+              <button type="button" [disabled]="msg.orderPage === msg.orderTotalPages" (click)="showOrderPage(msg.orderTotalPages!, msg)">Last</button>
             </div>
           </section>
 

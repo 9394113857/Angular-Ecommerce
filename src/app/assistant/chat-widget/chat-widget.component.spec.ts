@@ -1047,4 +1047,58 @@ describe('ChatWidgetComponent', () => {
     expect(fixture.nativeElement.querySelector('.chat-clock small')).toBeTruthy();
   });
 
+
+  it('shows order controls only for customer accounts, not seller or admin accounts', () => {
+    component.isOpen = true;
+    authService.authState$.next('seller');
+    fixture.detectChanges();
+    expect(component.isCustomerAccount).toBeFalse();
+    expect(fixture.nativeElement.querySelector('.chat-order-tools')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.chat-primary-nav')).toBeTruthy();
+    authService.authState$.next('admin');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.chat-order-tools')).toBeNull();
+    authService.authState$.next('user');
+    fixture.detectChanges();
+    expect(component.isCustomerAccount).toBeTrue();
+    expect(fixture.nativeElement.querySelector('.chat-order-tools')).toBeTruthy();
+  });
+
+  it('submits order search as a natural-language assistant request', () => {
+    assistantService.sendMessage.and.returnValue(of({ response: 'Matching orders:' }));
+    authService.authState$.next('user');
+    component.orderSearchTerm = 'Gaming Laptop Silver';
+    component.searchOrders();
+    expect(assistantService.sendMessage).toHaveBeenCalledWith(
+      'Search my orders for Gaming Laptop Silver', jasmine.any(String)
+    );
+  });
+
+  it('keeps each order card pagination tied to the query that produced that result', () => {
+    assistantService.sendMessage.and.returnValue(of({
+      response: 'Placed orders:\n[ORDER_CARDS]\nOrder #2037 | Status: placed | Total: ₹21,000\n[/ORDER_CARDS]\n[ORDER_PAGINATION:1:3]'
+    }));
+    authService.authState$.next('user');
+    component.showOrders('placed');
+    const placedResult = component.messages.find(message => message.role === 'assistant')!;
+    expect(placedResult.orderQuery).toBe('Show my placed orders');
+
+    component.showOrders('cancelled');
+    component.showOrderPage(2, placedResult);
+    expect(assistantService.sendMessage.calls.mostRecent().args[0]).toBe('Show my placed orders page 2');
+  });
+
+  it('routes persistent navigation to existing pages and blocks shopper routes for non-customers', () => {
+    const router = TestBed.inject(Router);
+    const navigateSpy = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    component.navigateChat('/search');
+    expect(navigateSpy).toHaveBeenCalledWith(['/search']);
+    navigateSpy.calls.reset();
+    component.navigateChat('/orders');
+    expect(navigateSpy).not.toHaveBeenCalled();
+    authService.authState$.next('user');
+    component.navigateChat('/orders');
+    expect(navigateSpy).toHaveBeenCalledWith(['/orders']);
+  });
+
 });
