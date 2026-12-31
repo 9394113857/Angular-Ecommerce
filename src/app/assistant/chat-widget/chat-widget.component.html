@@ -516,13 +516,23 @@
         autocomplete="username"
         required />
       <label for="chat-login-password">Password</label>
-      <input
-        id="chat-login-password"
-        type="password"
-        name="chatLoginPassword"
-        [(ngModel)]="loginPassword"
-        autocomplete="current-password"
-        required />
+      <div class="chat-password-field">
+        <input
+          id="chat-login-password"
+          [type]="showLoginPassword ? 'text' : 'password'"
+          name="chatLoginPassword"
+          [(ngModel)]="loginPassword"
+          autocomplete="current-password"
+          required />
+        <button class="password-visibility-button" type="button"
+          (click)="toggleLoginPasswordVisibility()"
+          [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'"
+          [attr.aria-pressed]="showLoginPassword">
+          {{ showLoginPassword ? 'Hide' : 'Show' }}
+        </button>
+      </div>
+      <button class="forgot-password-button" type="button" disabled
+        title="Password recovery is coming soon">Forgot password? <span>Coming soon</span></button>
       <p class="cart-error" *ngIf="loginError">{{ loginError }}</p>
       <div class="product-actions">
         <button class="confirm-cart-button" type="submit"
