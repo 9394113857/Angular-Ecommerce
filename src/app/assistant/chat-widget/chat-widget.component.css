@@ -2,3 +2,15 @@
 
 
 
+
+
+.chat-clock{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto;margin-left:auto;padding:4px 8px;color:#fff;text-align:right;white-space:nowrap}
+.chat-clock strong{font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.chat-clock small{font-size:9px;color:rgba(255,255,255,.76)}
+.chat-order-toolbar{display:flex;flex:0 0 auto;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid #edf0f5;background:#fff;scrollbar-width:thin}
+.chat-order-toolbar button,.order-pagination button{flex:0 0 auto;padding:7px 10px;color:#5143c9;border:1px solid #e1defb;border-radius:8px;background:#f7f6ff;font:inherit;font-size:10px;font-weight:650;cursor:pointer;white-space:nowrap}
+.chat-order-toolbar button.orders-page-link{color:#176b4b;border-color:#c8eadb;background:#effaf4}
+.order-pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:9px 0;border-top:1px solid #edf0f6}
+.order-pagination span{color:#68728a;font-size:10px;font-weight:650}
+.order-pagination button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:520px){.chat-clock{padding:3px 4px}.chat-clock strong{font-size:11px}.chat-clock small{font-size:8px}.chat-order-toolbar{padding:7px 9px}}
