@@ -417,6 +417,7 @@ describe('ChatWidgetComponent', () => {
   });
 
   it('toggles the chat login password visibility without changing the password value', () => {
+    component.isOpen = true;
     component.loginPassword = 'example-password';
     component.openLoginForm();
     fixture.detectChanges();
