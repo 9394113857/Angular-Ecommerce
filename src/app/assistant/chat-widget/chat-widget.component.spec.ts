@@ -1035,6 +1035,7 @@ describe('ChatWidgetComponent', () => {
   });
 
   it('shows the date under the clock only for authenticated customers', () => {
+    component.isOpen = true;
     component.isAuthenticated = false;
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.chat-clock strong')).toBeTruthy();
