@@ -1267,6 +1267,11 @@ export class ChatWidgetComponent implements OnDestroy {
     );
   }
 
+  showCancellationPage(page: number): void {
+    if (!Number.isInteger(page) || page < 1) return;
+    this.sendMessage(`Cancel my order page ${page}`, `Placed Orders · Page ${page}`);
+  }
+
   viewProductDetails(product: ProductCard): void {
     const productId = Number(product.product_id);
     if (!Number.isInteger(productId) || productId <= 0) {
