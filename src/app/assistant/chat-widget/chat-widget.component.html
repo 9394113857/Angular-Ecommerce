@@ -111,7 +111,7 @@
   </section>
 
 
-  <nav class="chat-primary-nav" aria-label="Store navigation">
+  <nav class="chat-order-toolbar chat-primary-nav" aria-label="Store navigation">
     <button type="button" (click)="navigateChat('/')">Home</button>
     <button type="button" (click)="navigateChat('/search')">Products</button>
     <ng-container *ngIf="isCustomerAccount">
@@ -121,7 +121,7 @@
     </ng-container>
   </nav>
 
-  <section class="chat-order-tools" *ngIf="isCustomerAccount" aria-label="Order search and filters">
+  <section class="chat-order-toolbar chat-order-tools" *ngIf="isCustomerAccount" aria-label="Order search and filters">
     <form class="chat-order-search" (ngSubmit)="searchOrders()">
       <input type="search" name="orderSearch" [(ngModel)]="orderSearchTerm"
         placeholder="Search order number, product or colour" aria-label="Search your orders" />
