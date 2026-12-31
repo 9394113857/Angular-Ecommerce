@@ -60,6 +60,7 @@ interface Message {
   cancellationOrderIds?: number[];
   selectedCancellationOrderIds?: number[];
   recentOrders?: RecentOrder[];
+  orderQuery?: string;
   orderPage?: number;
   orderTotalPages?: number;
   showCartControls?: boolean;
@@ -84,6 +85,11 @@ export class ChatWidgetComponent implements OnDestroy {
   currentChatTime = new Date();
   private readonly clockTimer = window.setInterval(() => { this.currentChatTime = new Date(); }, 1000);
   orderStatusFilter = '';
+  orderSearchTerm = '';
+
+  get isCustomerAccount(): boolean {
+    return this.authService.authState$.value === 'user';
+  }
 
   private readonly guestConversationStorageKey = 'assistant_guest_conversation_id';
   private readonly authenticatedConversationStoragePrefix = 'assistant_authenticated_conversation_id';
@@ -598,6 +604,7 @@ export class ChatWidgetComponent implements OnDestroy {
             detectionSource: response.detection_source
           }
         );
+        assistantMessage.orderQuery = message;
         this.messages.push(assistantMessage);
         if (assistantMessage.recentOrders?.length) {
           this.highlightRecentOrder(assistantMessage.recentOrders[0].orderId);
@@ -1251,21 +1258,46 @@ export class ChatWidgetComponent implements OnDestroy {
 
   showOrders(status = ''): void {
     this.orderStatusFilter = status;
+    this.orderSearchTerm = '';
     const phrase = status ? `Show my ${status} orders` : 'Show my recent orders';
     this.sendMessage(phrase, status ? `${status[0].toUpperCase()}${status.slice(1)} Orders` : 'Recent Orders');
+  }
+
+  onOrderStatusChange(status: string): void {
+    this.showOrders(status || '');
+  }
+
+  searchOrders(): void {
+    const query = this.orderSearchTerm.trim();
+    if (!query || !this.isCustomerAccount) return;
+    this.orderStatusFilter = '';
+    this.sendMessage(`Search my orders for ${query}`, `Search orders: ${query}`);
+  }
+
+  clearOrderFilters(): void {
+    this.orderSearchTerm = '';
+    this.orderStatusFilter = '';
+    this.showOrders();
+  }
+
+  navigateChat(route: string): void {
+    const customerOnlyRoutes = ['/cart', '/checkout', '/orders'];
+    if (customerOnlyRoutes.includes(route) && !this.isCustomerAccount) return;
+    this.router.navigate([route]);
   }
 
   showLatestOrder(): void {
     this.sendMessage('Show my latest order details', 'Latest Order');
   }
 
-  showOrderPage(page: number): void {
+  showOrderPage(page: number, sourceMessage?: Message): void {
     if (!Number.isInteger(page) || page < 1) return;
+    const sourceQuery = sourceMessage?.orderQuery?.trim();
     const status = this.orderStatusFilter;
-    this.sendMessage(
-      status ? `Show my ${status} orders page ${page}` : `Show my recent orders page ${page}`,
-      `Orders · Page ${page}`
-    );
+    const baseQuery = sourceQuery
+      ? sourceQuery.replace(/\\s+page\\s+\\d+\\s*$/i, '').trim()
+      : (status ? `Show my ${status} orders` : 'Show my recent orders');
+    this.sendMessage(`${baseQuery} page ${page}`, `Orders · Page ${page}`);
   }
 
   showCancellationPage(page: number): void {
