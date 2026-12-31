@@ -532,11 +532,11 @@ export class ChatWidgetComponent implements OnDestroy {
       return;
     }
 
-    const orderFilterMatch = message.match(/\\b(placed|cancelled|canceled|processing|shipped|delivered|failed)\\s+orders?\\b/i);
+    const orderFilterMatch = message.match(/\b(placed|cancelled|canceled|processing|shipped|delivered|failed)\s+orders?\b/i);
     if (orderFilterMatch) {
       this.orderStatusFilter = orderFilterMatch[1].toLowerCase() === 'canceled'
         ? 'cancelled' : orderFilterMatch[1].toLowerCase();
-    } else if (/\\borders?\\b/i.test(message) && !/\\b(track|tracking|shipping|delivery)\\b/i.test(message)) {
+    } else if (/\borders?\b/i.test(message) && !/\b(track|tracking|shipping|delivery)\b/i.test(message)) {
       this.orderStatusFilter = '';
     }
 
