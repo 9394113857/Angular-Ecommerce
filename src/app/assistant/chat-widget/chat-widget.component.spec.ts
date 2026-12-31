@@ -1101,4 +1101,34 @@ describe('ChatWidgetComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/orders']);
   });
 
+
+  it('requires an explicit Apply filter action and keeps search combined with the selected status', () => {
+    assistantService.sendMessage.and.returnValue(of({ response: 'Your cancelled orders:' }));
+    authService.authState$.next('user');
+    component.onOrderStatusChange('cancelled');
+    expect(assistantService.sendMessage).not.toHaveBeenCalled();
+    component.applyOrderFilters();
+    expect(assistantService.sendMessage).toHaveBeenCalledWith(
+      'Show my cancelled orders', jasmine.any(String)
+    );
+
+    assistantService.sendMessage.calls.reset();
+    component.orderStatusFilter = 'cancelled';
+    component.orderSearchTerm = '2038';
+    component.searchOrders();
+    expect(assistantService.sendMessage).toHaveBeenCalledWith(
+      'Search my cancelled orders for 2038', jasmine.any(String)
+    );
+  });
+
+  it('renders a prominent order search field, explicit filter button and legacy shortcuts', () => {
+    authService.authState$.next('user');
+    component.isOpen = true;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#chat-order-search-input')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.chat-order-apply')?.textContent).toContain('Apply filter');
+    expect(fixture.nativeElement.querySelector('.order-assistant-shortcuts')?.textContent).toContain('Track');
+    expect(fixture.nativeElement.querySelector('.order-assistant-shortcuts')?.textContent).toContain('Latest');
+  });
+
 });
