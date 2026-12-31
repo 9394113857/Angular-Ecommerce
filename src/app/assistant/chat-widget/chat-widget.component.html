@@ -326,7 +326,7 @@
           </div>
 
           <div class="cart-selection" *ngIf="msg.cancellationOrderIds?.length">
-            <p class="selection-heading">Final confirmation · Order{{ msg.cancellationOrderIds.length > 1 ? 's' : '' }} #{{ msg.cancellationOrderIds.join(', #') }}</p>
+            <p class="selection-heading">Final confirmation · Order{{ msg.cancellationOrderIds!.length > 1 ? 's' : '' }} #{{ msg.cancellationOrderIds!.join(', #') }}</p>
             <p>No orders will be cancelled unless you confirm below.</p>
             <div class="product-actions">
               <button type="button" class="confirm-cart-button"
@@ -334,7 +334,7 @@
                 Confirm Cancellation{{ msg.cancellationOrderIds.length > 1 ? 's' : '' }}
               </button>
               <button type="button" class="product-action-button"
-                (click)="keepOrder(msg.cancellationOrderIds[0])">
+                (click)="keepOrder(msg.cancellationOrderIds![0])">
                 Keep Orders
               </button>
             </div>
