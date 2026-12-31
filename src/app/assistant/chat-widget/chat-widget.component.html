@@ -274,7 +274,7 @@
                 <span class="product-price">{{ formatPrice(order.total) }}</span>
               </div>
               <span class="product-category">Status: {{ order.status }}</span>
-              <small class="product-category" *ngIf="order.date">{{ order.date }}</small>
+              <small class="product-category" *ngIf="order.date">{{ order.date | date:'medium' }}</small>
               <small class="product-category" *ngIf="order.items">{{ order.items }}</small>
               <div class="product-actions">
                 <button type="button" class="product-action-button" (click)="viewRecentOrderDetails(order.orderId)">View Details</button>
