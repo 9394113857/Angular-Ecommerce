@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { AssistantService, WelcomeGroup, ChatProductCard, ChatProductVariant, ConversationSummary } from '../services/assistant.service';
 import { CartServiceService } from '../../services/cart-service.service';
@@ -32,6 +32,7 @@ interface RecentOrder {
   status: string;
   total: string;
   date?: string;
+  items?: string;
 }
 
 interface ChatCartItem {
@@ -56,6 +57,8 @@ interface Message {
   cancellationOrders?: CancellationOrder[];
   cancellationOrderId?: number;
   recentOrders?: RecentOrder[];
+  orderPage?: number;
+  orderTotalPages?: number;
   showCartControls?: boolean;
   cartItems?: ChatCartItem[];
   cartLoading?: boolean;
@@ -74,7 +77,11 @@ interface Message {
   templateUrl: './chat-widget.component.html',
   styleUrls: ['./chat-widget.component.css']
 })
-export class ChatWidgetComponent {
+export class ChatWidgetComponent implements OnDestroy {
+  currentChatTime = new Date();
+  private readonly clockTimer = window.setInterval(() => { this.currentChatTime = new Date(); }, 1000);
+  orderStatusFilter = '';
+
   private readonly guestConversationStorageKey = 'assistant_guest_conversation_id';
   private readonly authenticatedConversationStoragePrefix = 'assistant_authenticated_conversation_id';
   private conversationId = '';
@@ -161,6 +168,8 @@ export class ChatWidgetComponent {
   formatChatCurrency(value: number): string {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value || 0);
   }
+
+  ngOnDestroy(): void { window.clearInterval(this.clockTimer); }
 
   constructor(
     private assistantService: AssistantService,
@@ -1211,6 +1220,25 @@ export class ChatWidgetComponent {
     this.router.navigate(['/orders']);
   }
 
+  showOrders(status = ''): void {
+    this.orderStatusFilter = status;
+    const phrase = status ? `Show my ${status} orders` : 'Show my recent orders';
+    this.sendMessage(phrase, status ? `${status[0].toUpperCase()}${status.slice(1)} Orders` : 'Recent Orders');
+  }
+
+  showLatestOrder(): void {
+    this.sendMessage('Show my latest order details', 'Latest Order');
+  }
+
+  showOrderPage(page: number): void {
+    if (!Number.isInteger(page) || page < 1) return;
+    const status = this.orderStatusFilter;
+    this.sendMessage(
+      status ? `Show my ${status} orders page ${page}` : `Show my recent orders page ${page}`,
+      `Orders · Page ${page}`
+    );
+  }
+
   viewProductDetails(product: ProductCard): void {
     const productId = Number(product.product_id);
     if (!Number.isInteger(productId) || productId <= 0) {
@@ -1297,17 +1325,20 @@ export class ChatWidgetComponent {
     const confirmationMatch = mainResponse.match(/\[CANCEL_ORDER_CONFIRM:([0-9]+)\]/);
     const cancellationOrderId = confirmationMatch ? Number(confirmationMatch[1]) : undefined;
     const orderCardsMatch = mainResponse.match(/\[ORDER_CARDS\]([\s\S]*?)\[\/ORDER_CARDS\]/);
+    const paginationMatch = mainResponse.match(/\[ORDER_PAGINATION:(\d+):(\d+)\]/);
     const recentOrders: RecentOrder[] = orderCardsMatch
       ? orderCardsMatch[1].split(/\r?\n/).map(line => {
           const orderId = line.match(/Order #([0-9]+)/i);
           const status = line.match(/\|\s*Status:\s*([^|]+)/i);
           const total = line.match(/\|\s*Total:\s*₹?\s*([0-9,.]+)/i);
-          const date = line.match(/\|\s*Date:\s*(.*)$/i);
+          const date = line.match(/\|\s*Date:\s*(.*?)(?=\s*\|\s*Items:|$)/i);
+          const items = line.match(/\|\s*Items:\s*(.*)$/i);
           return orderId && status && total ? ({
             orderId: Number(orderId[1]),
             status: status[1].trim().toLowerCase(),
             total: total[1],
-            ...(date?.[1] ? { date: date[1].trim() } : {})
+            ...(date?.[1] ? { date: date[1].trim() } : {}),
+            ...(items?.[1] ? { items: items[1].trim() } : {})
           } as RecentOrder) : null;
         }).filter((order): order is RecentOrder => order !== null)
       : [];
@@ -1315,6 +1346,7 @@ export class ChatWidgetComponent {
       .replace(/\[CANCEL_ORDER_OPTIONS\][\s\S]*?\[\/CANCEL_ORDER_OPTIONS\]/, '')
       .replace(/\[CANCEL_ORDER_CONFIRM:[0-9]+\]/, '')
       .replace(/\[ORDER_CARDS\][\s\S]*?\[\/ORDER_CARDS\]/, '')
+      .replace(/\[ORDER_PAGINATION:\d+:\d+\]/, '')
       .trim();
     const products = structuredProducts?.length
       ? structuredProducts as ProductCard[]
@@ -1352,6 +1384,8 @@ export class ChatWidgetComponent {
       cancellationOrders,
       cancellationOrderId,
       recentOrders,
+      orderPage: paginationMatch ? Number(paginationMatch[1]) : undefined,
+      orderTotalPages: paginationMatch ? Number(paginationMatch[2]) : undefined,
       followUpSuggestions: uniqueFollowUps,
       intentDiagnostics,
       showCartControls: this.authService.authState$.value === 'user' && /\b(cart|checkout)\b/i.test(mainResponse),
