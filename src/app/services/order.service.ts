@@ -41,7 +41,7 @@ export class OrderService {
   // ==========================
   getMyOrders(
     page: number = 1,
-    size: number = 10,
+    size: number = 5,
     status: string = '',
     orderId: string = ''
   ): Observable<any> {
