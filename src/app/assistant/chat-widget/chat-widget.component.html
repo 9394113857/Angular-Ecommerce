@@ -122,26 +122,40 @@
   </nav>
 
   <section class="chat-order-toolbar chat-order-tools" *ngIf="isCustomerAccount" aria-label="Order search and filters">
+    <div class="order-tools-heading">
+      <strong>Find and manage your orders</strong>
+      <span>Search by order number, product name or colour; filter by order status.</span>
+    </div>
     <form class="chat-order-search" (ngSubmit)="searchOrders()">
-      <input type="search" name="orderSearch" [(ngModel)]="orderSearchTerm"
-        placeholder="Search order number, product or colour" aria-label="Search your orders" />
-      <button type="submit" [disabled]="!orderSearchTerm.trim()">Search</button>
+      <label for="chat-order-search-input">Search orders</label>
+      <div class="order-search-control">
+        <input id="chat-order-search-input" type="search" name="orderSearch" [(ngModel)]="orderSearchTerm"
+          placeholder="e.g. 2038, Gaming Laptop Pro, Silver" aria-label="Search your orders" />
+        <button type="submit" [disabled]="!orderSearchTerm.trim()">Search</button>
+      </div>
     </form>
-    <label class="order-filter-label">
-      <span>Filter</span>
-      <select name="orderStatus" [ngModel]="orderStatusFilter" (ngModelChange)="onOrderStatusChange($event)">
-        <option value="">All / Recent orders</option>
-        <option value="placed">Placed</option>
-        <option value="processing">Processing</option>
-        <option value="shipped">Shipped</option>
-        <option value="delivered">Delivered</option>
-        <option value="cancelled">Cancelled</option>
-        <option value="failed">Failed</option>
-      </select>
-    </label>
-    <button type="button" class="chat-order-utility" (click)="clearOrderFilters()">Clear</button>
-    <button type="button" class="chat-order-utility" (click)="sendSuggestion('Track my latest order')">Track</button>
-    <button type="button" class="chat-order-utility" (click)="showLatestOrder()">Latest</button>
+    <div class="order-filter-row">
+      <label class="order-filter-label">
+        <span>Order status</span>
+        <select name="orderStatus" [ngModel]="orderStatusFilter" (ngModelChange)="onOrderStatusChange($event)">
+          <option value="">All orders</option>
+          <option value="placed">Placed</option>
+          <option value="processing">Processing</option>
+          <option value="shipped">Shipped</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="failed">Failed</option>
+        </select>
+      </label>
+      <button type="button" class="chat-order-apply" (click)="applyOrderFilters()">Apply filter</button>
+      <button type="button" class="chat-order-utility" (click)="clearOrderFilters()">Clear</button>
+    </div>
+    <div class="order-assistant-shortcuts" aria-label="Assistant order shortcuts">
+      <button type="button" class="chat-order-utility" (click)="showOrders()">Recent</button>
+      <button type="button" class="chat-order-utility" (click)="sendSuggestion('Show all my orders')">All orders</button>
+      <button type="button" class="chat-order-utility" (click)="sendSuggestion('Track my latest order')">Track</button>
+      <button type="button" class="chat-order-utility" (click)="showLatestOrder()">Latest</button>
+    </div>
   </section>
 
   <div class="chat-body">
