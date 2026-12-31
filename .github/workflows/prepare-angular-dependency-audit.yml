@@ -22,6 +22,7 @@ jobs:
           cache: npm
       - name: Refresh lockfile with non-breaking npm audit fixes
         run: |
+          rm -f package-lock.json
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm audit fix --package-lock-only --ignore-scripts --no-fund || true
       - name: Report remaining npm vulnerabilities
