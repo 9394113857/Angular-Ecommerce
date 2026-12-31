@@ -1014,7 +1014,7 @@ describe('ChatWidgetComponent', () => {
 
   it('renders order cards with item summaries and pagination metadata', () => {
     assistantService.sendMessage.and.returnValue(of({
-      response: 'Your recent orders:\\n[ORDER_CARDS]\\nOrder #2037 | Status: placed | Total: ₹21,000.00 | Date: 2026-12-31 10:00 | Items: Item-21 × 2\\n[/ORDER_CARDS]\\n[ORDER_PAGINATION:2:4]'
+      response: 'Your recent orders:\n[ORDER_CARDS]\nOrder #2037 | Status: placed | Total: ₹21,000.00 | Date: 2026-12-31 10:00 | Items: Item-21 × 2\n[/ORDER_CARDS]\n[ORDER_PAGINATION:2:4]'
     }));
     component.sendMessage('Show my recent orders page 2');
     const assistantMessage = component.messages.find(message => message.role === 'assistant');
