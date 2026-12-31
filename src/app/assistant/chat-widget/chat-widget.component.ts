@@ -108,6 +108,7 @@ export class ChatWidgetComponent implements OnDestroy {
   highlightedOrderId: number | null = null;
   chatCopied = false;
   showLoginForm = false;
+  showLoginPassword = false;
   loginEmail = '';
   loginPassword = '';
   loginError = '';
@@ -235,6 +236,7 @@ export class ChatWidgetComponent implements OnDestroy {
       }
       this.loading = false;
       this.showLoginForm = false;
+      this.showLoginPassword = false;
       this.loginPassword = '';
       this.loginError = '';
 
@@ -483,11 +485,17 @@ export class ChatWidgetComponent implements OnDestroy {
 
   openLoginForm(): void {
     this.showLoginForm = true;
+    this.showLoginPassword = false;
     this.loginError = '';
+  }
+
+  toggleLoginPassword(): void {
+    this.showLoginPassword = !this.showLoginPassword;
   }
 
   closeLoginForm(): void {
     this.showLoginForm = false;
+    this.showLoginPassword = false;
     this.loginPassword = '';
     this.loginError = '';
   }
@@ -513,6 +521,7 @@ export class ChatWidgetComponent implements OnDestroy {
         this.loginEmail = '';
         this.loginPassword = '';
         this.showLoginForm = false;
+        this.showLoginPassword = false;
         this.loginLoading = false;
       },
       error: (error) => {
@@ -550,6 +559,22 @@ export class ChatWidgetComponent implements OnDestroy {
     if (!this.conversationId) this.conversationId = this.createConversationId();
     this.messages.push({ role: 'user', text: displayText || message, timestamp: new Date() });
     this.inputMessage = '';
+
+    const explicitLoginRequest =
+      /^(?:please\s+)?(?:login|log\s*in|sign\s*in|signin|show\s+(?:me\s+)?login|open\s+login)(?:\s+now)?[.!?]*$/i.test(message) ||
+      /^(?:i\s+(?:want|need)\s+to\s+(?:login|log\s*in|sign\s*in)|please\s+(?:login|log\s*in|sign\s*in)|can\s+you\s+(?:show|open)\s+(?:the\s+)?login)(?:\s+now)?[.!?]*$/i.test(message);
+    if (explicitLoginRequest) {
+      const alreadyAuthenticated = this.authService.authState$.value !== 'default';
+      this.messages.push({
+        role: 'assistant',
+        text: alreadyAuthenticated
+          ? "You're already logged in. I can help you continue shopping."
+          : 'Sure! Please use the Login now button to sign in. You can continue browsing as a guest.',
+        timestamp: new Date(),
+        showLoginButton: !alreadyAuthenticated
+      });
+      return;
+    }
 
     if (/\b(?:skip|no thanks|not now|don't|do not)\b.*\bfeedback\b/i.test(message)) {
       this.feedbackPrompt.dismissPrompt('recommendation_feedback');

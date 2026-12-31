@@ -398,6 +398,41 @@ describe('ChatWidgetComponent', () => {
     expect(cartService.addToCart).not.toHaveBeenCalled();
   });
 
+  it('shows a persistent Login button in the guest chat header', () => {
+    component.isOpen = true;
+    fixture.detectChanges();
+    const loginButton = fixture.nativeElement.querySelector('.chat-header .product-action-button') as HTMLButtonElement;
+    expect(loginButton).toBeTruthy();
+    expect(loginButton.textContent).toContain('Login');
+    loginButton.click();
+    fixture.detectChanges();
+    expect(component.showLoginForm).toBeTrue();
+  });
+
+  it('handles an explicit login command locally and offers Login now without calling the assistant API', () => {
+    component.sendMessage('login');
+    expect(assistantService.sendMessage).not.toHaveBeenCalled();
+    expect(component.messages[1]?.showLoginButton).toBeTrue();
+    expect(component.messages[1]?.text).toContain('Login now');
+  });
+
+  it('toggles the chat login password visibility without changing the password value', () => {
+    component.isOpen = true;
+    component.loginPassword = 'example-password';
+    component.openLoginForm();
+    fixture.detectChanges();
+    const passwordInput = fixture.nativeElement.querySelector('#chat-login-password') as HTMLInputElement;
+    expect(passwordInput.type).toBe('password');
+    const toggle = fixture.nativeElement.querySelector('.chat-password-toggle') as HTMLButtonElement;
+    toggle.click();
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('#chat-login-password') as HTMLInputElement).type).toBe('text');
+    expect(component.loginPassword).toBe('example-password');
+    (fixture.nativeElement.querySelector('.chat-password-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('#chat-login-password') as HTMLInputElement).type).toBe('password');
+  });
+
   it('shows a login shortcut when a guest clicks a protected cart action', () => {
     assistantService.sendMessage.and.returnValue(of({
       response: 'Please log in to add products to your cart.'
@@ -411,7 +446,7 @@ describe('ChatWidgetComponent', () => {
 
     const loginButton = fixture.nativeElement.querySelector('.login-action') as HTMLButtonElement;
     expect(loginButton).toBeTruthy();
-    expect(loginButton.textContent).toContain('Log in here to continue');
+    expect(loginButton.textContent).toContain('Login now');
 
     loginButton.click();
     fixture.detectChanges();
