@@ -297,3 +297,26 @@ app-chat-widget{--assistant-ink:#172033;--assistant-muted:#718096;--assistant-li
 
 .chat-clock{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto;white-space:nowrap}.chat-order-toolbar,.order-pagination{display:flex;gap:6px;overflow-x:auto;align-items:center;padding:6px}.order-pagination{justify-content:center;flex-wrap:wrap}.order-cancel-choice{display:flex;align-items:center;gap:8px}
 
+
+
+/* Compact floating assistant so the storefront remains visible behind it. */
+@media (min-width: 521px) {
+  .chat-window {
+    width: min(440px, calc(100vw - 40px));
+    height: min(560px, calc(100vh - 126px));
+    min-height: 360px;
+    right: 20px;
+    bottom: 90px;
+  }
+}
+
+@media (max-width: 520px) {
+  .chat-window {
+    right: 16px;
+    bottom: 82px;
+    width: calc(100vw - 32px);
+    height: min(560px, calc(100dvh - 150px));
+    min-height: 320px;
+    border-radius: 18px;
+  }
+}
